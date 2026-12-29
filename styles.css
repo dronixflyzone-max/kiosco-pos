@@ -522,3 +522,4 @@ body {
   .barra-izq>button{font-size:13px !important;padding:6px 9px !important}
   .fila-asistente{padding-left:8px !important;padding-right:8px !important}
 }
+@media (max-width:359px){ .boton-tema{display:none !important} .barra-izq>button{padding:6px 7px !important} }
