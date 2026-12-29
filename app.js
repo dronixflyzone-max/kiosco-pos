@@ -88,6 +88,7 @@ createApp({
                 receiptLogo: "", // data URL for receipt logo
                 fotoEncargado: "",
                 claveDueno: null,
+                versiones: [],
                 paypalClientId: "sb",
                 googlePayMerchantId: "exampleMerchantId",
                 textPayTemplate: "https://paypal.me/apexshop/{{amount}}"
@@ -1104,7 +1105,7 @@ createApp({
         // ── SETTINGS ──
         async saveSettings() {
             try {
-                for (const [key, value] of Object.entries(this.settings)) { await db.settings.put({ key, value }); }
+                for (const [key, value] of Object.entries(JSON.parse(JSON.stringify(this.settings)))) { await db.settings.put({ key, value }); }
                 this.showNotification("Cambios guardados.", "success");
                 this.broadcastSync('SETTINGS_CHANGED');
                 await this.loadAllData();
@@ -1181,7 +1182,7 @@ createApp({
 
         // Menú del dueño. La clave no se guarda: se guarda su huella (PBKDF2).
         // Frena a quien usa la caja; no protege contra alguien que sepa de programación.
-        abrirMenuDueno() { this.dueno = { clave: '', repite: '', error: '', despues: null }; },
+        abrirMenuDueno() { this.dueno = { clave: '', repite: '', error: '', despues: null, vNombre: '', vUrl: '' }; },
 
         async huellaClave(clave, sal) {
             const llave = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveBits']);
@@ -1204,6 +1205,23 @@ createApp({
             d.clave = d.repite = d.error = '';
             const despues = d.despues;
             if (despues) { this.dueno = null; despues(); }
+        },
+
+        async guardarVersiones(versiones) {
+            await db.settings.put({ key: 'versiones', value: versiones });
+            this.settings.versiones = versiones;
+        },
+
+        async agregarVersion() {
+            const nombre = this.dueno.vNombre.trim(), url = this.dueno.vUrl.trim();
+            if (!nombre || !/^https:\/\//i.test(url)) { this.showNotification("La dirección tiene que empezar con https://", "error"); return; }
+            const otras = JSON.parse(JSON.stringify(this.settings.versiones || [])).filter(v => v.url !== url);
+            await this.guardarVersiones([...otras, { nombre, url }]);
+            this.dueno.vNombre = this.dueno.vUrl = '';
+        },
+
+        async quitarVersion(i) {
+            await this.guardarVersiones(JSON.parse(JSON.stringify(this.settings.versiones)).filter((_, n) => n !== i));
         },
 
         bloquearDueno() {

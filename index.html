@@ -307,6 +307,17 @@
                     <button type="button" @click="dueno = null; abrirPersonalizar()" style="display:block;width:100%;text-align:left;padding:13px 14px;margin-top:8px;border-radius:10px;border:1px solid #475569;font-weight:800;font-size:15px">✏️ Marca, logo, foto y rubros</button>
                     <button type="button" @click="dueno = null; changeView('settings')" style="display:block;width:100%;text-align:left;padding:13px 14px;margin-top:8px;border-radius:10px;border:1px solid #475569;font-weight:800;font-size:15px">⚙️ Configuración y copias</button>
                     <button type="button" @click="dueno = null; descargarResumen()" style="display:block;width:100%;text-align:left;padding:13px 14px;margin-top:8px;border-radius:10px;border:1px solid #475569;font-weight:800;font-size:15px">⬇ Descargar resumen</button>
+                    <p style="margin-top:16px;font-weight:800;font-size:14px">📦 Mis versiones</p>
+                    <p style="margin-top:6px;font-size:14px">• Básica (esta)</p>
+                    <div v-for="(v, i) in settings.versiones || []" :key="v.url" style="display:flex;gap:8px;align-items:center;margin-top:6px">
+                        <a :href="v.url" target="_blank" rel="noopener" class="text-emerald-500" style="flex:1;font-weight:800;font-size:14px">• {{ v.nombre }} ↗</a>
+                        <button type="button" @click="quitarVersion(i)" aria-label="Quitar versión" style="padding:4px 10px">✕</button>
+                    </div>
+                    <form @submit.prevent="agregarVersion">
+                        <input v-model="dueno.vNombre" required maxlength="40" placeholder="Nombre (ej.: Gomería)" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:9px;margin-top:6px;border:1px solid #64748b;border-radius:10px;font-size:15px">
+                        <input v-model="dueno.vUrl" required type="url" placeholder="https://..." class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:9px;margin-top:6px;border:1px solid #64748b;border-radius:10px;font-size:15px">
+                        <button type="submit" style="margin-top:6px;padding:8px 12px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">+ Agregar versión</button>
+                    </form>
                     <button type="button" @click="bloquearDueno" style="display:block;width:100%;text-align:left;padding:13px 14px;margin-top:8px;border-radius:10px;border:1px solid #475569;font-weight:800;font-size:15px">🔒 Bloquear</button>
                 </div>
                 <button type="button" @click="dueno = null" style="display:block;margin:14px auto 0;padding:8px;opacity:.7">Cerrar</button>
