@@ -1,6 +1,6 @@
 {
-  "name": "Mi Kiosco — caja y stock",
-  "short_name": "Mi Kiosco",
+  "name": "Claudia Comercio — caja y stock",
+  "short_name": "Claudia Comercio",
   "description": "Caja y stock para comercios: cobrá, controlá la mercadería y seguí tus clientes. Funciona sin internet.",
   "id": "./",
   "start_url": "./",
@@ -18,7 +18,7 @@
       "sizes": "1200x630",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Mi Kiosco Dashboard"
+      "label": "Claudia Comercio"
     }
   ],
   "icons": [
