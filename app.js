@@ -58,6 +58,7 @@ createApp({
         return {
             sugerenciaActiva: 0,
             ingreso: null,
+            personalizar: null,
             tutorialPaso: visto ? null : 0,
             tutorialPasos: [
                 { titulo: '¡Hola! Así se vende', texto: 'Entrá a "Caja". Escribí el nombre del producto y tocalo para sumarlo a la venta.' },
@@ -511,6 +512,7 @@ createApp({
                 await seedDemoData();
                 const settingsMap = await getSettingsMap();
                 if (settingsMap.storeName) this.settings = { ...this.settings, ...settingsMap };
+                document.title = `${this.settings.storeName} — caja y stock`;
                 this.products = await db.products.toArray();
                 this.categories = await db.categories.toArray();
                 this.customers = await db.customers.toArray();
@@ -1145,6 +1147,37 @@ createApp({
         },
 
         async loadDemoPreset() { if (confirm("¿Borrar todo y volver a los datos de ejemplo?")) { await resetAllData(); this.showNotification("Datos de ejemplo cargados.", "success"); await this.loadAllData(); } },
+
+        abrirPersonalizar() {
+            this.isSidebarOpen = false;
+            this.personalizar = { nombre: this.settings.storeName, vendedor: this.activeCashier.name, rubros: this.categories.map(c => ({ id: c.id, viejo: c.name, nuevo: c.name })) };
+        },
+
+        async guardarPersonalizar() {
+            const f = this.personalizar, nombre = f.nombre.trim(), vendedor = f.vendedor.trim();
+            if (!nombre || !vendedor) { this.showNotification("El nombre no puede quedar vacío.", "error"); return; }
+            const nombres = f.rubros.map(r => r.nuevo.trim());
+            if (nombres.some(n => !n) || new Set(nombres.map(n => n.toLowerCase())).size !== nombres.length) { this.showNotification("Hay un rubro vacío o repetido.", "error"); return; }
+            try {
+                const cambios = f.rubros.filter(r => r.nuevo.trim() !== r.viejo);
+                const productos = await db.products.toArray();
+                await db.transaction('rw', db.categories, db.products, db.settings, async () => {
+                    for (const r of cambios) await db.categories.update(r.id, { name: r.nuevo.trim() });
+                    for (const p of productos) {
+                        const r = cambios.find(x => x.viejo === p.category);
+                        if (r) await db.products.update(p.id, { category: r.nuevo.trim() });
+                    }
+                    await db.settings.put({ key: 'storeName', value: nombre });
+                });
+                if (this.activeCashier.id) await db.cashiers.update(this.activeCashier.id, { name: vendedor });
+                this.saveCashierSession({ ...this.activeCashier, name: vendedor });
+                this.selectedCategory = 'All';
+                this.personalizar = null;
+                this.broadcastSync('DATA_CHANGED');
+                await this.loadAllData();
+                this.showNotification("Cambios guardados.", "success");
+            } catch (e) { console.error(e); this.showNotification("No se pudo guardar.", "error"); }
+        },
 
         // ── RECEIPT LOGO UPLOAD ──
         triggerReceiptLogoUpload() { document.getElementById('receipt-logo-input')?.click(); },

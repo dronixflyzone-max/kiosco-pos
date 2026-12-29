@@ -4,7 +4,7 @@
    Navigations: network-first with index.html fallback.
    Skips Google SSO and Googleusercontent. */
 
-const CACHE_VERSION = "mi-kiosco-v8";
+const CACHE_VERSION = "mi-kiosco-v9";
 const SHELL = [
   "./",
   "./index.html",
@@ -23,7 +23,7 @@ const SHELL = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((c) => c.addAll(SHELL)).catch((err) => {
+    caches.open(CACHE_VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).catch((err) => {
       console.warn("SW install partial failure:", err);
     })
   );

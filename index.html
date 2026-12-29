@@ -78,8 +78,8 @@
                 <!-- Brand logo -->
                 <div class="flex items-center justify-between h-16 px-4 bg-slate-950 border-b border-slate-800">
                     <div class="flex items-center space-x-2">
-                        <img src="assets/logo.svg" width="32" height="32" alt="Mi Kiosco" class="w-8 h-8">
-                        <span class="text-lg font-bold text-white tracking-wide">Mi<span class="text-emerald-500">Kiosco</span></span>
+                        <img :src="settings.receiptLogo || 'assets/logo.svg'" width="32" height="32" :alt="settings.storeName" class="w-8 h-8 rounded object-contain">
+                        <button type="button" @click="abrirPersonalizar" title="Cambiar nombre, logo y rubros" class="text-lg font-bold text-white tracking-wide text-left" style="background:none;border:0;line-height:1.2">{{ settings.storeName }} <span style="font-size:13px">✏️</span></button>
                     </div>
                     <span class="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full font-medium border border-emerald-500/20">v2.0</span>
                 </div>
@@ -171,8 +171,8 @@
 
                 <div class="flex items-center h-16 px-6 bg-slate-950 border-b border-slate-800">
                     <div class="flex items-center space-x-2">
-                        <img src="assets/logo.svg" width="32" height="32" alt="Mi Kiosco" class="w-8 h-8">
-                        <span class="text-lg font-bold text-white tracking-wide">Mi<span class="text-emerald-500">Kiosco</span></span>
+                        <img :src="settings.receiptLogo || 'assets/logo.svg'" width="32" height="32" :alt="settings.storeName" class="w-8 h-8 rounded object-contain">
+                        <button type="button" @click="abrirPersonalizar" title="Cambiar nombre, logo y rubros" class="text-lg font-bold text-white tracking-wide text-left" style="background:none;border:0;line-height:1.2">{{ settings.storeName }} <span style="font-size:13px">✏️</span></button>
                     </div>
                 </div>
 
@@ -267,6 +267,25 @@
                     <button type="button" @click="tutorialPaso < tutorialPasos.length - 1 ? tutorialPaso++ : cerrarTutorial()" style="padding:10px 18px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800">{{ tutorialPaso < tutorialPasos.length - 1 ? 'Siguiente' : '¡Listo!' }}</button>
                 </div>
             </div>
+        </div>
+        <div v-if="personalizar" role="dialog" aria-modal="true" style="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px">
+            <form @submit.prevent="guardarPersonalizar" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="width:100%;max-width:420px;max-height:92vh;overflow-y:auto;border-radius:16px;padding:20px">
+                <h3 style="font-size:19px;font-weight:800">Personalizar tu local</h3>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Nombre de la marca<input v-model="personalizar.nombre" required maxlength="40" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <p style="display:block;margin-top:12px;font-size:13px;font-weight:700">Logo</p>
+                <div style="display:flex;gap:10px;align-items:center;margin-top:6px">
+                    <img :src="settings.receiptLogo || 'assets/logo.svg'" alt="Logo actual" style="width:48px;height:48px;object-fit:contain">
+                    <label class="text-emerald-500" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">Subir logo<input type="file" accept="image/*" @change="handleReceiptLogoUpload" style="display:none"></label>
+                    <button type="button" v-if="settings.receiptLogo" @click="removeReceiptLogo" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">Quitar</button>
+                </div>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Nombre del vendedor<input v-model="personalizar.vendedor" required maxlength="40" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <p style="display:block;margin-top:12px;font-size:13px;font-weight:700">Rubros (tocá uno para cambiarle el nombre)</p>
+                <input v-for="r in personalizar.rubros" :key="r.id" v-model="r.nuevo" maxlength="30" aria-label="Nombre del rubro" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px">
+                <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                    <button type="button" @click="personalizar = null" style="padding:10px 14px">Cancelar</button>
+                    <button type="submit" style="padding:10px 18px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800">Guardar</button>
+                </div>
+            </form>
         </div>
         <header class="flex items-center justify-between flex-shrink-0 h-16 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 md:px-6 shadow-sm z-10 transition-colors duration-150">
                 <div class="flex items-center space-x-3">
@@ -1061,7 +1080,7 @@
                                     <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Texto arriba del ticket</label>
                                     <input type="text" v-model="settings.receiptHeader" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
                                 <div class="sm:col-span-2">
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Logo del ticket</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Logo del local</label>
                                     <div class="flex items-center gap-3">
                                         <button @click="triggerReceiptLogoUpload" type="button" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl border border-slate-200 dark:border-slate-600 flex items-center gap-1.5">
                                             <i class="fa-solid fa-image"></i> Subir logo
