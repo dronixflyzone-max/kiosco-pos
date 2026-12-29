@@ -1149,7 +1149,7 @@ createApp({
         async loadDemoPreset() { if (confirm("¿Borrar todo y volver a los datos de ejemplo?")) { await resetAllData(); this.showNotification("Datos de ejemplo cargados.", "success"); await this.loadAllData(); } },
 
         abrirPersonalizar() {
-            this.isSidebarOpen = false;
+            this.sidebarOpen = false;
             this.personalizar = { nombre: this.settings.storeName, vendedor: this.activeCashier.name, rubros: this.categories.map(c => ({ id: c.id, viejo: c.name, nuevo: c.name })) };
         },
 
