@@ -1205,7 +1205,7 @@ createApp({
                 [txt('Tickets'), m.transactionCount], [txt('Gastos'), num(m.totalExpenses)], [],
                 ['Fecha', 'Hora', 'Ticket', 'Producto', 'Cantidad', 'Precio unitario', 'Importe', 'Forma de pago', 'Cliente', 'Estado'].map(txt)
             ];
-            ventas.forEach(v => (v.items || []).forEach(i => filas.push([txt(fecha(v.date)), txt(hora(v.date)), txt(v.invoiceNumber), txt(i.name), i.qty, num(i.retailPrice), num(i.retailPrice * i.qty), txt(this.es(v.paymentMethod)), txt(v.customerName), txt(this.es(v.status))])));
+            ventas.forEach(v => (v.items || []).forEach(i => filas.push([txt(fecha(v.date)), txt(hora(v.date)), txt(v.invoiceNumber), txt(i.name), i.qty, num(i.price), num(i.total), txt(this.es(v.paymentMethod)), txt(v.customerName), txt(this.es(v.status))])));
             if (gastos.length) {
                 filas.push([], ['Fecha', 'Gasto', 'Detalle', 'Importe'].map(txt));
                 gastos.forEach(g => filas.push([txt(fecha(g.date)), txt(this.es(g.category)), txt(g.description), num(g.amount)]));
