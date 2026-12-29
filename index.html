@@ -86,7 +86,7 @@
                 
                 <!-- Active Cashier Profile Display -->
                 <div class="p-4 bg-slate-950/40 border-b border-slate-800 flex items-center space-x-3">
-                    <img :src="activeCashier.avatar" class="w-10 h-10 rounded-full border border-slate-700 object-cover shadow-inner">
+                    <img :src="activeCashier.foto || (!activeCashier.id && settings.fotoEncargado) || activeCashier.avatar || 'assets/logo.svg'" @click="abrirPersonalizar" title="Cambiar la foto" alt="Foto del vendedor" class="w-10 h-10 rounded-full border border-slate-700 object-cover shadow-inner" style="cursor:pointer">
                     <div class="truncate">
                         <h4 class="text-xs font-black text-white truncate leading-tight">{{ activeCashier.name }}</h4>
                         <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{{ es(activeCashier.role) }}</span>
@@ -177,7 +177,7 @@
                 </div>
 
                 <div class="p-4 bg-slate-950/40 border-b border-slate-800 flex items-center space-x-3">
-                    <img :src="activeCashier.avatar" class="w-10 h-10 rounded-full border border-slate-700 object-cover">
+                    <img :src="activeCashier.foto || (!activeCashier.id && settings.fotoEncargado) || activeCashier.avatar || 'assets/logo.svg'" @click="abrirPersonalizar" title="Cambiar la foto" alt="Foto del vendedor" class="w-10 h-10 rounded-full border border-slate-700 object-cover" style="cursor:pointer">
                     <div>
                         <h4 class="text-xs font-black text-white leading-tight">{{ activeCashier.name }}</h4>
                         <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{{ es(activeCashier.role) }}</span>
@@ -277,6 +277,12 @@
                     <img :src="settings.receiptLogo || 'assets/logo.svg'" alt="Logo actual" style="width:48px;height:48px;object-fit:contain">
                     <label class="text-emerald-500" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">Subir logo<input type="file" accept="image/*" @change="handleReceiptLogoUpload" style="display:none"></label>
                     <button type="button" v-if="settings.receiptLogo" @click="removeReceiptLogo" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">Quitar</button>
+                </div>
+                <p style="display:block;margin-top:12px;font-size:13px;font-weight:700">Foto del vendedor</p>
+                <div style="display:flex;gap:10px;align-items:center;margin-top:6px">
+                    <img :src="activeCashier.foto || (!activeCashier.id && settings.fotoEncargado) || activeCashier.avatar || 'assets/logo.svg'" alt="Foto actual" style="width:48px;height:48px;border-radius:50%;object-fit:cover">
+                    <label class="text-emerald-500" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">Subir foto<input id="foto-vendedor" type="file" accept="image/*" @change="subirFoto" style="display:none"></label>
+                    <button type="button" v-if="activeCashier.foto || (!activeCashier.id && settings.fotoEncargado)" @click="guardarFoto('')" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">Quitar</button>
                 </div>
                 <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Nombre del vendedor<input v-model="personalizar.vendedor" required maxlength="40" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                 <p style="display:block;margin-top:12px;font-size:13px;font-weight:700">Rubros (tocá uno para cambiarle el nombre)</p>

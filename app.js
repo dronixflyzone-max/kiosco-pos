@@ -84,6 +84,7 @@ createApp({
                 lowStockAlert: 10,
                 googleClientId: "",
                 receiptLogo: "", // data URL for receipt logo
+                fotoEncargado: "",
                 paypalClientId: "sb",
                 googlePayMerchantId: "exampleMerchantId",
                 textPayTemplate: "https://paypal.me/apexshop/{{amount}}"
@@ -1147,6 +1148,32 @@ createApp({
         },
 
         async loadDemoPreset() { if (confirm("¿Borrar todo y volver a los datos de ejemplo?")) { await resetAllData(); this.showNotification("Datos de ejemplo cargados.", "success"); await this.loadAllData(); } },
+
+        // La foto se achica antes de guardarla, así sirve cualquiera sacada con el celular.
+        async subirFoto(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            try {
+                const img = await createImageBitmap(file);
+                const lado = Math.min(img.width, img.height), c = document.createElement('canvas');
+                c.width = c.height = 256;
+                c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256);
+                await this.guardarFoto(c.toDataURL('image/jpeg', 0.85));
+            } catch (e) { console.error(e); this.showNotification("No se pudo usar esa imagen.", "error"); }
+        },
+
+        async guardarFoto(foto) {
+            if (this.activeCashier.id) {
+                await db.cashiers.update(this.activeCashier.id, { foto });
+                this.saveCashierSession({ ...this.activeCashier, foto });
+                this.cashiers = await db.cashiers.toArray();
+            } else {
+                await db.settings.put({ key: 'fotoEncargado', value: foto });
+                this.settings.fotoEncargado = foto;
+            }
+            this.showNotification(foto ? "Foto cambiada." : "Foto quitada.", "success");
+        },
 
         abrirPersonalizar() {
             this.sidebarOpen = false;
