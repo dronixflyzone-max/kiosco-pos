@@ -116,7 +116,8 @@ createApp({
 
             cart: [],
             cartDiscount: 0,
-            cartDiscountType: 'fixed',
+            cartDiscountType: 'percent',
+            descuento: null,
             selectedCustomer: null,
             heldCarts: [],
 
@@ -352,7 +353,7 @@ createApp({
                     const state = JSON.parse(stateStr);
                     this.cart = state.cart || [];
                     this.cartDiscount = state.cartDiscount || 0;
-                    this.cartDiscountType = state.cartDiscountType || 'fixed';
+                    this.cartDiscountType = state.cartDiscountType || 'percent';
                     this.selectedCustomer = state.selectedCustomer || null;
                 } catch (e) { console.error("Cart state load error", e); }
             }
@@ -600,11 +601,17 @@ createApp({
         deleteHeldCart(heldCart) { this.heldCarts = this.heldCarts.filter(c => c.id !== heldCart.id); this.showNotification("Venta en espera borrada.", "success"); },
 
         triggerCartDiscount() {
-            const symbol = this.cartDiscountType === 'percent' ? '%' : this.settings.currency;
-            const input = prompt(`Enter discount (${symbol}):`, this.cartDiscount);
-            if (input === null) return;
-            const val = parseFloat(input);
-            this.cartDiscount = isNaN(val) || val < 0 ? 0 : val;
+            const tipo = this.cartDiscount > 0 ? this.cartDiscountType : 'percent';
+            this.descuento = { tipo, valor: this.cartDiscount || '' };
+        },
+
+        aplicarDescuento(valor) {
+            let val = parseFloat(String(valor ?? this.descuento.valor).replace(',', '.'));
+            if (isNaN(val) || val < 0) val = 0;
+            const tope = this.descuento.tipo === 'percent' ? 100 : this.cartSubtotal;
+            this.cartDiscountType = this.descuento.tipo;
+            this.cartDiscount = Math.min(val, tope);
+            this.descuento = null;
             this.saveCartToStorage();
         },
 
@@ -673,16 +680,16 @@ createApp({
                             const details = await actions.order.capture();
                             this.paidAmount = this.cartTotal;
                             this.checkoutNotes = `PayPal Payment Approved. ID: ${details.id}. Status: ${details.status}`;
-                            this.showNotification("PayPal payment successful!", "success");
+                            this.showNotification("Pago con PayPal aprobado.", "success");
                             await this.submitCheckout();
                         } catch (err) {
                             console.error(err);
-                            this.showNotification("PayPal capture failed.", "error");
+                            this.showNotification("No se pudo cobrar con PayPal.", "error");
                         }
                     },
                     onError: (err) => {
                         console.error("PayPal Error:", err);
-                        this.showNotification("PayPal checkout failed.", "error");
+                        this.showNotification("Falló el pago con PayPal.", "error");
                     }
                 }).render('#paypal-button-container');
             } catch (e) {
@@ -744,7 +751,7 @@ createApp({
             } catch (err) {
                 console.error("Google Pay error:", err);
                 if (err.name !== 'AbortError') {
-                    this.showNotification("Payment card processing failed.", "error");
+                    this.showNotification("No se pudo procesar la tarjeta.", "error");
                 }
             }
         },
@@ -752,13 +759,13 @@ createApp({
         sendTextPayment(smsMethod) {
             const customerPhone = this.selectedCustomer ? this.selectedCustomer.phone : '';
             if (!customerPhone) {
-                this.showNotification("Please select a customer with a valid phone number first.", "warning");
+                this.showNotification("Primero elegí un cliente que tenga teléfono.", "warning");
                 return;
             }
             const amount = this.cartTotal.toFixed(2);
             let payLink = this.settings.textPayTemplate || "https://paypal.me/apexshop/{{amount}}";
             payLink = payLink.replace('{{amount}}', amount);
-            const messageText = `Hi! Please pay ${this.settings.currency}${amount} for your order at ${this.settings.storeName}: ${payLink}`;
+            const messageText = `¡Hola! Te paso el total de tu compra en ${this.settings.storeName}: ${this.settings.currency}${amount}. ${payLink}`;
             let url = "";
             if (smsMethod === 'sms') {
                 url = `sms:${customerPhone}?body=${encodeURIComponent(messageText)}`;
@@ -958,7 +965,7 @@ createApp({
         },
 
         printReceipt() { window.print(); },
-        emailReceipt() { const email = prompt("Customer email:", this.selectedCustomer?.email || ''); if (email) this.showNotification(`Correo para ${email}`, "success"); },
+        emailReceipt() { this.showNotification("La caja todavía no envía correos. Imprimí el ticket.", "info"); },
 
         // ── PRODUCT CRUD ──
         openAddProduct() {
