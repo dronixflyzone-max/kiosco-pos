@@ -76,7 +76,7 @@ createApp({
                 { titulo: "Muchos productos juntos", texto: "En \"Productos\" podés crear categorías, cargar muchos productos desde una planilla y bajar la lista." },
                 { titulo: "Tus clientes", texto: "En \"Clientes\" guardás sus datos. Suman 1 punto por cada peso, y \"Mis mejores clientes\" te muestra a quién premiar." },
                 { titulo: "Gastos y resumen", texto: "En \"Gastos\" anotá proveedores, alquiler o servicios. En \"Resumen\" ves cuánto vendiste y ganaste por fecha, y lo podés bajar para Excel." },
-                { titulo: "Avisos y Mi Claudia", texto: "\"📌 Avisos\" es tu libretita dentro de la caja. Para que te avise por WhatsApp, tocá \"Asistente Mi Claudia\" y pedíselo." },
+                { titulo: "Avisos y Mi Claudia", texto: "\"📌 Avisos\" es tu libretita dentro de la caja. Con la caja activada, tocá \"Asistente Mi Claudia\" y pedile que te avise por WhatsApp." },
                 { titulo: "Menú del dueño", texto: "\"☰ Kiosko\" tiene tu clave: ahí cambiás el nombre, logo, foto y rubros, entrás a Configuración, agregás vendedores y descargás el resumen. Anotá la clave: no se puede recuperar." },
                 { titulo: "Cuidá tus datos", texto: "Todo queda guardado en este equipo. En \"Configuración\" bajá una copia de seguridad seguido; con \"Restaurar una copia\" la recuperás." },
                 { titulo: "Prueba, activación y ayuda", texto: "Tenés 7 días de prueba. Abajo a la izquierda activás la caja pegando tu código, y \"💬 Ayuda\" te comunica con nosotros por WhatsApp. La caja sigue vendiendo aunque se corte internet." }

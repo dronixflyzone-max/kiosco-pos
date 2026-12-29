@@ -7,6 +7,9 @@ const Licencia = (() => {
 
     const AYUDA = 'https://wa.me/5491158558647?text=' + encodeURIComponent('Hola, estoy probando la caja y quiero ayuda para dejarla lista. Mi local se llama: ');
 
+    const BOT = 'https://wa.me/5491178973975?text=Hola%20Claudia';
+    const CONSULTA = 'https://wa.me/5491158558647?text=' + encodeURIComponent('Hola! Quiero probar el asistente Mi Claudia');
+
     let memoria = {};
     const leer = () => { try { return JSON.parse(localStorage.getItem(LLAVE)) || memoria; } catch (e) { return memoria; } };
     const guardar = d => { memoria = d; try { localStorage.setItem(LLAVE, JSON.stringify(d)); } catch (e) {} };
@@ -162,6 +165,12 @@ const Licencia = (() => {
         abrir();
         return false;
     }
+
+    // Solo la caja activada va al bot; en ejemplo o prueba, a atención al cliente
+    ['click', 'auxclick', 'contextmenu'].forEach(tipo => document.addEventListener(tipo, ev => {
+        const a = ev.target.closest && ev.target.closest('a[data-asistente]');
+        if (a) a.href = estado().tipo === 'activa' ? BOT : CONSULTA;
+    }, true));
 
     if (!ejemplo) {
         const d = leer();
