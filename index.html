@@ -257,6 +257,9 @@
                     <button type="button" v-if="activeCashier.foto || (!activeCashier.id && settings.fotoEncargado)" @click="guardarFoto('')" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">Quitar</button>
                 </div>
                 <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Nombre del vendedor<input v-model="personalizar.vendedor" required maxlength="40" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Dirección (sale en el ticket)<input v-model="personalizar.direccion" maxlength="60" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Teléfono (sale en el ticket)<input v-model="personalizar.telefono" maxlength="30" inputmode="tel" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Mensaje al pie del ticket<input v-model="personalizar.pie" maxlength="80" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                 <p style="display:block;margin-top:12px;font-size:13px;font-weight:700">Rubros (tocá uno para cambiarle el nombre)</p>
                 <input v-for="r in personalizar.rubros" :key="r.id" v-model="r.nuevo" maxlength="30" aria-label="Nombre del rubro" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px">
                 <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
@@ -1362,7 +1365,7 @@
                             <img v-if="settings.receiptLogo" :src="settings.receiptLogo" class="h-12 w-auto mx-auto mb-2 object-contain" alt="Logo del local">
                             <h2 class="text-sm font-black tracking-wide uppercase">{{ settings.storeName }}</h2>
                             <p class="text-[9px] text-slate-500">{{ settings.storeAddress }}</p>
-                            <p class="text-[9px] text-slate-500">Tel: {{ settings.storePhone }}</p>
+                            <p class="text-[9px] text-slate-500" v-if="settings.storePhone">Tel: {{ settings.storePhone }}</p>
                             <p class="text-[9px] text-slate-500">Email: {{ settings.storeEmail }}</p>
                         </div>
 
@@ -1443,6 +1446,7 @@
                 </div>
 
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
+                    <button type="button" @click="abrirPersonalizar" style="margin-right:auto;padding:8px 12px;border-radius:12px;border:1px solid #10b981;font-size:12px;font-weight:800" class="text-emerald-500">✏️ Editar datos</button>
                     <button @click="emailReceipt" class="px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5">
                         <i class="fa-solid fa-envelope"></i> Correo
                     </button>

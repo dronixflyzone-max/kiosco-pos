@@ -68,7 +68,7 @@ createApp({
                 { titulo: "¡Hola! Así se vende", texto: "Entrá a \"Caja\". Escribí el nombre del producto y tocalo para sumarlo a la venta. Con + y − cambiás la cantidad, y podés sacarlo." },
                 { titulo: "El buscador y la cámara", texto: "Con dos o tres letras ya te sugiere. También podés tocar \"Leer código\" y apuntar la cámara al código de barras. Si el código es nuevo, te pide cargarlo una sola vez." },
                 { titulo: "Descuento y venta en espera", texto: "En la venta podés hacer un descuento en porcentaje o en pesos. Si el cliente se olvidó algo, guardá la venta en espera y retomala después." },
-                { titulo: "Cómo se cobra", texto: "Elegí el cliente (opcional), tocá \"COBRAR\", elegí Efectivo, Transferencia/QR o Débito/Crédito y confirmá. En efectivo te calcula el vuelto. Después podés imprimir el ticket." },
+                { titulo: "Cómo se cobra", texto: "Elegí el cliente (opcional), tocá \"COBRAR\", elegí Efectivo, Transferencia/QR o Débito/Crédito y confirmá. En efectivo te calcula el vuelto. Después podés imprimir el ticket. En el ticket, \"✏️ Editar datos\" cambia el nombre del local, quién atendió, la dirección, el teléfono y el mensaje." },
                 { titulo: "Ventas hechas", texto: "En \"Ventas\" ves cada venta con el producto, su código y la foto. El ojo muestra el ticket, la flecha anula la venta y \"Bajar planilla\" la guarda para Excel." },
                 { titulo: "Tus productos", texto: "En \"Productos\" tocá el lápiz para poner tu precio y stock, o \"Cargar producto\" para uno nuevo, con \"Sacar o elegir foto\". El tacho lo borra. Los que vienen cargados son de ejemplo." },
                 { titulo: "Lo que hay que reponer", texto: "Lo que se está por acabar aparece primero, en rojo. Tocá \"+ Reponer\" y el rojo se va al cargar la mercadería. Doble clic (o doble toque) sobre el producto saca el aviso sin reponer. La campanita también te lo muestra." },
@@ -1360,7 +1360,7 @@ createApp({
         abrirPersonalizar() {
             if (!this.desbloqueado) { this.pedirClave(() => this.abrirPersonalizar()); return; }
             this.sidebarOpen = false;
-            this.personalizar = { nombre: this.settings.storeName, vendedor: this.activeCashier.name, rubros: this.categories.map(c => ({ id: c.id, viejo: c.name, nuevo: c.name })) };
+            this.personalizar = { nombre: this.settings.storeName, vendedor: this.activeCashier.name, direccion: this.settings.storeAddress || '', telefono: this.settings.storePhone || '', pie: this.settings.receiptFooter || '', rubros: this.categories.map(c => ({ id: c.id, viejo: c.name, nuevo: c.name })) };
         },
 
         async guardarPersonalizar() {
@@ -1378,7 +1378,16 @@ createApp({
                         if (r) await db.products.update(p.id, { category: r.nuevo.trim() });
                     }
                     await db.settings.put({ key: 'storeName', value: nombre });
+                    await db.settings.put({ key: 'storeAddress', value: f.direccion.trim() });
+                    await db.settings.put({ key: 'storePhone', value: f.telefono.trim() });
+                    await db.settings.put({ key: 'receiptFooter', value: f.pie.trim() });
                 });
+                // Primer nombre del vendedor: los tickets hechos como "Encargado" pasan a mostrarlo.
+                // Entre nombres de personas no se toca el historial.
+                if (this.activeCashier.name === 'Encargado' && vendedor !== 'Encargado') {
+                    await db.sales.toCollection().modify(v => { if (v.cashierName === 'Encargado') v.cashierName = vendedor; });
+                    if (this.currentReceiptSale && this.currentReceiptSale.cashierName === 'Encargado') this.currentReceiptSale.cashierName = vendedor;
+                }
                 if (this.activeCashier.id) await db.cashiers.update(this.activeCashier.id, { name: vendedor });
                 this.saveCashierSession({ ...this.activeCashier, name: vendedor });
                 this.selectedCategory = 'All';
