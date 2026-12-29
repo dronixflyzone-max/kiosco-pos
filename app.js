@@ -1482,6 +1482,14 @@ createApp({
             }
         },
 
+        // Qué tan seguido compra un cliente, según sus ventas sin anular.
+        fidelidad(c) {
+            const suyas = this.sales.filter(s => s.customerId === c.id && s.status === 'completed');
+            const compras = suyas.length;
+            const ultima = suyas.map(s => s.date).sort().pop();
+            const [nivel, color] = compras >= 5 ? ['⭐ Cliente fiel', '#f59e0b'] : compras >= 2 ? ['🔁 Recurrente', '#10b981'] : compras === 1 ? ['🆕 Nuevo', '#38bdf8'] : ['Sin compras todavía', '#94a3b8'];
+            return { compras, nivel, color, total: suyas.reduce((t, s) => t + s.total, 0), ultima: ultima ? new Date(ultima).toLocaleDateString('es-AR') : '' };
+        },
         formatCurrency(val) { const num = Number(val) || 0; return `${this.settings.currency} ${num.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`; },
 
         es(t) { return ({ dashboard: 'Resumen', register: 'Caja', sales: 'Ventas', inventory: 'Productos', customers: 'Clientes', expenses: 'Gastos', settings: 'Configuración', Cash: 'Efectivo', Card: 'Débito / Crédito', 'Mobile Pay': 'Transferencia / QR', 'Bank Transfer': 'Transferencia', 'Direct Debit': 'Débito automático', completed: 'cobrada', refunded: 'anulada', active: 'a la venta', inactive: 'oculto', Rent: 'Alquiler', Utilities: 'Servicios', Marketing: 'Publicidad', 'Supplier Invoices': 'Proveedores', 'Store Supplies': 'Insumos', Wages: 'Sueldos', Insurance: 'Seguro', General: 'Varios', Manager: 'Encargado', Cashier: 'Vendedor', 'Open POS Register': 'Abrir la caja', 'Open Dashboard': 'Abrir el resumen', 'Open Inventory': 'Abrir productos', 'Open Sales History': 'Abrir ventas', 'Open Checkout': 'Cobrar', 'Toggle Camera Barcode Scanner': 'Leer código con la cámara', 'Toggle Shortcuts Help': 'Ver atajos', 'Close Modal / Cancel': 'Cerrar' })[t] || t; },

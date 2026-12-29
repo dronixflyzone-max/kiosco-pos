@@ -696,6 +696,13 @@
                             </button>
                         </div>
 
+                        <div v-if="selectedCustomer && selectedCustomer.id && selectedCustomer.name !== 'Consumidor final'" style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:8px 12px;padding:10px;border-radius:10px;border:2px solid;font-size:14px" :style="{ borderColor: fidelidad(selectedCustomer).color }" class="text-slate-900 dark:text-white">
+                            <strong :style="{ color: fidelidad(selectedCustomer).color }">{{ fidelidad(selectedCustomer).nivel }}</strong>
+                            <span><strong>{{ (customers.find(c => c.id === selectedCustomer.id) || selectedCustomer).points || 0 }}</strong> puntos</span>
+                            <span>{{ fidelidad(selectedCustomer).compras }} compras</span>
+                            <span v-if="fidelidad(selectedCustomer).ultima" style="opacity:.7">Última: {{ fidelidad(selectedCustomer).ultima }}</span>
+                        </div>
+
                         <!-- Buscador -->
                         <div style="padding:12px 16px 4px">
                             <p class="text-emerald-500" style="font-weight:800;font-size:15px;margin-bottom:6px">🔎 Buscá acá el producto</p>
@@ -977,7 +984,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-700">
                         <div>
                             <h2 class="text-lg font-bold text-slate-900 dark:text-white">Clientes</h2>
-                            <p class="text-xs text-slate-500">Guardá sus datos y sus puntos.</p>
+                            <p class="text-xs text-slate-500">Guardá sus datos. Suman 1 punto por cada peso que compran. Nuevo: 1 compra · Recurrente: 2 a 4 · Fiel: 5 o más.</p>
                         </div>
                         <button title="Agregar un cliente" @click="openAddCustomer" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5">
                             <i class="fa-solid fa-plus"></i> Agregar cliente
@@ -1001,6 +1008,11 @@
                                         <p class="text-[9px] font-bold uppercase tracking-wider">Puntos</p>
                                         <p class="text-sm font-black leading-none">{{ c.points || 0 }}</p>
                                     </div>
+                                </div>
+
+                                <div v-if="c.name !== 'Consumidor final'" class="mt-3 text-slate-900 dark:text-white" style="padding:8px 10px;border-radius:10px;border:1px solid;font-size:13px" :style="{ borderColor: fidelidad(c).color }">
+                                    <strong :style="{ color: fidelidad(c).color }">{{ fidelidad(c).nivel }}</strong>
+                                    <div>{{ fidelidad(c).compras }} compras · {{ formatCurrency(fidelidad(c).total) }}<span v-if="fidelidad(c).ultima"> · última {{ fidelidad(c).ultima }}</span></div>
                                 </div>
 
                                 <div class="mt-4 space-y-1 text-xs text-slate-600 dark:text-slate-300">
