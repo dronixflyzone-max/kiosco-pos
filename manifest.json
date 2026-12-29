@@ -1,6 +1,6 @@
 {
-  "name": "Apex POS — Offline-First Point of Sale",
-  "short_name": "Apex POS",
+  "name": "Mi Kiosco — Offline-First Point of Sale",
+  "short_name": "Mi Kiosco",
   "description": "Register, inventory, customers, expenses, NFC tags, printable receipts and live reports — 100% client-side. Works offline.",
   "id": "./",
   "start_url": "./",
@@ -18,7 +18,7 @@
       "sizes": "1200x630",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Apex POS Dashboard"
+      "label": "Mi Kiosco Dashboard"
     }
   ],
   "icons": [

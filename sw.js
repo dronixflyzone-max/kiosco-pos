@@ -4,7 +4,7 @@
    Navigations: network-first with index.html fallback.
    Skips Google SSO and Googleusercontent. */
 
-const CACHE_VERSION = "apex-pos-v3";
+const CACHE_VERSION = "mi-kiosco-v3";
 const SHELL = [
   "./",
   "./index.html",

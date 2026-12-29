@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full dark bg-slate-900 text-slate-100">
+<html translate="no" lang="es-AR" class="h-full dark bg-slate-900 text-slate-100">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Apex POS — Offline-First Point of Sale</title>
+    <title>Mi Kiosco — caja y stock</title>
     <meta name="description" content="Apex POS is a 100% offline-first, client-side point of sale: register, inventory, customers, expenses, receipt printing, NFC tag support and reports — no server, no cloud, no account required.">
     <link rel="canonical" href="https://dlinacre.github.io/Apex-POS/">
     <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -67,7 +67,7 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body class="h-full overflow-hidden text-slate-800 dark:text-slate-100 font-sans">
-    <a href="#main-content" class="skip-to-content">Skip to main content</a>
+    <a href="#main-content" class="skip-to-content">Ir al contenido</a>
     <div id="live-region" aria-live="polite" aria-atomic="true" class="sr-only">{{ liveRegionMessage }}</div>
     
     <div id="app" class="flex h-full overflow-hidden" v-cloak>
@@ -78,8 +78,8 @@
                 <!-- Brand logo -->
                 <div class="flex items-center justify-between h-16 px-4 bg-slate-950 border-b border-slate-800">
                     <div class="flex items-center space-x-2">
-                        <img src="assets/logo.svg" width="32" height="32" alt="Apex POS" class="w-8 h-8">
-                        <span class="text-lg font-bold text-white tracking-wide">Apex<span class="text-emerald-500">POS</span></span>
+                        <img src="assets/logo.svg" width="32" height="32" alt="Mi Kiosco" class="w-8 h-8">
+                        <span class="text-lg font-bold text-white tracking-wide">Mi<span class="text-emerald-500">Kiosco</span></span>
                     </div>
                     <span class="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full font-medium border border-emerald-500/20">v2.0</span>
                 </div>
@@ -89,71 +89,71 @@
                     <img :src="activeCashier.avatar" class="w-10 h-10 rounded-full border border-slate-700 object-cover shadow-inner">
                     <div class="truncate">
                         <h4 class="text-xs font-black text-white truncate leading-tight">{{ activeCashier.name }}</h4>
-                        <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{{ activeCashier.role }}</span>
+                        <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{{ es(activeCashier.role) }}</span>
                         <!-- Logout -->
-                        <button @click="logoutCashier" class="block text-[9px] text-red-400 font-bold hover:underline mt-0.5">
-                            <i class="fa-solid fa-right-from-bracket mr-1"></i>Sign Out
+                        <button title="Cerrar la sesión del vendedor" @click="logoutCashier" class="block text-[9px] text-red-400 font-bold hover:underline mt-0.5">
+                            <i class="fa-solid fa-right-from-bracket mr-1"></i>Salir
                         </button>
                     </div>
                 </div>
 
                 <!-- Navigation menu -->
                 <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-                    <button @click="changeView('dashboard')" 
+                    <button title="Cuánto vendiste y ganaste" @click="changeView('dashboard')" 
                             :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'dashboard' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-chart-pie w-5 mr-3 text-lg"></i>
-                        Dashboard
+                        Resumen
                     </button>
 
-                    <button @click="changeView('register')" 
+                    <button title="Acá vendés y cobrás" @click="changeView('register')" 
                             :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'register' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-basket-shopping w-5 mr-3 text-lg"></i>
-                        POS Register
+                        Caja
                         <span v-if="cart.length > 0" class="ml-auto bg-emerald-500 text-slate-950 px-2 py-0.5 text-xs rounded-full font-bold">
                             {{ cart.length }}
                         </span>
                     </button>
 
-                    <button @click="changeView('sales')" 
+                    <button title="Ventas anteriores y tickets" @click="changeView('sales')" 
                             :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'sales' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-receipt w-5 mr-3 text-lg"></i>
-                        Sales History
+                        Ventas
                     </button>
 
-                    <button @click="changeView('inventory')" 
+                    <button title="Precios y stock" @click="changeView('inventory')" 
                             :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'inventory' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-boxes-stacked w-5 mr-3 text-lg"></i>
-                        Inventory
+                        Productos
                         <span v-if="dashboardMetrics.lowStockCount > 0" class="ml-auto bg-amber-500/10 text-amber-500 px-2 py-0.5 text-xs rounded-full font-semibold border border-amber-500/20">
-                            {{ dashboardMetrics.lowStockCount }} Alert
+                            {{ dashboardMetrics.lowStockCount }} por reponer
                         </span>
                     </button>
 
-                    <button @click="changeView('customers')" 
+                    <button title="Tus clientes" @click="changeView('customers')" 
                             :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'customers' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-users w-5 mr-3 text-lg"></i>
-                        Customers
+                        Clientes
                     </button>
 
-                    <button @click="changeView('expenses')" 
+                    <button title="Plata que salió" @click="changeView('expenses')" 
                             :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'expenses' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-file-invoice-dollar w-5 mr-3 text-lg"></i>
-                        Expenses
+                        Gastos
                     </button>
 
                     <div class="pt-4 mt-4 border-t border-slate-800">
-                        <button @click="changeView('settings')" 
+                        <button title="Datos del local y copias" @click="changeView('settings')" 
                                 :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'settings' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                             <i class="fa-solid fa-sliders w-5 mr-3 text-lg"></i>
-                            Settings
+                            Configuración
                         </button>
                     </div>
                 </nav>
 
                 <!-- Sidebar footer info -->
                 <div class="p-4 bg-slate-950 border-t border-slate-800 text-center">
-                    <p class="text-xs text-slate-500 font-medium">NFC & SSO Enabled</p>
-                    <p class="text-[10px] text-slate-600 mt-1">Free Lifetime local storage</p>
+                    <p class="text-xs text-slate-500 font-medium">Sin servidor</p>
+                    <p class="text-[10px] text-slate-600 mt-1">Tus datos quedan en este equipo</p>
                 </div>
             </div>
         </aside>
@@ -171,8 +171,8 @@
 
                 <div class="flex items-center h-16 px-6 bg-slate-950 border-b border-slate-800">
                     <div class="flex items-center space-x-2">
-                        <img src="assets/logo.svg" width="32" height="32" alt="Apex POS" class="w-8 h-8">
-                        <span class="text-lg font-bold text-white tracking-wide">Apex<span class="text-emerald-500">POS</span></span>
+                        <img src="assets/logo.svg" width="32" height="32" alt="Mi Kiosco" class="w-8 h-8">
+                        <span class="text-lg font-bold text-white tracking-wide">Mi<span class="text-emerald-500">Kiosco</span></span>
                     </div>
                 </div>
 
@@ -180,46 +180,46 @@
                     <img :src="activeCashier.avatar" class="w-10 h-10 rounded-full border border-slate-700 object-cover">
                     <div>
                         <h4 class="text-xs font-black text-white leading-tight">{{ activeCashier.name }}</h4>
-                        <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{{ activeCashier.role }}</span>
-                        <button @click="logoutCashier" class="block text-[9px] text-red-400 font-bold hover:underline mt-0.5">Logout</button>
+                        <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{{ es(activeCashier.role) }}</span>
+                        <button title="Cerrar la sesión del vendedor" @click="logoutCashier" class="block text-[9px] text-red-400 font-bold hover:underline mt-0.5">Salir</button>
                     </div>
                 </div>
 
                 <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
-                    <button @click="changeView('dashboard')" 
+                    <button title="Cuánto vendiste y ganaste" @click="changeView('dashboard')" 
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'dashboard' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-chart-pie w-6 mr-3 text-xl"></i>
-                        Dashboard
+                        Resumen
                     </button>
-                    <button @click="changeView('register')" 
+                    <button title="Acá vendés y cobrás" @click="changeView('register')" 
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'register' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-basket-shopping w-6 mr-3 text-xl"></i>
-                        POS Register
+                        Caja
                     </button>
-                    <button @click="changeView('sales')" 
+                    <button title="Ventas anteriores y tickets" @click="changeView('sales')" 
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'sales' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-receipt w-6 mr-3 text-xl"></i>
-                        Sales History
+                        Ventas
                     </button>
-                    <button @click="changeView('inventory')" 
+                    <button title="Precios y stock" @click="changeView('inventory')" 
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'inventory' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-boxes-stacked w-6 mr-3 text-xl"></i>
-                        Inventory
+                        Productos
                     </button>
-                    <button @click="changeView('customers')" 
+                    <button title="Tus clientes" @click="changeView('customers')" 
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'customers' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-users w-6 mr-3 text-xl"></i>
-                        Customers
+                        Clientes
                     </button>
-                    <button @click="changeView('expenses')" 
+                    <button title="Plata que salió" @click="changeView('expenses')" 
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'expenses' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-file-invoice-dollar w-6 mr-3 text-xl"></i>
-                        Expenses
+                        Gastos
                     </button>
-                    <button @click="changeView('settings')" 
+                    <button title="Datos del local y copias" @click="changeView('settings')" 
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'settings' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-sliders w-6 mr-3 text-xl"></i>
-                        Settings
+                        Configuración
                     </button>
                 </nav>
             </div>
@@ -229,7 +229,46 @@
         <div class="flex flex-col flex-1 min-w-0 overflow-hidden bg-slate-50 dark:bg-slate-900 transition-colors duration-150">
             
             <!-- Top Header Bar -->
-            <header class="flex items-center justify-between flex-shrink-0 h-16 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 md:px-6 shadow-sm z-10 transition-colors duration-150">
+            <div v-if="ingreso" role="dialog" aria-modal="true" style="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px">
+            <form @submit.prevent="guardarIngreso" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="width:100%;max-width:420px;max-height:92vh;overflow-y:auto;border-radius:16px;padding:20px">
+                <h3 style="font-size:19px;font-weight:800">Ingresar mercadería</h3>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">¿Qué producto es?
+                    <input v-model="ingreso.nombre" @input="ingreso.id = null" placeholder="Ej.: Chicle Topline" autocomplete="off" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <button type="button" v-for="p in coincidencias" :key="p.id" @click="elegirIngreso(p)" style="display:block;width:100%;text-align:left;padding:8px 10px;font-size:13px;border-bottom:1px solid rgba(100,116,139,.3)">{{ icono(p.category) }} {{ p.name }} <small style="opacity:.6">(quedan {{ p.stock }})</small></button>
+                <p v-if="ingreso.nombre.trim()" class="text-emerald-500" style="font-size:12px;margin-top:6px">{{ productoIngreso ? 'Ya está cargado: se le suma stock.' : 'Si no lo elegís de la lista, se crea como producto nuevo.' }}</p>
+                <label v-if="!productoIngreso" style="display:block;margin-top:12px;font-size:13px;font-weight:700">Rubro
+                    <select v-model="ingreso.categoria" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"><option v-for="c in categories" :key="c.id" :value="c.name">{{ c.name }}</option></select></label>
+                <div style="display:flex;gap:8px;margin-top:14px">
+                    <button type="button" v-for="m in [['unidad','Por unidad'],['caja','Por caja entera']]" :key="m[0]" @click="ingreso.modo = m[0]" :style="{ flex: 1, padding: '10px', borderRadius: '10px', fontWeight: 800, border: '2px solid #10b981', background: ingreso.modo === m[0] ? '#10b981' : 'transparent', color: ingreso.modo === m[0] ? '#052e22' : '#10b981' }">{{ m[1] }}</button>
+                </div>
+                <div v-if="ingreso.modo === 'caja'" style="display:flex;gap:10px">
+                    <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Cuántas cajas<input v-model="ingreso.cajas" type="number" min="1" step="1" inputmode="numeric" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                    <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Unidades por caja<input v-model="ingreso.porCaja" type="number" min="1" step="1" inputmode="numeric" placeholder="Ej.: 20" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                </div>
+                <label v-else style="display:block;margin-top:12px;font-size:13px;font-weight:700">Cuántas unidades<input v-model="ingreso.unidades" type="number" min="1" step="1" inputmode="numeric" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">{{ ingreso.modo === 'caja' ? 'Cuánto pagaste cada caja' : 'Cuánto te costó cada una' }} (opcional)<input v-model="ingreso.costo" type="number" min="0" step="any" inputmode="decimal" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">A cuánto vendés cada unidad<input v-model="ingreso.precio" type="number" min="0" step="any" inputmode="decimal" :placeholder="productoIngreso ? 'Hoy: ' + formatCurrency(productoIngreso.retailPrice) : ''" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <p v-if="resumenIngreso.valido" style="margin-top:14px;font-weight:800">Entran {{ resumenIngreso.unidades }} u. y quedan {{ resumenIngreso.stock }}.</p>
+                <label style="display:flex;gap:8px;margin-top:12px;font-size:13px"><input type="checkbox" v-model="ingreso.vender"> Sumar 1 a la venta actual</label>
+                <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                    <button type="button" @click="ingreso = null" style="padding:10px 14px">Cancelar</button>
+                    <button type="submit" style="padding:10px 18px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800">Guardar</button>
+                </div>
+            </form>
+        </div>
+        <div v-if="tutorialPaso !== null" role="dialog" aria-modal="true" style="position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px">
+            <div class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="width:100%;max-width:380px;border-radius:16px;padding:24px">
+                <p style="font-size:12px;opacity:.6">Paso {{ tutorialPaso + 1 }} de {{ tutorialPasos.length }}</p>
+                <h3 style="font-size:20px;font-weight:800;margin:8px 0">{{ tutorialPasos[tutorialPaso].titulo }}</h3>
+                <p style="font-size:15px;line-height:1.5">{{ tutorialPasos[tutorialPaso].texto }}</p>
+                <div style="display:flex;gap:8px;margin-top:20px;justify-content:flex-end">
+                    <button type="button" @click="cerrarTutorial" style="padding:10px 12px;margin-right:auto;opacity:.7">Saltar</button>
+                    <button type="button" v-if="tutorialPaso > 0" @click="tutorialPaso--" style="padding:10px 12px">Atrás</button>
+                    <button type="button" @click="tutorialPaso < tutorialPasos.length - 1 ? tutorialPaso++ : cerrarTutorial()" style="padding:10px 18px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800">{{ tutorialPaso < tutorialPasos.length - 1 ? 'Siguiente' : '¡Listo!' }}</button>
+                </div>
+            </div>
+        </div>
+        <header class="flex items-center justify-between flex-shrink-0 h-16 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 md:px-6 shadow-sm z-10 transition-colors duration-150">
                 <div class="flex items-center space-x-3">
                     <button @click="sidebarOpen = true" class="md:hidden text-slate-600 dark:text-slate-300 hover:text-emerald-500 dark:hover:text-emerald-400 p-2">
                         <i class="fa-solid fa-bars text-xl"></i>
@@ -243,8 +282,9 @@
                         <i v-if="currentView === 'customers'" class="fa-solid fa-users text-emerald-500"></i>
                         <i v-if="currentView === 'expenses'" class="fa-solid fa-file-invoice-dollar text-emerald-500"></i>
                         <i v-if="currentView === 'settings'" class="fa-solid fa-sliders text-emerald-500"></i>
-                        {{ currentView === 'register' ? 'POS Checkout Register' : currentView + ' Panel' }}
+                        {{ es(currentView) }}
                     </h1>
+                    <button type="button" @click="abrirTutorial" title="Ver cómo se usa" class="text-emerald-500" style="font-weight:700;font-size:14px;padding:6px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap">? Ayuda</button>
                 </div>
 
                 <!-- Global utilities -->
@@ -253,13 +293,13 @@
                     <button @click="toggleNfcScanning" 
                             :class="['p-2 rounded-full border flex items-center justify-center transition-all', 
                                      nfcScanning ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30 ring-4 ring-emerald-500/10' : 'bg-slate-100 dark:bg-slate-700 text-slate-400 border-transparent hover:text-slate-500']"
-                            aria-label="Toggle NFC scanning"
-                            title="Toggle Android NFC Auto-Detection">
+                            aria-label="Activar o desactivar NFC"
+                            title="Detección de NFC">
                         <i class="fa-solid fa-wifi rotate-90 text-sm" :class="{'animate-pulse': nfcScanning}"></i>
                     </button>
 
                     <!-- Low Stock Alert Bubble -->
-                    <button @click="changeView('inventory')" v-if="dashboardMetrics.lowStockCount > 0" 
+                    <button title="Precios y stock" @click="changeView('inventory')" v-if="dashboardMetrics.lowStockCount > 0" 
                             class="relative p-2 text-amber-500 bg-amber-500/10 rounded-full hover:bg-amber-500/20 transition-all border border-amber-500/10">
                         <i class="fa-solid fa-bell"></i>
                         <span class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-[10px] font-bold text-slate-950">
@@ -275,7 +315,7 @@
                     </button>
 
                     <div class="hidden sm:flex flex-col text-right">
-                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Store Profile</span>
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Local</span>
                         <span class="text-sm font-bold text-slate-900 dark:text-white">{{ settings.storeName }}</span>
                     </div>
                 </div>
@@ -289,25 +329,25 @@
                     <!-- Dashboard Filter Header -->
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
                         <div class="space-y-1">
-                            <h2 class="text-base font-bold text-slate-900 dark:text-white">Business Analytics Range</h2>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Select reporting criteria to compute sales trend outputs.</p>
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white">Período</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Elegí qué fechas querés ver.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <button @click="reportRange = '7days'" :class="['px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all', reportRange === '7days' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700']">Last 7 Days</button>
-                            <button @click="reportRange = '30days'" :class="['px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all', reportRange === '30days' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700']">Last 30 Days</button>
-                            <button @click="reportRange = 'thisMonth'" :class="['px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all', reportRange === 'thisMonth' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700']">This Month</button>
-                            <button @click="reportRange = 'custom'" :class="['px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all', reportRange === 'custom' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700']">Custom Range</button>
+                            <button @click="reportRange = '7days'" :class="['px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all', reportRange === '7days' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700']">Últimos 7 días</button>
+                            <button @click="reportRange = '30days'" :class="['px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all', reportRange === '30days' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700']">Últimos 30 días</button>
+                            <button @click="reportRange = 'thisMonth'" :class="['px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all', reportRange === 'thisMonth' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700']">Este mes</button>
+                            <button @click="reportRange = 'custom'" :class="['px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all', reportRange === 'custom' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700']">Elegir fechas</button>
                         </div>
                     </div>
 
                     <!-- Custom Date Picker Row -->
                     <div v-if="reportRange === 'custom'" class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm animate-fade-in">
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Start Date</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Desde</label>
                             <input type="date" v-model="customStartDate" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">End Date</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hasta</label>
                             <input type="date" v-model="customEndDate" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600">
                         </div>
                     </div>
@@ -320,9 +360,9 @@
                                 <i class="fa-solid fa-coins text-2xl"></i>
                             </div>
                             <div class="space-y-1">
-                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Gross Sales</span>
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Ventas</span>
                                 <div class="text-2xl font-black text-slate-900 dark:text-white">{{ formatCurrency(dashboardMetrics.netSales) }}</div>
-                                <span class="text-[10px] text-slate-400">Total processed revenue</span>
+                                <span class="text-[10px] text-slate-400">Total vendido</span>
                             </div>
                         </div>
 
@@ -332,7 +372,7 @@
                                 <i class="fa-solid fa-receipt text-2xl"></i>
                             </div>
                             <div class="space-y-1">
-                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Net Profit</span>
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Ganancia</span>
                                 <div :class="['text-2xl font-black', dashboardMetrics.netProfit >= 0 ? 'text-emerald-500' : 'text-red-500']">
                                     {{ formatCurrency(dashboardMetrics.netProfit) }}
                                 </div>
@@ -346,9 +386,9 @@
                                 <i class="fa-solid fa-clipboard-check text-2xl"></i>
                             </div>
                             <div class="space-y-1">
-                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sales Invoices</span>
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tickets</span>
                                 <div class="text-2xl font-black text-slate-900 dark:text-white">{{ dashboardMetrics.transactionCount }}</div>
-                                <span class="text-[10px] text-slate-400">Basket size: {{ formatCurrency(dashboardMetrics.avgBasket) }} avg</span>
+                                <span class="text-[10px] text-slate-400">Promedio: {{ formatCurrency(dashboardMetrics.avgBasket) }}</span>
                             </div>
                         </div>
 
@@ -358,9 +398,9 @@
                                 <i class="fa-solid fa-file-invoice-dollar text-2xl"></i>
                             </div>
                             <div class="space-y-1">
-                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Store Expenses</span>
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Gastos</span>
                                 <div class="text-2xl font-black text-slate-900 dark:text-white">{{ formatCurrency(dashboardMetrics.totalExpenses) }}</div>
-                                <span class="text-[10px] text-slate-400">All registered shop costs</span>
+                                <span class="text-[10px] text-slate-400">Todo lo que anotaste</span>
                             </div>
                         </div>
                     </div>
@@ -370,7 +410,7 @@
                         <div class="lg:col-span-2 p-5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
                             <div class="flex items-center justify-between mb-4 border-b border-slate-100 dark:border-slate-700 pb-3">
                                 <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Sales Revenue & Net Profit Trend</h3>
-                                <span class="text-xs text-slate-400">Daily summaries</span>
+                                <span class="text-xs text-slate-400">Por día</span>
                             </div>
                             <div class="relative w-full h-72 max-h-72 overflow-hidden">
                                 <canvas id="salesLineChart" class="w-full h-full"></canvas>
@@ -379,14 +419,14 @@
 
                         <div class="p-5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
                             <div class="flex items-center justify-between mb-4 border-b border-slate-100 dark:border-slate-700 pb-3">
-                                <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Sales Category Distribution</h3>
-                                <span class="text-xs text-slate-400">Revenue division</span>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Ventas por categoría</h3>
+                                <span class="text-xs text-slate-400">Cómo se reparten</span>
                             </div>
                             <div class="relative w-full h-72 max-h-72 flex items-center justify-center overflow-hidden">
                                 <canvas id="categoryDoughnutChart" v-show="sales.length > 0" class="w-full h-full"></canvas>
                                 <div v-show="sales.length === 0" class="text-center py-10">
                                     <i class="fa-solid fa-pie-chart text-4xl text-slate-300 mb-2"></i>
-                                    <p class="text-xs text-slate-400">No category statistics available.</p>
+                                    <p class="text-xs text-slate-400">Todavía no hay datos.</p>
                                 </div>
                             </div>
                         </div>
@@ -399,29 +439,29 @@
                             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-700">
                                 <span class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                                     <i class="fa-solid fa-triangle-exclamation text-amber-500 animate-pulse"></i>
-                                    Critical Inventory Replenishments
+                                    Para reponer
                                 </span>
                                 <span class="text-xs bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 px-2 py-0.5 rounded-full font-bold">
-                                    {{ dashboardMetrics.lowStockCount }} Critical
+                                    {{ dashboardMetrics.lowStockCount }} con poco stock
                                 </span>
                             </div>
                             <div class="space-y-3 overflow-y-auto max-h-60 pr-1">
                                 <div v-for="p in dashboardMetrics.lowStockProducts" :key="p.id" class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-700/50 rounded-lg">
                                     <div class="flex items-center space-x-3">
-                                        <img :src="p.image" class="w-10 h-10 rounded object-cover border">
+                                        <img v-if="p.image" :src="p.image" class="w-10 h-10 rounded object-cover border"><span v-else style="font-size:24px">{{ icono(p.category) }}</span>
                                         <div>
                                             <p class="text-xs font-bold text-slate-900 dark:text-white">{{ p.name }}</p>
-                                            <p class="text-[10px] text-slate-400 font-semibold">{{ p.sku }} | Cat: {{ p.category }}</p>
+                                            <p class="text-[10px] text-slate-400 font-semibold">{{ p.sku }} | {{ p.category }}</p>
                                         </div>
                                     </div>
                                     <div class="text-right">
-                                        <p class="text-xs font-black text-red-500">{{ p.stock }} items left</p>
-                                        <p class="text-[9px] text-slate-400">Trigger standard: {{ p.reorderPoint }}</p>
+                                        <p class="text-xs font-black text-red-500">quedan {{ p.stock }}</p>
+                                        <p class="text-[9px] text-slate-400">Aviso: {{ p.reorderPoint }}</p>
                                     </div>
                                 </div>
                                 <div v-if="dashboardMetrics.lowStockCount === 0" class="text-center py-8 text-slate-400 text-xs">
                                     <i class="fa-solid fa-shield-halved text-emerald-500 text-3xl mb-2"></i>
-                                    <p>All stock counts comply with margins.</p>
+                                    <p>No falta reponer nada.</p>
                                 </div>
                             </div>
                         </div>
@@ -431,15 +471,15 @@
                             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-700">
                                 <span class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                                     <i class="fa-solid fa-file-invoice-dollar text-slate-500"></i>
-                                    Recent Operating Expenses
+                                    Últimos gastos
                                 </span>
-                                <button @click="changeView('expenses')" class="text-xs text-emerald-500 font-bold hover:underline">Log Expense</button>
+                                <button title="Plata que salió" @click="changeView('expenses')" class="text-xs text-emerald-500 font-bold hover:underline">Anotar gasto</button>
                             </div>
                             <div class="space-y-3 overflow-y-auto max-h-60 pr-1">
                                 <div v-for="e in expenses.slice(0, 5)" :key="e.id" class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-700/50 rounded-lg">
                                     <div>
-                                        <p class="text-xs font-bold text-slate-900 dark:text-white">{{ e.category }}</p>
-                                        <p class="text-[10px] text-slate-400 font-semibold">{{ e.description || 'General expense transaction' }}</p>
+                                        <p class="text-xs font-bold text-slate-900 dark:text-white">{{ es(e.category) }}</p>
+                                        <p class="text-[10px] text-slate-400 font-semibold">{{ e.description || 'Gasto general' }}</p>
                                     </div>
                                     <div class="text-right">
                                         <p class="text-xs font-black text-red-500">-{{ formatCurrency(e.amount) }}</p>
@@ -448,7 +488,7 @@
                                 </div>
                                 <div v-if="expenses.length === 0" class="text-center py-8 text-slate-400 text-xs">
                                     <i class="fa-solid fa-mug-hot text-3xl text-slate-300 mb-2"></i>
-                                    <p>No operational costs registered today.</p>
+                                    <p>Hoy no anotaste gastos.</p>
                                 </div>
                             </div>
                         </div>
@@ -465,21 +505,29 @@
                         <div class="flex flex-col sm:flex-row gap-3 mb-4">
                             <div class="relative flex-1">
                                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400"></i>
-                                <input type="text" v-model="searchQuery" @keyup.enter="handleSearchEnter" placeholder="Search product name, SKU or scan barcode..." 
+                                <input type="text" v-model="searchQuery" @keyup.enter="handleSearchEnter" @input="sugerenciaActiva = 0" @keydown.down.prevent="moverSugerencia(1)" @keydown.up.prevent="moverSugerencia(-1)" @keydown.esc="searchQuery = ''" autocomplete="off" title="Escribí parte del nombre y elegí de la lista" placeholder="Buscá por nombre o código..." 
                                        class="w-full pl-9 pr-4 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white text-slate-900 dark:text-white">
+                                <div v-if="searchQuery.trim()" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-xl" style="position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:40;max-height:320px;overflow-y:auto;box-shadow:0 12px 30px rgba(0,0,0,.25)">
+                                    <button type="button" v-for="(s, i) in sugerencias" :key="s.id" @click="elegirSugerencia(s)" @mouseenter="sugerenciaActiva = i" title="Tocá para sumarlo a la venta" class="text-slate-900 dark:text-white" :style="{ display: 'flex', width: '100%', gap: '8px', alignItems: 'center', padding: '10px 12px', textAlign: 'left', fontSize: '14px', background: i === sugerenciaActiva ? 'rgba(16,185,129,.2)' : 'transparent' }">
+                                        <span>{{ icono(s.category) }}</span>
+                                        <span style="flex:1">{{ s.name }}<small style="display:block;opacity:.6">quedan {{ s.stock }}</small></span>
+                                        <strong>{{ formatCurrency(s.retailPrice) }}</strong>
+                                    </button>
+                                    <button type="button" @click="abrirIngreso(searchQuery, true)" title="Cargarlo ahora y sumarlo a la venta" class="text-emerald-500" style="display:block;width:100%;padding:12px;text-align:left;font-weight:800;font-size:14px;border-top:1px solid rgba(100,116,139,.35)">+ ¿No está? Agregar "{{ searchQuery }}"</button>
+                                </div>
                             </div>
                             <div class="w-full sm:w-48">
                                 <select v-model="selectedCategory" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 focus:outline-none text-slate-900 dark:text-white">
-                                    <option value="All">All Categories</option>
+                                    <option value="All">Todas las categorías</option>
                                     <option v-for="cat in categories" :key="cat.id" :value="cat.name">{{ cat.name }}</option>
                                 </select>
                             </div>
                             <button @click="toggleBarcodeScanner"
                                     :class="['px-3 py-2 text-xs font-bold rounded-xl border transition-all flex items-center gap-1.5', barcodeScannerActive ? 'bg-emerald-500 border-emerald-500 text-white animate-pulse' : 'bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:bg-emerald-500/10 hover:text-emerald-500']"
                                     :title="barcodeScannerActive ? 'Stop camera scanner' : 'Scan barcode with camera'"
-                                    aria-label="Toggle camera barcode scanner">
+                                    aria-label="Leer código con la cámara">
                                 <i class="fa-solid fa-camera"></i>
-                                <span class="hidden sm:inline">{{ barcodeScannerActive ? 'Stop Scan' : 'Scan Barcode' }}</span>
+                                <span class="hidden sm:inline">{{ barcodeScannerActive ? 'Parar' : 'Leer código' }}</span>
                             </button>
                         </div>
 
@@ -493,9 +541,9 @@
                                      @click="addToCart(p)"
                                      class="group relative flex flex-col bg-slate-50 dark:bg-slate-700 rounded-xl border border-slate-200 dark:border-slate-600 overflow-hidden cursor-pointer hover:shadow-md hover:border-emerald-500 dark:hover:border-emerald-500 transition-all duration-200">
                                     <div class="aspect-square bg-slate-200 dark:bg-slate-800 overflow-hidden relative border-b border-slate-200 dark:border-slate-600">
-                                        <img :src="p.image" :alt="p.name" loading="lazy" @error="handleImageError" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200">
+                                        <img v-if="p.image" :src="p.image" :alt="p.name" loading="lazy" @error="handleImageError" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"><div v-else style="display:flex;align-items:center;justify-content:center;height:100%;font-size:44px">{{ icono(p.category) }}</div>
                                         <div v-if="p.stock <= p.reorderPoint" class="absolute top-2 right-2 bg-amber-500 text-slate-950 text-[9px] font-black px-1.5 py-0.5 rounded shadow">
-                                            {{ p.stock === 0 ? 'OUT' : p.stock + ' LEFT' }}
+                                            {{ p.stock === 0 ? 'SIN STOCK' : 'quedan ' + p.stock }}
                                         </div>
                                     </div>
                                     <div class="p-3 flex-1 flex flex-col justify-between">
@@ -509,15 +557,15 @@
                             </div>
                             <div v-if="filteredProducts.length === 0" class="text-center py-20 text-slate-400">
                                 <i class="fa-solid fa-cube text-5xl mb-3 text-slate-300 dark:text-slate-600"></i>
-                                <p class="text-sm font-semibold">No active products match your filter.</p>
-                                <button @click="openAddProduct" class="mt-3 text-xs text-emerald-500 underline font-semibold hover:text-emerald-600">Create new product listing</button>
+                                <p class="text-sm font-semibold">No hay productos que coincidan.</p>
+                                <button title="Cargar un producto nuevo" @click="openAddProduct" class="mt-3 text-xs text-emerald-500 underline font-semibold hover:text-emerald-600">Cargar producto nuevo</button>
                             </div>
                         </div>
 
                         <!-- Barcode Simulation Hint -->
                         <div class="mt-4 pt-2 border-t border-slate-100 dark:border-slate-700 text-center flex items-center justify-between text-[11px] text-slate-400">
                             <span><i class="fa-solid fa-barcode text-sm mr-1"></i> Barcode listeners active. Connect USB scanner & swipe SKU barcode.</span>
-                            <span class="hidden md:inline font-mono text-[9px] bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded border">Hotkeys: [R] Register [D] Dashboard [I] Inventory [S] Sales [C] Pay</span>
+                            <span class="hidden md:inline font-mono text-[9px] bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded border">Teclas: [R] Caja [D] Resumen [I] Productos [S] Ventas [C] Cobrar</span>
                         </div>
                     </div>
 
@@ -530,12 +578,12 @@
                                 <select v-model="selectedCustomer" class="flex-1 bg-transparent border-none text-xs font-bold text-slate-700 dark:text-slate-300 focus:ring-0 cursor-pointer focus:outline-none">
                                     <option v-for="cust in customers" :key="cust.id" :value="cust">{{ cust.name }}</option>
                                 </select>
-                                <button @click="openAddCustomer" class="text-emerald-500 hover:text-emerald-600 p-1" title="Add Customer Profile">
+                                <button @click="openAddCustomer" class="text-emerald-500 hover:text-emerald-600 p-1" title="Agregar cliente">
                                     <i class="fa-solid fa-plus-circle"></i>
                                 </button>
                             </div>
-                            <button @click="clearCart" class="text-xs text-red-500 hover:text-red-600 font-bold px-2 py-1 rounded hover:bg-red-50 dark:hover:bg-red-950/20">
-                                Clear
+                            <button title="Sacar todos los productos de la venta" @click="clearCart" class="text-xs text-red-500 hover:text-red-600 font-bold px-2 py-1 rounded hover:bg-red-50 dark:hover:bg-red-950/20">
+                                Vaciar
                             </button>
                         </div>
 
@@ -549,18 +597,18 @@
                                 </div>
                                 
                                 <div class="flex items-center space-x-1 flex-shrink-0">
-                                    <button @click="updateCartQty(item, -1)" class="w-6 h-6 rounded bg-white dark:bg-slate-800 border dark:border-slate-600 flex items-center justify-center text-slate-500 hover:bg-slate-100 text-xs">
+                                    <button title="Cambiar la cantidad" @click="updateCartQty(item, -1)" class="w-6 h-6 rounded bg-white dark:bg-slate-800 border dark:border-slate-600 flex items-center justify-center text-slate-500 hover:bg-slate-100 text-xs">
                                         <i class="fa-solid fa-minus"></i>
                                     </button>
                                     <span class="w-8 text-center text-xs font-black text-slate-900 dark:text-white">{{ item.qty }}</span>
-                                    <button @click="updateCartQty(item, 1)" class="w-6 h-6 rounded bg-white dark:bg-slate-800 border dark:border-slate-600 flex items-center justify-center text-slate-500 hover:bg-slate-100 text-xs">
+                                    <button title="Cambiar la cantidad" @click="updateCartQty(item, 1)" class="w-6 h-6 rounded bg-white dark:bg-slate-800 border dark:border-slate-600 flex items-center justify-center text-slate-500 hover:bg-slate-100 text-xs">
                                         <i class="fa-solid fa-plus"></i>
                                     </button>
                                 </div>
 
                                 <div class="text-right flex-shrink-0">
                                     <p class="text-xs font-black text-slate-900 dark:text-white">{{ formatCurrency(item.retailPrice * item.qty) }}</p>
-                                    <button @click="removeFromCart(item)" class="text-slate-300 hover:text-red-500 transition-colors">
+                                    <button title="Sacar este producto" @click="removeFromCart(item)" class="text-slate-300 hover:text-red-500 transition-colors">
                                         <i class="fa-solid fa-trash-can text-[10px]"></i>
                                     </button>
                                 </div>
@@ -568,25 +616,25 @@
 
                             <div v-if="cart.length === 0" class="text-center py-20 text-slate-300 dark:text-slate-600">
                                 <i class="fa-solid fa-basket-shopping text-5xl mb-2"></i>
-                                <p class="text-xs font-bold">Shopping basket is currently empty.</p>
+                                <p class="text-xs font-bold">Todavía no agregaste nada.</p>
                             </div>
                         </div>
 
                         <!-- Suspended Carts -->
                         <div v-if="heldCarts.length > 0" class="px-4 py-2 bg-amber-500/10 border-t border-b border-amber-500/20">
                             <p class="text-[11px] font-bold text-amber-600 mb-1 flex items-center justify-between">
-                                <span><i class="fa-solid fa-pause-circle mr-1"></i> Suspended Shopping Baskets ({{ heldCarts.length }})</span>
+                                <span><i class="fa-solid fa-pause-circle mr-1"></i> Ventas en espera ({{ heldCarts.length }})</span>
                             </p>
                             <div class="flex gap-2 overflow-x-auto pb-1">
                                 <div v-for="hc in heldCarts" :key="hc.id" 
                                      class="flex-shrink-0 max-w-[120px] bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/40 rounded px-2 py-1 text-[10px] flex items-center justify-between gap-1.5">
                                     <div class="truncate">
-                                        <p class="font-bold truncate text-slate-700 dark:text-slate-300">{{ hc.customer ? hc.customer.name : 'Walk-in' }}</p>
-                                        <p class="text-[9px] text-slate-400">Items: {{ hc.items.length }}</p>
+                                        <p class="font-bold truncate text-slate-700 dark:text-slate-300">{{ hc.customer ? hc.customer.name : 'Consumidor final' }}</p>
+                                        <p class="text-[9px] text-slate-400">Productos: {{ hc.items.length }}</p>
                                     </div>
                                     <div class="flex flex-col gap-0.5">
-                                        <button @click="resumeCart(hc)" class="text-emerald-500" title="Resume cart"><i class="fa-solid fa-play-circle"></i></button>
-                                        <button @click="deleteHeldCart(hc)" class="text-red-500" title="Delete held cart"><i class="fa-solid fa-times-circle"></i></button>
+                                        <button @click="resumeCart(hc)" class="text-emerald-500" title="Retomar venta"><i class="fa-solid fa-play-circle"></i></button>
+                                        <button @click="deleteHeldCart(hc)" class="text-red-500" title="Borrar venta en espera"><i class="fa-solid fa-times-circle"></i></button>
                                     </div>
                                 </div>
                             </div>
@@ -601,33 +649,33 @@
                             
                             <div class="flex items-center justify-between text-xs">
                                 <div class="flex items-center space-x-1.5 text-slate-500">
-                                    <span>Discount</span>
-                                    <button @click="toggleDiscountType" class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                        {{ cartDiscountType === 'fixed' ? '£' : '%' }}
+                                    <span>Descuento</span>
+                                    <button title="Descuento en pesos o en porcentaje" @click="toggleDiscountType" class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                        {{ cartDiscountType === 'fixed' ? settings.currency : '%' }}
                                     </button>
                                 </div>
-                                <button @click="triggerCartDiscount" class="text-slate-900 dark:text-white font-bold hover:underline flex items-center gap-1">
+                                <button title="Hacer un descuento" @click="triggerCartDiscount" class="text-slate-900 dark:text-white font-bold hover:underline flex items-center gap-1">
                                     <i class="fa-solid fa-pen text-[9px]"></i>
                                     -{{ cartDiscountType === 'fixed' ? formatCurrency(cartDiscount) : cartDiscount + '%' }}
                                 </button>
                             </div>
 
                             <div class="flex items-center justify-between text-xs text-slate-500">
-                                <span>Tax ({{ settings.taxRate }}% VAT)</span>
+                                <span>IVA ({{ settings.taxRate }}%)</span>
                                 <span>{{ formatCurrency(cartTaxAmount) }}</span>
                             </div>
 
                             <div class="flex items-center justify-between border-t border-slate-200 dark:border-slate-700 pt-2 text-slate-900 dark:text-white">
-                                <span class="text-sm font-black uppercase">Grand Total</span>
+                                <span class="text-sm font-black uppercase">Total</span>
                                 <span class="text-lg font-black text-emerald-500 dark:text-emerald-400">{{ formatCurrency(cartTotal) }}</span>
                             </div>
 
                             <div class="grid grid-cols-3 gap-2 pt-2">
-                                <button @click="suspendCart" class="col-span-1 py-3 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs transition-colors">
-                                    <i class="fa-solid fa-pause block mb-0.5 text-sm"></i> Hold
+                                <button title="Guardar la venta para terminarla después" @click="suspendCart" class="col-span-1 py-3 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs transition-colors">
+                                    <i class="fa-solid fa-pause block mb-0.5 text-sm"></i> Dejar en espera
                                 </button>
-                                <button @click="openCheckout" class="col-span-2 py-3 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-xl text-sm transition-all shadow-md flex flex-col items-center justify-center">
-                                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-credit-card text-base"></i> CHECKOUT</span>
+                                <button title="Cobrar lo que está en la venta" @click="openCheckout" class="col-span-2 py-3 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-xl text-sm transition-all shadow-md flex flex-col items-center justify-center">
+                                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-credit-card text-base"></i> COBRAR</span>
                                 </button>
                             </div>
                         </div>
@@ -639,12 +687,12 @@
                 <div v-if="currentView === 'sales'" class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-700">
                         <div>
-                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">All Transacted Invoices</h2>
-                            <p class="text-xs text-slate-500">Review historical orders, view print receipts, or trigger inventory refunds.</p>
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Ventas hechas</h2>
+                            <p class="text-xs text-slate-500">Mirá ventas anteriores, reimprimí el ticket o anulá una venta.</p>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button @click="exportSalesCSV" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-slate-200 dark:border-slate-600">
-                                <i class="fa-solid fa-download"></i> Export CSV
+                            <button title="Bajar las ventas en una planilla" @click="exportSalesCSV" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-slate-200 dark:border-slate-600">
+                                <i class="fa-solid fa-download"></i> Bajar planilla
                             </button>
                         </div>
                     </div>
@@ -653,15 +701,15 @@
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="border-b border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-400 uppercase">
-                                    <th class="py-3 px-4">Invoice No</th>
-                                    <th class="py-3 px-4">Timestamp</th>
-                                    <th class="py-3 px-4">Customer</th>
-                                    <th class="py-3 px-4">Cashier</th>
-                                    <th class="py-3 px-4">Total Amount</th>
-                                    <th class="py-3 px-4">Net Profit</th>
-                                    <th class="py-3 px-4">Payment Method</th>
-                                    <th class="py-3 px-4">Status</th>
-                                    <th class="py-3 px-4 text-right">Actions</th>
+                                    <th class="py-3 px-4">Ticket N°</th>
+                                    <th class="py-3 px-4">Fecha y hora</th>
+                                    <th class="py-3 px-4">Cliente</th>
+                                    <th class="py-3 px-4">Vendedor</th>
+                                    <th class="py-3 px-4">Total</th>
+                                    <th class="py-3 px-4">Ganancia</th>
+                                    <th class="py-3 px-4">Forma de pago</th>
+                                    <th class="py-3 px-4">Estado</th>
+                                    <th class="py-3 px-4 text-right">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-700 text-sm">
@@ -669,27 +717,27 @@
                                     <td class="py-3 px-4 font-bold text-slate-950 dark:text-white">{{ sale.invoiceNumber }}</td>
                                     <td class="py-3 px-4">{{ formatDateTime(sale.date) }}</td>
                                     <td class="py-3 px-4 font-semibold text-slate-600 dark:text-slate-300">{{ sale.customerName }}</td>
-                                    <td class="py-3 px-4 text-xs font-medium text-slate-400">{{ sale.cashierName || 'System Terminal' }}</td>
+                                    <td class="py-3 px-4 text-xs font-medium text-slate-400">{{ sale.cashierName || 'Caja' }}</td>
                                     <td class="py-3 px-4 font-black text-emerald-500">{{ formatCurrency(sale.total) }}</td>
                                     <td class="py-3 px-4 font-semibold text-indigo-500">{{ formatCurrency(sale.profit) }}</td>
-                                    <td class="py-3 px-4"><span class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-700 text-xs">{{ sale.paymentMethod }}</span></td>
+                                    <td class="py-3 px-4"><span class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-700 text-xs">{{ es(sale.paymentMethod) }}</span></td>
                                     <td class="py-3 px-4">
                                         <span :class="['px-2 py-0.5 rounded-full text-[10px] font-black uppercase border', 
                                                        sale.status === 'completed' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-red-500/10 border-red-500/20 text-red-500']">
-                                            {{ sale.status }}
+                                            {{ es(sale.status) }}
                                         </span>
                                     </td>
                                     <td class="py-3 px-4 text-right space-x-2">
-                                        <button @click="openReceipt(sale)" class="text-slate-400 hover:text-emerald-500 px-2 py-1">
+                                        <button title="Ver o imprimir el ticket" @click="openReceipt(sale)" class="text-slate-400 hover:text-emerald-500 px-2 py-1">
                                             <i class="fa-solid fa-eye"></i>
                                         </button>
-                                        <button @click="refundSale(sale)" v-if="sale.status === 'completed'" class="text-slate-400 hover:text-red-500 px-2 py-1">
+                                        <button title="Anular esta venta" @click="refundSale(sale)" v-if="sale.status === 'completed'" class="text-slate-400 hover:text-red-500 px-2 py-1">
                                             <i class="fa-solid fa-rotate-left"></i>
                                         </button>
                                     </td>
                                 </tr>
                                 <tr v-if="sales.length === 0">
-                                    <td colspan="9" class="py-10 text-center text-slate-400">No transactions recorded inside the database yet.</td>
+                                    <td colspan="9" class="py-10 text-center text-slate-400">Todavía no hay ventas.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -701,25 +749,27 @@
                 <div v-if="currentView === 'inventory'" class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-700">
                         <div>
-                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Active Product Listings</h2>
-                            <p class="text-xs text-slate-500">Create, update, delete products or do rapid spreadsheet imports.</p>
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Tus productos</h2>
+                            <p class="text-xs text-slate-500">Cargá, cambiá o borrá productos, o importalos desde una planilla.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <button @click="triggerCSVImport" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-slate-200 dark:border-slate-600">
-                                <i class="fa-solid fa-upload"></i> Import CSV
+                            <button title="Cargar muchos productos desde una planilla" @click="triggerCSVImport" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-slate-200 dark:border-slate-600">
+                                <i class="fa-solid fa-upload"></i> Importar planilla
                             </button>
                             <input type="file" id="csv-file-input" class="hidden" accept=".csv" @change="importProductsCSV">
                             
-                            <button @click="exportProductsCSV" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-slate-200 dark:border-slate-600">
-                                <i class="fa-solid fa-download"></i> Export CSV
+                            <button title="Bajar la lista de productos" @click="exportProductsCSV" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-slate-200 dark:border-slate-600">
+                                <i class="fa-solid fa-download"></i> Bajar planilla
                             </button>
 
-                            <button @click="openAddCategory" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-slate-200 dark:border-slate-600">
-                                <i class="fa-solid fa-folder-plus"></i> New Category
+                            <button title="Crear un rubro nuevo" @click="openAddCategory" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-slate-200 dark:border-slate-600">
+                                <i class="fa-solid fa-folder-plus"></i> Nueva categoría
                             </button>
 
-                            <button @click="openAddProduct" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5">
-                                <i class="fa-solid fa-plus"></i> Create Product
+                            <button type="button" @click="abrirIngreso()" title="Sumar stock por unidad o por caja" class="px-4 py-2 bg-emerald-500 text-slate-950 font-black text-xs rounded-xl">📦 Ingresar mercadería</button>
+
+                            <button title="Cargar un producto nuevo" @click="openAddProduct" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> Cargar producto
                             </button>
                         </div>
                     </div>
@@ -728,25 +778,25 @@
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="border-b border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-400 uppercase">
-                                    <th class="py-3 px-4">Item details</th>
-                                    <th class="py-3 px-4">SKU / Barcode</th>
-                                    <th class="py-3 px-4">Category</th>
-                                    <th class="py-3 px-4">Cost Price</th>
-                                    <th class="py-3 px-4">Retail Price</th>
-                                    <th class="py-3 px-4">In Stock</th>
-                                    <th class="py-3 px-4">NFC Coding</th>
-                                    <th class="py-3 px-4">Status</th>
-                                    <th class="py-3 px-4 text-right">Actions</th>
+                                    <th class="py-3 px-4">Producto</th>
+                                    <th class="py-3 px-4">Código / Barras</th>
+                                    <th class="py-3 px-4">Categoría</th>
+                                    <th class="py-3 px-4">Costo</th>
+                                    <th class="py-3 px-4">Precio de venta</th>
+                                    <th class="py-3 px-4">Stock</th>
+                                    <th class="py-3 px-4">Etiqueta NFC</th>
+                                    <th class="py-3 px-4">Estado</th>
+                                    <th class="py-3 px-4 text-right">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-700 text-sm">
                                 <tr v-for="p in products" :key="p.id" class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
                                     <td class="py-3 px-4">
                                         <div class="flex items-center space-x-3">
-                                            <img :src="p.image" class="w-10 h-10 rounded object-cover border dark:border-slate-600">
+                                            <img v-if="p.image" :src="p.image" class="w-10 h-10 rounded object-cover border dark:border-slate-600"><span v-else style="font-size:24px">{{ icono(p.category) }}</span>
                                             <div>
                                                 <p class="font-bold text-slate-950 dark:text-white leading-tight">{{ p.name }}</p>
-                                                <p class="text-xs text-slate-400 truncate max-w-xs">{{ p.description || 'No item descriptions details' }}</p>
+                                                <p class="text-xs text-slate-400 truncate max-w-xs">{{ p.description || 'Sin descripción' }}</p>
                                             </div>
                                         </div>
                                     </td>
@@ -760,34 +810,34 @@
                                     <td class="py-3 px-4">
                                         <div class="flex flex-col">
                                             <span :class="['font-bold', p.stock <= 0 ? 'text-red-500' : p.stock <= p.reorderPoint ? 'text-amber-500' : 'text-slate-900 dark:text-white']">
-                                                {{ p.stock }} units
+                                                {{ p.stock }} u.
                                             </span>
-                                            <span class="text-[9px] text-slate-400 font-medium">Reorder at: {{ p.reorderPoint }}</span>
+                                            <span class="text-[9px] text-slate-400 font-medium">Aviso: {{ p.reorderPoint }}</span>
                                         </div>
                                     </td>
                                     <!-- NFC programming button -->
                                     <td class="py-3 px-4">
                                         <button @click="openNfcWriter('product', p)" class="px-2 py-1 bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-xs font-bold rounded flex items-center gap-1 hover:bg-emerald-500/10 hover:text-emerald-500 hover:border-emerald-500/30 transition-colors">
-                                            <i class="fa-solid fa-wifi rotate-90 text-[10px]"></i> Write Tag
+                                            <i class="fa-solid fa-wifi rotate-90 text-[10px]"></i> Grabar
                                         </button>
                                     </td>
                                     <td class="py-3 px-4">
                                         <span :class="['px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border', 
                                                        p.status === 'active' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-slate-100 border-slate-200 text-slate-400']">
-                                            {{ p.status }}
+                                            {{ es(p.status) }}
                                         </span>
                                     </td>
                                     <td class="py-3 px-4 text-right space-x-2">
-                                        <button @click="openEditProduct(p)" class="text-slate-400 hover:text-emerald-500 px-2 py-1">
+                                        <button title="Cambiar precio, stock o nombre" @click="openEditProduct(p)" class="text-slate-400 hover:text-emerald-500 px-2 py-1">
                                             <i class="fa-solid fa-pen"></i>
                                         </button>
-                                        <button @click="deleteProduct(p.id)" class="text-slate-400 hover:text-red-500 px-2 py-1">
+                                        <button title="Borrar el producto" @click="deleteProduct(p.id)" class="text-slate-400 hover:text-red-500 px-2 py-1">
                                             <i class="fa-solid fa-trash-can"></i>
                                         </button>
                                     </td>
                                 </tr>
                                 <tr v-if="products.length === 0">
-                                    <td colspan="9" class="py-10 text-center text-slate-400">No inventory found. Click 'Create Product' to load stock records.</td>
+                                    <td colspan="9" class="py-10 text-center text-slate-400">No hay productos. Tocá "Cargar producto".</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -799,11 +849,11 @@
                 <div v-if="currentView === 'customers'" class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-700">
                         <div>
-                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Loyal Customers Directory</h2>
-                            <p class="text-xs text-slate-500">Track customer spending, store accounts, and manage loyalty points credits.</p>
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Clientes</h2>
+                            <p class="text-xs text-slate-500">Guardá sus datos y sus puntos.</p>
                         </div>
-                        <button @click="openAddCustomer" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5">
-                            <i class="fa-solid fa-plus"></i> Add Customer Profile
+                        <button title="Agregar un cliente" @click="openAddCustomer" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> Agregar cliente
                         </button>
                     </div>
 
@@ -817,11 +867,11 @@
                                         </div>
                                         <div>
                                             <h3 class="font-bold text-slate-950 dark:text-white">{{ c.name }}</h3>
-                                            <span class="text-[10px] text-slate-400">Customer ID: #{{ c.id }}</span>
+                                            <span class="text-[10px] text-slate-400">Cliente N° {{ c.id }}</span>
                                         </div>
                                     </div>
                                     <div class="bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-900/50 text-indigo-500 dark:text-indigo-400 px-3 py-1 rounded-lg text-right">
-                                        <p class="text-[9px] font-bold uppercase tracking-wider">Points</p>
+                                        <p class="text-[9px] font-bold uppercase tracking-wider">Puntos</p>
                                         <p class="text-sm font-black leading-none">{{ c.points || 0 }}</p>
                                     </div>
                                 </div>
@@ -836,11 +886,11 @@
 
                             <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-600 flex items-center justify-between">
                                 <button @click="openNfcWriter('customer', c)" class="text-xs bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 px-2 py-1 rounded text-slate-700 dark:text-slate-100 font-bold flex items-center gap-1">
-                                    <i class="fa-solid fa-wifi rotate-90 text-[10px]"></i> NFC Badge
+                                    <i class="fa-solid fa-wifi rotate-90 text-[10px]"></i> Tarjeta NFC
                                 </button>
                                 <div class="flex items-center space-x-2">
-                                    <button v-if="c.name !== 'Walk-in Customer'" @click="openEditCustomer(c)" class="text-xs text-slate-500 hover:text-emerald-500 font-bold px-2 py-1">Edit</button>
-                                    <button v-if="c.name !== 'Walk-in Customer'" @click="deleteCustomer(c.id)" class="text-xs text-slate-400 hover:text-red-500 font-bold px-2 py-1">Delete</button>
+                                    <button title="Cambiar los datos del cliente" v-if="c.name !== 'Consumidor final'" @click="openEditCustomer(c)" class="text-xs text-slate-500 hover:text-emerald-500 font-bold px-2 py-1">Editar</button>
+                                    <button title="Borrar el cliente" v-if="c.name !== 'Consumidor final'" @click="deleteCustomer(c.id)" class="text-xs text-slate-400 hover:text-red-500 font-bold px-2 py-1">Borrar</button>
                                 </div>
                             </div>
                         </div>
@@ -852,11 +902,11 @@
                 <div v-if="currentView === 'expenses'" class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-700">
                         <div>
-                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Store Operational Expenditures</h2>
-                            <p class="text-xs text-slate-500">Log marketing, utilities, supplier invoices, or rent to track final net profits.</p>
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Gastos del local</h2>
+                            <p class="text-xs text-slate-500">Anotá proveedores, servicios o alquiler para saber cuánto ganás.</p>
                         </div>
-                        <button @click="openAddExpense" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5">
-                            <i class="fa-solid fa-plus"></i> Log Expense Entry
+                        <button title="Anotar plata que salió" @click="openAddExpense" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> Anotar gasto
                         </button>
                     </div>
 
@@ -864,28 +914,28 @@
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="border-b border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-400 uppercase">
-                                    <th class="py-3 px-4">Expense Date</th>
-                                    <th class="py-3 px-4">Category</th>
-                                    <th class="py-3 px-4">Description</th>
-                                    <th class="py-3 px-4">Payment mode</th>
-                                    <th class="py-3 px-4">Charged Amount</th>
-                                    <th class="py-3 px-4 text-right">Actions</th>
+                                    <th class="py-3 px-4">Fecha</th>
+                                    <th class="py-3 px-4">Categoría</th>
+                                    <th class="py-3 px-4">Detalle</th>
+                                    <th class="py-3 px-4">Forma de pago</th>
+                                    <th class="py-3 px-4">Importe</th>
+                                    <th class="py-3 px-4 text-right">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-700 text-sm">
                                 <tr v-for="e in expenses" :key="e.id" class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
                                     <td class="py-3 px-4 font-semibold text-slate-950 dark:text-white">{{ formatDateTime(e.date).split(' ')[0] }}</td>
-                                    <td class="py-3 px-4"><span class="px-2.5 py-1 rounded bg-red-500/10 text-red-500 dark:text-red-400 font-black text-xs uppercase">{{ e.category }}</span></td>
-                                    <td class="py-3 px-4 text-slate-600 dark:text-slate-300">{{ e.description || 'General expense entry' }}</td>
-                                    <td class="py-3 px-4 font-medium">{{ e.paymentMethod }}</td>
+                                    <td class="py-3 px-4"><span class="px-2.5 py-1 rounded bg-red-500/10 text-red-500 dark:text-red-400 font-black text-xs uppercase">{{ es(e.category) }}</span></td>
+                                    <td class="py-3 px-4 text-slate-600 dark:text-slate-300">{{ e.description || 'Gasto general' }}</td>
+                                    <td class="py-3 px-4 font-medium">{{ es(e.paymentMethod) }}</td>
                                     <td class="py-3 px-4 font-black text-red-500">{{ formatCurrency(e.amount) }}</td>
                                     <td class="py-3 px-4 text-right space-x-2">
-                                        <button @click="openEditExpense(e)" class="text-slate-400 hover:text-emerald-500 px-2 py-1"><i class="fa-solid fa-pen"></i></button>
-                                        <button @click="deleteExpense(e.id)" class="text-slate-400 hover:text-red-500 px-2 py-1"><i class="fa-solid fa-trash-can"></i></button>
+                                        <button title="Cambiar este gasto" @click="openEditExpense(e)" class="text-slate-400 hover:text-emerald-500 px-2 py-1"><i class="fa-solid fa-pen"></i></button>
+                                        <button title="Borrar este gasto" @click="deleteExpense(e.id)" class="text-slate-400 hover:text-red-500 px-2 py-1"><i class="fa-solid fa-trash-can"></i></button>
                                     </td>
                                 </tr>
                                 <tr v-if="expenses.length === 0">
-                                    <td colspan="6" class="py-10 text-center text-slate-400">No expenses recorded. Log your first expenditure above.</td>
+                                    <td colspan="6" class="py-10 text-center text-slate-400">Todavía no anotaste gastos.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -902,22 +952,22 @@
                             <div>
                                 <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                                     <i class="fa-brands fa-google text-red-500"></i>
-                                    Google Sign-In Automation
+                                    Ingreso con Google
                                 </h3>
-                                <p class="text-xs text-slate-500 mt-1">Authenticate profiles client-side for auto-saving cashier session credentials.</p>
+                                <p class="text-xs text-slate-500 mt-1">Opcional, para identificar al vendedor.</p>
                             </div>
                             
                             <!-- Google Sign-in script placement -->
                             <div class="py-3 flex items-center justify-between border-t border-b border-slate-100 dark:border-slate-700">
                                 <div id="google-signin-button"></div>
                                 <div v-if="activeCashier.role === 'Google User'" class="text-right text-xs">
-                                    <p class="font-bold text-slate-900 dark:text-white">Active Session Connected</p>
+                                    <p class="font-bold text-slate-900 dark:text-white">Sesión iniciada</p>
                                     <p class="text-slate-400">{{ activeCashier.email }}</p>
                                 </div>
-                                <div v-else class="text-xs text-slate-400">No active Google account session.</div>
+                                <div v-else class="text-xs text-slate-400">No hay una cuenta de Google conectada.</div>
                             </div>
                             <div class="text-[10px] text-slate-400 italic">
-                                * To configure your live custom workspace credentials, change the 'Google Client ID' parameter under System Settings.
+                                * Se configura con el ID de cliente de Google, en Configuración.
                             </div>
                         </div>
 
@@ -926,23 +976,23 @@
                             <div>
                                 <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                                     <i class="fa-solid fa-wifi rotate-90 text-emerald-500 animate-pulse"></i>
-                                    NFC Phone Automation Simulator
+                                    Simulador de tarjetas NFC
                                 </h3>
-                                <p class="text-xs text-slate-500 mt-1">Simulate scanning smartcards instantly on desktops without physical NFC antennas!</p>
+                                <p class="text-xs text-slate-500 mt-1">Probá las tarjetas NFC sin tener una.</p>
                             </div>
 
                             <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
                                 <button @click="simulateNfcTap('employee:manager')" class="py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl text-left px-3 text-xs font-bold border dark:border-slate-600 flex items-center gap-2">
-                                    <i class="fa-solid fa-user-shield text-indigo-500"></i> Login: Admin
+                                    <i class="fa-solid fa-user-shield text-indigo-500"></i> Entrar: Encargado
                                 </button>
                                 <button @click="simulateNfcTap('employee:5555')" class="py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl text-left px-3 text-xs font-bold border dark:border-slate-600 flex items-center gap-2">
-                                    <i class="fa-solid fa-user-tie text-emerald-500"></i> Login: Emma Watson
+                                    <i class="fa-solid fa-user-tie text-emerald-500"></i> Entrar: Vendedor 1
                                 </button>
-                                <button @click="simulateNfcTap('customer:Sarah Jenkins')" class="py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl text-left px-3 text-xs font-bold border dark:border-slate-600 flex items-center gap-2">
-                                    <i class="fa-solid fa-user-tag text-blue-500"></i> VIP: Sarah Jenkins
+                                <button @click="simulateNfcTap('customer:Ana López')" class="py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl text-left px-3 text-xs font-bold border dark:border-slate-600 flex items-center gap-2">
+                                    <i class="fa-solid fa-user-tag text-blue-500"></i> Cliente: Ana López
                                 </button>
-                                <button @click="simulateNfcTap('product:COF-001')" class="py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl text-left px-3 text-xs font-bold border dark:border-slate-600 flex items-center gap-2">
-                                    <i class="fa-solid fa-mug-hot text-amber-500"></i> Add: Organic Coffee
+                                <button @click="simulateNfcTap('product:BEB-001')" class="py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl text-left px-3 text-xs font-bold border dark:border-slate-600 flex items-center gap-2">
+                                    <i class="fa-solid fa-mug-hot text-amber-500"></i> Agregar: Gaseosa
                                 </button>
                             </div>
                         </div>
@@ -953,40 +1003,40 @@
                         <div class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 space-y-6">
                             <div>
                                 <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Store & System Configurations</h3>
-                                <p class="text-xs text-slate-500 mt-1">Configure VAT percentages, store contacts, and print-out receipts layouts.</p>
+                                <p class="text-xs text-slate-500 mt-1">Nombre, contacto, impuesto y ticket.</p>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100 dark:border-slate-700">
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Company/Store Name</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Nombre del local</label>
                                     <input type="text" v-model="settings.storeName" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Store Helpline Phone</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Teléfono</label>
                                     <input type="text" v-model="settings.storePhone" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
                                 </div>
                                 <div class="sm:col-span-2">
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Physical Store Address</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Dirección</label>
                                     <input type="text" v-model="settings.storeAddress" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Store Email</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Correo</label>
                                     <input type="email" v-model="settings.storeEmail" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Currency Symbol</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Símbolo de moneda</label>
                                     <input type="text" v-model="settings.currency" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Value Added Tax Rate (% VAT)</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">IVA a sumar (%) — dejá 0 si el precio ya lo incluye</label>
                                     <input type="number" v-model="settings.taxRate" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Low Stock Alert Threshold</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Avisar cuando queden</label>
                                     <input type="number" v-model="settings.lowStockAlert" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
                                 </div>
                                 <div class="sm:col-span-2">
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Google API Client ID (SSO)</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">ID de cliente de Google (opcional)</label>
                                     <input type="text" v-model="settings.googleClientId" placeholder="e.g. xxxxxxxx.apps.googleusercontent.com" class="w-full px-3 py-2 text-xs border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white font-mono">
                                 </div>
                                 <div>
@@ -1002,32 +1052,32 @@
                                     <input type="text" v-model="settings.textPayTemplate" placeholder="e.g. https://paypal.me/apexshop/{{amount}}" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white font-mono">
                                 </div>
                                 <div class="sm:col-span-2">
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Thermal Receipt Header Terms</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Texto arriba del ticket</label>
                                     <input type="text" v-model="settings.receiptHeader" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
                                 <div class="sm:col-span-2">
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Receipt Logo</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Logo del ticket</label>
                                     <div class="flex items-center gap-3">
                                         <button @click="triggerReceiptLogoUpload" type="button" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl border border-slate-200 dark:border-slate-600 flex items-center gap-1.5">
-                                            <i class="fa-solid fa-image"></i> Upload Logo
+                                            <i class="fa-solid fa-image"></i> Subir logo
                                         </button>
                                         <button @click="removeReceiptLogo" v-if="settings.receiptLogo" type="button" class="px-3 py-2 bg-red-50 dark:bg-red-950/20 hover:bg-red-100 dark:hover:bg-red-950/40 text-red-500 font-bold text-xs rounded-xl border border-red-200 dark:border-red-900/30 flex items-center gap-1.5">
-                                            <i class="fa-solid fa-trash-can"></i> Remove
+                                            <i class="fa-solid fa-trash-can"></i> Quitar
                                         </button>
-                                        <img v-if="settings.receiptLogo" :src="settings.receiptLogo" class="h-10 w-auto rounded border border-slate-200 dark:border-slate-600" alt="Receipt logo preview">
-                                        <span v-else class="text-[10px] text-slate-400 italic">No logo set.</span>
+                                        <img v-if="settings.receiptLogo" :src="settings.receiptLogo" class="h-10 w-auto rounded border border-slate-200 dark:border-slate-600" alt="Vista del logo">
+                                        <span v-else class="text-[10px] text-slate-400 italic">Sin logo.</span>
                                     </div>
                                     <input type="file" id="receipt-logo-input" class="hidden" accept="image/*" @change="handleReceiptLogoUpload">
                                 </div>
                                 </div>
                                 <div class="sm:col-span-2">
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Thermal Receipt Footer Terms</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Texto abajo del ticket</label>
                                     <textarea v-model="settings.receiptFooter" rows="2" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white"></textarea>
                                 </div>
                             </div>
 
                             <div class="pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-end">
-                                <button @click="saveSettings" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-xl text-xs flex items-center gap-1.5 shadow-md">
-                                    <i class="fa-solid fa-save"></i> Apply System Settings
+                                <button title="Guardar los cambios" @click="saveSettings" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-xl text-xs flex items-center gap-1.5 shadow-md">
+                                    <i class="fa-solid fa-save"></i> Guardar cambios
                                 </button>
                             </div>
                         </div>
@@ -1037,17 +1087,17 @@
                             <!-- Local Employees list and creation -->
                             <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 space-y-4">
                                 <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-700">
-                                    <h4 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Registered Cashiers Directory</h4>
-                                    <button @click="openAddCashier" class="text-xs text-emerald-500 font-bold hover:underline">Add Staff</button>
+                                    <h4 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Vendedores</h4>
+                                    <button title="Agregar un vendedor" @click="openAddCashier" class="text-xs text-emerald-500 font-bold hover:underline">Agregar vendedor</button>
                                 </div>
                                 <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
                                     <div v-for="emp in cashiers" :key="emp.id" class="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-700/50 rounded-lg text-xs">
                                         <div>
                                             <p class="font-bold text-slate-900 dark:text-white leading-tight">{{ emp.name }}</p>
-                                            <p class="text-[10px] text-slate-400 font-semibold">{{ emp.role }} | Code: {{ emp.passcode }}</p>
+                                            <p class="text-[10px] text-slate-400 font-semibold">{{ es(emp.role) }} | Clave: {{ emp.passcode }}</p>
                                         </div>
                                         <div class="flex items-center space-x-1">
-                                            <button @click="openNfcWriter('employee', emp)" class="p-1 bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-100 rounded" title="Program NFC Keycard">
+                                            <button @click="openNfcWriter('employee', emp)" class="p-1 bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-100 rounded" title="Grabar tarjeta NFC">
                                                 <i class="fa-solid fa-wifi rotate-90 text-[9px]"></i>
                                             </button>
                                             <button @click="deleteCashier(emp.id)" class="p-1 text-slate-400 hover:text-red-500 rounded">
@@ -1062,22 +1112,22 @@
                             <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 space-y-4">
                                 <div>
                                     <h3 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Database Backups & Cloudless Control</h3>
-                                    <p class="text-[11px] text-slate-500 mt-1">Complete sandbox control of offline-first IndexedDB states.</p>
+                                    <p class="text-[11px] text-slate-500 mt-1">Guardá una copia: los datos solo están en este equipo.</p>
                                 </div>
 
                                 <div class="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-700 text-xs font-bold">
-                                    <button @click="exportDatabase" class="w-full py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl border dark:border-slate-600 flex items-center justify-between px-4 text-slate-700 dark:text-slate-200 transition-colors">
-                                        <span>Download Database Backup (JSON)</span>
+                                    <button title="Guardar una copia de todo" @click="exportDatabase" class="w-full py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl border dark:border-slate-600 flex items-center justify-between px-4 text-slate-700 dark:text-slate-200 transition-colors">
+                                        <span>Bajar copia de seguridad</span>
                                         <i class="fa-solid fa-download text-emerald-500"></i>
                                     </button>
 
-                                    <button @click="triggerImportDatabase" class="w-full py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl border dark:border-slate-600 flex items-center justify-between px-4 text-slate-700 dark:text-slate-200 transition-colors">
-                                        <span>Restore Database Backup (JSON)</span>
+                                    <button title="Recuperar una copia guardada" @click="triggerImportDatabase" class="w-full py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl border dark:border-slate-600 flex items-center justify-between px-4 text-slate-700 dark:text-slate-200 transition-colors">
+                                        <span>Restaurar una copia</span>
                                         <i class="fa-solid fa-upload text-blue-500"></i>
                                     </button>
                                     <input type="file" id="import-file-input" class="hidden" accept=".json" @change="importDatabase">
 
-                                    <button @click="loadDemoPreset" class="w-full py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/10 rounded-xl flex items-center justify-between px-4 transition-colors">
+                                    <button title="Cuidado: borra todo lo cargado" @click="loadDemoPreset" class="w-full py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/10 rounded-xl flex items-center justify-between px-4 transition-colors">
                                         <span>Reset System & Reseed Demo Data</span>
                                         <i class="fa-solid fa-rotate-right"></i>
                                     </button>
@@ -1100,7 +1150,7 @@
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                     <h3 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
                         <i class="fa-solid fa-cash-register text-emerald-500"></i>
-                        Checkout Register
+                        Cobrar
                     </h3>
                     <button @click="isCheckoutModalOpen = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
                 </div>
@@ -1110,13 +1160,13 @@
                     <!-- Left Column: Calculations breakdown & payment modes -->
                     <div class="space-y-5">
                         <div class="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-center space-y-0.5">
-                            <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Total Amount Due</span>
+                            <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Total a pagar</span>
                             <div class="text-3xl font-black text-emerald-500 dark:text-emerald-400">{{ formatCurrency(cartTotal) }}</div>
                         </div>
 
                         <!-- Payment selector tabs -->
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <button v-for="method in ['Cash', 'Card', 'Mobile Pay', 'PayPal', 'Text Pay']" :key="method"
+                            <button v-for="method in ['Cash', 'Mobile Pay', 'Card']" :key="method"
                                     @click="setPaymentMethod(method)"
                                     :class="['py-3 border font-black rounded-xl text-xs flex flex-col items-center justify-center gap-1.5 transition-all', 
                                              paymentMethod === method ? 'bg-emerald-500 border-emerald-500 text-slate-950 shadow-md' : 'border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300']">
@@ -1125,7 +1175,7 @@
                                            method === 'Card' ? 'fa-solid fa-credit-card' : 
                                            method === 'Mobile Pay' ? 'fa-solid fa-mobile-screen-button' : 
                                            method === 'PayPal' ? 'fa-brands fa-paypal' : 'fa-solid fa-paper-plane']"></i>
-                                {{ method }}
+                                {{ es(method) }}
                             </button>
                         </div>
 
@@ -1134,28 +1184,24 @@
                             <!-- CASH payment panel -->
                             <div v-if="paymentMethod === 'Cash'" class="space-y-3">
                                 <div>
-                                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Cash Tendered</label>
+                                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Paga con</label>
                                     <div class="relative">
                                         <span class="absolute left-3 top-2.5 font-bold text-slate-400">{{ settings.currency }}</span>
                                         <input type="number" step="0.01" v-model="paidAmount" class="w-full pl-7 pr-3 py-2 text-sm font-black border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Tendered Change Back</label>
+                                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Vuelto</label>
                                     <div :class="['w-full px-3 py-2 rounded-xl border text-sm font-black transition-colors', 
                                                  cartChangeAmount < 0 ? 'bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-900/55 text-red-500' : 'bg-slate-50 dark:bg-slate-700/50 border-slate-200 dark:border-slate-600 text-emerald-500']">
-                                        {{ cartChangeAmount < 0 ? 'Shortfall: ' + formatCurrency(Math.abs(cartChangeAmount)) : formatCurrency(cartChangeAmount) }}
+                                        {{ cartChangeAmount < 0 ? 'Faltan ' + formatCurrency(Math.abs(cartChangeAmount)) : formatCurrency(cartChangeAmount) }}
                                     </div>
                                 </div>
                             </div>
 
                             <!-- CARD or MOBILE PAY payment panel -->
-                            <div v-if="paymentMethod === 'Card' || paymentMethod === 'Mobile Pay'" class="p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl space-y-3">
-                                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Contactless / Wallet Terminal</p>
-                                <button type="button" @click="payWithGooglePay" class="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-xl text-xs flex items-center justify-center gap-2 shadow-md">
-                                    <i class="fa-brands fa-google-pay text-2xl"></i> Pay with Google Wallet / Card
-                                </button>
-                                <div class="text-[10px] text-slate-400 text-center">Invokes the device secure enclave NFC card interface or native wallet app.</div>
+                            <div v-if="paymentMethod === 'Card' || paymentMethod === 'Mobile Pay'" class="p-4 rounded-xl"><p class="text-xs font-semibold text-slate-400">Cobrá con el posnet, el QR o el alias del local y confirmá la venta cuando veas el pago.</p>
+
                             </div>
 
                             <!-- PAYPAL payment panel -->
@@ -1183,8 +1229,8 @@
                         </div>
 
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Invoice Notes (Optional)</label>
-                            <input type="text" v-model="checkoutNotes" placeholder="Delivery, tables, reference codes..." class="w-full px-3 py-2 border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-xs text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Nota (opcional)</label>
+                            <input type="text" v-model="checkoutNotes" placeholder="Envío, referencia..." class="w-full px-3 py-2 border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-xs text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         </div>
                     </div>
 
@@ -1192,49 +1238,49 @@
                     <div class="space-y-4">
                         <!-- Quick cash buttons -->
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Quick Cash Options</label>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Billetes</label>
                             <div class="grid grid-cols-3 gap-2">
-                                <button @click="setQuickTender('exact')" class="py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 hover:border-emerald-500 rounded-lg text-xs font-black border dark:border-slate-600 text-slate-900 dark:text-slate-100 transition-all">Exact</button>
-                                <button @click="setQuickTender(5)" class="py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 hover:border-emerald-500 rounded-lg text-xs font-black border dark:border-slate-600 text-slate-900 dark:text-slate-100 transition-all">£5.00</button>
-                                <button @click="setQuickTender(10)" class="py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 hover:border-emerald-500 rounded-lg text-xs font-black border dark:border-slate-600 text-slate-900 dark:text-slate-100 transition-all">£10.00</button>
-                                <button @click="setQuickTender(20)" class="py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 hover:border-emerald-500 rounded-lg text-xs font-black border dark:border-slate-600 text-slate-900 dark:text-slate-100 transition-all">£20.00</button>
-                                <button @click="setQuickTender(50)" class="py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 hover:border-emerald-500 rounded-lg text-xs font-black border dark:border-slate-600 text-slate-900 dark:text-slate-100 transition-all">£50.00</button>
-                                <button @click="setQuickTender(100)" class="py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 hover:border-emerald-500 rounded-lg text-xs font-black border dark:border-slate-600 text-slate-900 dark:text-slate-100 transition-all">£100.00</button>
+                                <button title="Cargar con cuánto paga" @click="setQuickTender('exact')" class="py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 hover:border-emerald-500 rounded-lg text-xs font-black border dark:border-slate-600 text-slate-900 dark:text-slate-100 transition-all">Justo</button>
+                                <button title="Cargar con cuánto paga" @click="setQuickTender(1000)" class="py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 hover:border-emerald-500 rounded-lg text-xs font-black border dark:border-slate-600 text-slate-900 dark:text-slate-100 transition-all">$1.000</button>
+                                <button title="Cargar con cuánto paga" @click="setQuickTender(2000)" class="py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 hover:border-emerald-500 rounded-lg text-xs font-black border dark:border-slate-600 text-slate-900 dark:text-slate-100 transition-all">$2.000</button>
+                                <button title="Cargar con cuánto paga" @click="setQuickTender(5000)" class="py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 hover:border-emerald-500 rounded-lg text-xs font-black border dark:border-slate-600 text-slate-900 dark:text-slate-100 transition-all">$5.000</button>
+                                <button title="Cargar con cuánto paga" @click="setQuickTender(10000)" class="py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 hover:border-emerald-500 rounded-lg text-xs font-black border dark:border-slate-600 text-slate-900 dark:text-slate-100 transition-all">$10.000</button>
+                                <button title="Cargar con cuánto paga" @click="setQuickTender(20000)" class="py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 hover:border-emerald-500 rounded-lg text-xs font-black border dark:border-slate-600 text-slate-900 dark:text-slate-100 transition-all">$20.000</button>
                             </div>
                         </div>
 
                         <!-- Tactile keypad -->
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Tactile Numpad Entry</label>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Teclado</label>
                             <div class="grid grid-cols-3 gap-2">
-                                <button type="button" @click="addTenderDigit('7')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">7</button>
-                                <button type="button" @click="addTenderDigit('8')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">8</button>
-                                <button type="button" @click="addTenderDigit('9')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">9</button>
+                                <button title="Escribir el importe" type="button" @click="addTenderDigit('7')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">7</button>
+                                <button title="Escribir el importe" type="button" @click="addTenderDigit('8')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">8</button>
+                                <button title="Escribir el importe" type="button" @click="addTenderDigit('9')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">9</button>
                                 
-                                <button type="button" @click="addTenderDigit('4')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">4</button>
-                                <button type="button" @click="addTenderDigit('5')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">5</button>
-                                <button type="button" @click="addTenderDigit('6')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">6</button>
+                                <button title="Escribir el importe" type="button" @click="addTenderDigit('4')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">4</button>
+                                <button title="Escribir el importe" type="button" @click="addTenderDigit('5')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">5</button>
+                                <button title="Escribir el importe" type="button" @click="addTenderDigit('6')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">6</button>
                                 
-                                <button type="button" @click="addTenderDigit('1')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">1</button>
-                                <button type="button" @click="addTenderDigit('2')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">2</button>
-                                <button type="button" @click="addTenderDigit('3')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">3</button>
+                                <button title="Escribir el importe" type="button" @click="addTenderDigit('1')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">1</button>
+                                <button title="Escribir el importe" type="button" @click="addTenderDigit('2')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">2</button>
+                                <button title="Escribir el importe" type="button" @click="addTenderDigit('3')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">3</button>
                                 
-                                <button type="button" @click="addTenderDigit('0')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">0</button>
-                                <button type="button" @click="addTenderDigit('.')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">.</button>
-                                <button type="button" @click="backspaceTender" class="py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-red-500 rounded-xl font-bold text-sm border dark:border-slate-600 flex items-center justify-center">
+                                <button title="Escribir el importe" type="button" @click="addTenderDigit('0')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">0</button>
+                                <button title="Escribir el importe" type="button" @click="addTenderDigit('.')" class="py-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-bold text-sm border dark:border-slate-600 text-slate-800 dark:text-slate-100">.</button>
+                                <button title="Borrar el último número" type="button" @click="backspaceTender" class="py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-red-500 rounded-xl font-bold text-sm border dark:border-slate-600 flex items-center justify-center">
                                     <i class="fa-solid fa-delete-left"></i>
                                 </button>
                             </div>
-                            <button type="button" @click="clearTender" class="w-full mt-2 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-red-50 rounded-lg text-xs font-semibold text-slate-500 hover:text-red-500 transition-colors">Clear Input</button>
+                            <button title="Borrar el importe" type="button" @click="clearTender" class="w-full mt-2 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-red-50 rounded-lg text-xs font-semibold text-slate-500 hover:text-red-500 transition-colors">Borrar</button>
                         </div>
                     </div>
                 </div>
 
                 <!-- Footer -->
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
-                    <button @click="isCheckoutModalOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cancel</button>
-                    <button @click="submitCheckout" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5 shadow-md">
-                        <i class="fa-solid fa-circle-check"></i> Complete Sale
+                    <button @click="isCheckoutModalOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cancelar</button>
+                    <button title="Guardar la venta" @click="submitCheckout" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5 shadow-md">
+                        <i class="fa-solid fa-circle-check"></i> Confirmar venta
                     </button>
                 </div>
             </div>
@@ -1245,7 +1291,7 @@
         <div v-if="isReceiptModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
             <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl max-w-sm w-full overflow-hidden flex flex-col max-h-[90vh]">
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                    <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">Receipt Invoice Printout</h3>
+                    <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">Ticket</h3>
                     <button @click="isReceiptModalOpen = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
                 </div>
 
@@ -1253,7 +1299,7 @@
                 <div class="p-5 overflow-y-auto bg-slate-100 dark:bg-slate-900/60 flex-1">
                     <div id="receipt-print-area" class="bg-white p-5 border shadow-sm mx-auto rounded-lg text-slate-950 font-mono text-xs leading-relaxed max-w-[80mm] border-dashed border-slate-300">
                         <div class="text-center space-y-1 mb-4">
-                            <img v-if="settings.receiptLogo" :src="settings.receiptLogo" class="h-12 w-auto mx-auto mb-2 object-contain" alt="Store logo">
+                            <img v-if="settings.receiptLogo" :src="settings.receiptLogo" class="h-12 w-auto mx-auto mb-2 object-contain" alt="Logo del local">
                             <h2 class="text-sm font-black tracking-wide uppercase">{{ settings.storeName }}</h2>
                             <p class="text-[9px] text-slate-500">{{ settings.storeAddress }}</p>
                             <p class="text-[9px] text-slate-500">Tel: {{ settings.storePhone }}</p>
@@ -1263,10 +1309,10 @@
                         <div class="border-b border-dashed border-slate-300 my-2"></div>
 
                         <div class="space-y-0.5 text-[9px] text-slate-600 font-bold">
-                            <p>Invoice No: {{ currentReceiptSale?.invoiceNumber }}</p>
-                            <p>Timestamp: {{ formatDateTime(currentReceiptSale?.date) }}</p>
-                            <p>Customer: {{ currentReceiptSale?.customerName }}</p>
-                            <p>Cashier: {{ currentReceiptSale?.cashierName || 'System Terminal' }}</p>
+                            <p>Ticket N° {{ currentReceiptSale?.invoiceNumber }}</p>
+                            <p>Fecha: {{ formatDateTime(currentReceiptSale?.date) }}</p>
+                            <p>Cliente: {{ currentReceiptSale?.customerName }}</p>
+                            <p>Vendedor: {{ currentReceiptSale?.cashierName || 'Caja' }}</p>
                         </div>
 
                         <div class="border-b border-dashed border-slate-300 my-2"></div>
@@ -1274,8 +1320,8 @@
                         <table class="w-full text-left text-[9px]">
                             <thead>
                                 <tr class="font-bold border-b border-slate-200 pb-1 text-slate-700">
-                                    <th class="w-1/2 py-1">Item Description</th>
-                                    <th class="w-1/6 py-1 text-center">Qty</th>
+                                    <th class="w-1/2 py-1">Producto</th>
+                                    <th class="w-1/6 py-1 text-center">Cant.</th>
                                     <th class="w-1/3 py-1 text-right">Total</th>
                                 </tr>
                             </thead>
@@ -1299,26 +1345,26 @@
                                 <span>{{ formatCurrency(currentReceiptSale?.subtotal) }}</span>
                             </div>
                             <div class="flex justify-between" v-if="currentReceiptSale?.discount > 0">
-                                <span class="text-slate-500">Discounts Applied:</span>
+                                <span class="text-slate-500">Descuento:</span>
                                 <span>-{{ formatCurrency(currentReceiptSale?.discount) }}</span>
                             </div>
                             <div class="flex justify-between text-[9px] text-slate-400">
-                                <span>VAT ({{ settings.taxRate }}% VAT):</span>
+                                <span>IVA ({{ settings.taxRate }}%):</span>
                                 <span>{{ formatCurrency(currentReceiptSale?.tax) }}</span>
                             </div>
                             <div class="flex justify-between font-black border-t pt-1 text-xs">
-                                <span>GRAND TOTAL:</span>
+                                <span>TOTAL:</span>
                                 <span>{{ formatCurrency(currentReceiptSale?.total) }}</span>
                             </div>
 
                             <div class="border-b border-dashed border-slate-200 my-1"></div>
 
                             <div class="flex justify-between">
-                                <span class="text-slate-500">Paid Method ({{ currentReceiptSale?.paymentMethod }}):</span>
+                                <span class="text-slate-500">Pagó con {{ es(currentReceiptSale?.paymentMethod) }}:</span>
                                 <span>{{ formatCurrency(currentReceiptSale?.paidAmount || currentReceiptSale?.total) }}</span>
                             </div>
                             <div class="flex justify-between font-bold" v-if="currentReceiptSale?.paymentMethod === 'Cash'">
-                                <span class="text-slate-500">Tendered Change:</span>
+                                <span class="text-slate-500">Vuelto:</span>
                                 <span>{{ formatCurrency(currentReceiptSale?.changeAmount || 0) }}</span>
                             </div>
                         </div>
@@ -1327,7 +1373,7 @@
 
                         <div class="text-center space-y-1">
                             <p class="font-bold text-[9px] tracking-widest uppercase">{{ settings.receiptHeader }}</p>
-                            <p class="text-[7px] text-slate-500 italic">{{ settings.receiptFooter }}</p>
+                            <p class="text-[7px] text-slate-500 italic">{{ settings.receiptFooter }}<br><strong>Comprobante no válido como factura</strong></p>
                             <div class="flex flex-col items-center pt-2 gap-0.5">
                                 <i class="fa-solid fa-barcode text-3xl text-slate-800"></i>
                                 <span class="text-[7px] text-slate-400 font-mono">{{ currentReceiptSale?.invoiceNumber }}</span>
@@ -1338,10 +1384,10 @@
 
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
                     <button @click="emailReceipt" class="px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5">
-                        <i class="fa-solid fa-envelope"></i> Email
+                        <i class="fa-solid fa-envelope"></i> Correo
                     </button>
-                    <button @click="printReceipt" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5 shadow-md">
-                        <i class="fa-solid fa-print"></i> Print Receipt
+                    <button title="Imprimir el ticket" @click="printReceipt" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5 shadow-md">
+                        <i class="fa-solid fa-print"></i> Imprimir ticket
                     </button>
                 </div>
             </div>
@@ -1354,7 +1400,7 @@
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                     <h3 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                         <i class="fa-solid fa-box-open text-emerald-500"></i>
-                        {{ productModalMode === 'add' ? 'Create New Product Listing' : 'Edit Product Configuration' }}
+                        {{ productModalMode === 'add' ? 'Cargar producto' : 'Editar producto' }}
                     </h3>
                     <button @click="isProductModalOpen = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
                 </div>
@@ -1362,66 +1408,66 @@
                 <form @submit.prevent="saveProduct" class="p-6 overflow-y-auto space-y-4 flex-1">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Product Title *</label>
-                            <input type="text" v-model="productForm.name" required placeholder="e.g. Organic Roast Coffee Beans" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nombre del producto *</label>
+                            <input type="text" v-model="productForm.name" required placeholder="Ej.: Alfajor triple" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">SKU Code (Unique) *</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Código (no se repite) *</label>
                             <input type="text" v-model="productForm.sku" required :disabled="productModalMode === 'edit'" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white disabled:opacity-50 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Barcode / EAN Code</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Código de barras</label>
                             <input type="text" v-model="productForm.barcode" placeholder="e.g. 8801234567890" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Inventory Category *</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Categoría *</label>
                             <select v-model="productForm.category" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:outline-none">
                                 <option v-for="cat in categories" :key="cat.id" :value="cat.name">{{ cat.name }}</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Listing Status</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Estado</label>
                             <select v-model="productForm.status" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:outline-none">
-                                <option value="active">Active (On Sale)</option>
-                                <option value="inactive">Suspended (Hidden)</option>
+                                <option value="active">A la venta</option>
+                                <option value="inactive">Oculto</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Cost Price *</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Costo *</label>
                             <div class="relative">
                                 <span class="absolute left-3 top-2 font-bold text-slate-400">{{ settings.currency }}</span>
                                 <input type="number" step="0.01" required v-model.number="productForm.costPrice" class="w-full pl-7 pr-3 py-2 border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-sm text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             </div>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Retail Selling Price *</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Precio de venta *</label>
                             <div class="relative">
                                 <span class="absolute left-3 top-2 font-bold text-slate-400">{{ settings.currency }}</span>
                                 <input type="number" step="0.01" required v-model.number="productForm.retailPrice" class="w-full pl-7 pr-3 py-2 border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-sm text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             </div>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Current Physical Stock *</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Stock actual *</label>
                             <input type="number" required v-model.number="productForm.stock" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Reorder Point Alert</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Avisar cuando queden</label>
                             <input type="number" required v-model.number="productForm.reorderPoint" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Product Image URL</label>
-                            <input type="url" v-model="productForm.image" placeholder="Leave empty for solid generic placeholder image" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Enlace de la foto</label>
+                            <input type="url" v-model="productForm.image" placeholder="Podés dejarlo vacío" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Product Description</label>
-                            <textarea v-model="productForm.description" rows="2" placeholder="Item size, details, ingredients..." class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Descripción</label>
+                            <textarea v-model="productForm.description" rows="2" placeholder="Tamaño, detalle..." class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
                         </div>
                     </div>
 
                     <div class="pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-end gap-2">
-                        <button type="button" @click="isProductModalOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cancel</button>
+                        <button type="button" @click="isProductModalOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cancelar</button>
                         <button type="submit" class="px-5 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md">
-                            {{ productModalMode === 'add' ? 'Create Listing' : 'Save Changes' }}
+                            {{ productModalMode === 'add' ? 'Guardar producto' : 'Guardar cambios' }}
                         </button>
                     </div>
                 </form>
@@ -1435,39 +1481,39 @@
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                     <h3 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                         <i class="fa-solid fa-user-plus text-emerald-500"></i>
-                        {{ customerModalMode === 'add' ? 'Add New Customer Profile' : 'Edit Customer Account' }}
+                        {{ customerModalMode === 'add' ? 'Nuevo cliente' : 'Editar cliente' }}
                     </h3>
                     <button @click="isCustomerModalOpen = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
                 </div>
 
                 <form @submit.prevent="saveCustomer" class="p-6 space-y-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Full Name *</label>
-                        <input type="text" v-model="customerForm.name" required placeholder="e.g. Sarah Jenkins" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nombre y apellido *</label>
+                        <input type="text" v-model="customerForm.name" required placeholder="Ej.: Ana López" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Phone No</label>
-                            <input type="text" v-model="customerForm.phone" placeholder="+44 7700..." class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Teléfono</label>
+                            <input type="text" v-model="customerForm.phone" placeholder="11 5555..." class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Email Address</label>
-                            <input type="email" v-model="customerForm.email" placeholder="sarah@example.com" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Correo</label>
+                            <input type="email" v-model="customerForm.email" placeholder="ana@ejemplo.com" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Mailing Address</label>
-                        <input type="text" v-model="customerForm.address" placeholder="e.g. 45 Bullring Lane, Birmingham" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Dirección</label>
+                        <input type="text" v-model="customerForm.address" placeholder="Ej.: Av. San Martín 100, Garín" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Loyalty comments notes</label>
-                        <textarea v-model="customerForm.notes" rows="2" placeholder="Prefers sugar free snacks, VIP cardholder..." class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Notas</label>
+                        <textarea v-model="customerForm.notes" rows="2" placeholder="Ej.: compra fiado a fin de mes..." class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
                     </div>
 
                     <div class="pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-end gap-2">
-                        <button type="button" @click="isCustomerModalOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cancel</button>
+                        <button type="button" @click="isCustomerModalOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cancelar</button>
                         <button type="submit" class="px-5 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md">
-                            {{ customerModalMode === 'add' ? 'Register Account' : 'Save Changes' }}
+                            {{ customerModalMode === 'add' ? 'Guardar cliente' : 'Guardar cambios' }}
                         </button>
                     </div>
                 </form>
@@ -1481,7 +1527,7 @@
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                     <h3 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                         <i class="fa-solid fa-receipt text-emerald-500"></i>
-                        {{ expenseModalMode === 'add' ? 'Log Store Expenditure' : 'Edit Expense Entry' }}
+                        {{ expenseModalMode === 'add' ? 'Anotar gasto' : 'Editar gasto' }}
                     </h3>
                     <button @click="isExpenseModalOpen = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
                 </div>
@@ -1489,40 +1535,40 @@
                 <form @submit.prevent="saveExpense" class="p-6 space-y-4">
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Expense Date *</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Fecha *</label>
                             <input type="date" required v-model="expenseForm.date" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Expense Category *</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tipo de gasto *</label>
                             <select v-model="expenseForm.category" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:outline-none">
-                                <option v-for="cat in ['Rent', 'Utilities', 'Marketing', 'Supplier Invoices', 'Store Supplies', 'Wages', 'Insurance', 'General']" :key="cat" :value="cat">{{ cat }}</option>
+                                <option v-for="cat in ['Rent', 'Utilities', 'Marketing', 'Supplier Invoices', 'Store Supplies', 'Wages', 'Insurance', 'General']" :key="cat" :value="cat">{{ es(cat) }}</option>
                             </select>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Amount Spent *</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Importe *</label>
                             <div class="relative">
                                 <span class="absolute left-3 top-2 font-bold text-slate-400">{{ settings.currency }}</span>
                                 <input type="number" step="0.01" required v-model.number="expenseForm.amount" class="w-full pl-7 pr-3 py-2 border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-sm font-bold text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             </div>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Payment Method</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Forma de pago</label>
                             <select v-model="expenseForm.paymentMethod" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:outline-none">
-                                <option v-for="mode in ['Bank Transfer', 'Card', 'Cash', 'Direct Debit']" :key="mode" :value="mode">{{ mode }}</option>
+                                <option v-for="mode in ['Bank Transfer', 'Card', 'Cash', 'Direct Debit']" :key="mode" :value="mode">{{ es(mode) }}</option>
                             </select>
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Cost Description details</label>
-                        <input type="text" v-model="expenseForm.description" placeholder="e.g. Supplier payment for whole wheat bread" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Detalle</label>
+                        <input type="text" v-model="expenseForm.description" placeholder="Ej.: pago al proveedor de pan" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
 
                     <div class="pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-end gap-2">
-                        <button type="button" @click="isExpenseModalOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cancel</button>
+                        <button type="button" @click="isExpenseModalOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cancelar</button>
                         <button type="submit" class="px-5 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md">
-                            {{ expenseModalMode === 'add' ? 'Log Cost' : 'Save Changes' }}
+                            {{ expenseModalMode === 'add' ? 'Guardar gasto' : 'Guardar cambios' }}
                         </button>
                     </div>
                 </form>
@@ -1536,24 +1582,24 @@
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                     <h3 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                         <i class="fa-solid fa-folder-open text-emerald-500"></i>
-                        Add New Category
+                        Nueva categoría
                     </h3>
                     <button @click="isCategoryModalOpen = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
                 </div>
 
                 <form @submit.prevent="saveCategory" class="p-6 space-y-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Category Label *</label>
-                        <input type="text" required v-model="categoryForm.name" placeholder="e.g. Bakery, Snacks" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nombre *</label>
+                        <input type="text" required v-model="categoryForm.name" placeholder="Ej.: Golosinas" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Brief Description</label>
-                        <input type="text" v-model="categoryForm.description" placeholder="Short summary..." class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Descripción corta</label>
+                        <input type="text" v-model="categoryForm.description" placeholder="Descripción corta..." class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
 
                     <div class="pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-end gap-2">
-                        <button type="button" @click="isCategoryModalOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cancel</button>
-                        <button type="submit" class="px-5 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md">Add Category</button>
+                        <button type="button" @click="isCategoryModalOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cancelar</button>
+                        <button type="submit" class="px-5 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md">Agregar categoría</button>
                     </div>
                 </form>
             </div>
@@ -1566,37 +1612,37 @@
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                     <h3 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                         <i class="fa-solid fa-user-plus text-emerald-500"></i>
-                        Register New Staff Cashier
+                        Nuevo vendedor
                     </h3>
                     <button @click="isCashierModalOpen = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
                 </div>
 
                 <form @submit.prevent="saveCashier" class="p-6 space-y-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Employee Full Name *</label>
-                        <input type="text" required v-model="cashierForm.name" placeholder="e.g. Emma Watson" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nombre y apellido *</label>
+                        <input type="text" required v-model="cashierForm.name" placeholder="Ej.: Juan Pérez" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Passcode / PIN *</label>
-                            <input type="password" maxlength="4" required v-model="cashierForm.passcode" placeholder="PIN" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white text-center font-black focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Clave *</label>
+                            <input type="password" maxlength="4" required v-model="cashierForm.passcode" placeholder="Clave" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white text-center font-black focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Role / Authority</label>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Rol</label>
                             <select v-model="cashierForm.role" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:outline-none">
-                                <option value="Cashier">Cashier</option>
-                                <option value="Manager">Manager</option>
+                                <option value="Cashier">Vendedor</option>
+                                <option value="Manager">Encargado</option>
                             </select>
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Work Email</label>
-                        <input type="email" v-model="cashierForm.email" placeholder="emma@apexpos.com" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Correo</label>
+                        <input type="email" v-model="cashierForm.email" placeholder="vendedor@ejemplo.com" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
 
                     <div class="pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-end gap-2">
-                        <button type="button" @click="isCashierModalOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cancel</button>
-                        <button type="submit" class="px-5 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md">Add Employee</button>
+                        <button type="button" @click="isCashierModalOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cancelar</button>
+                        <button type="submit" class="px-5 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md">Agregar</button>
                     </div>
                 </form>
             </div>
@@ -1609,7 +1655,7 @@
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                     <h3 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5 uppercase tracking-wider">
                         <i class="fa-solid fa-wifi rotate-90 text-emerald-500 animate-pulse"></i>
-                        Program Physical NFC Tag
+                        Grabar etiqueta NFC
                     </h3>
                     <button @click="isNfcWriterOpen = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
                 </div>
@@ -1620,19 +1666,17 @@
                     </div>
 
                     <div class="space-y-1">
-                        <h4 class="font-bold text-sm text-slate-900 dark:text-white">Programming Payload Queue:</h4>
+                        <h4 class="font-bold text-sm text-slate-900 dark:text-white">Dato a grabar:</h4>
                         <p class="text-xs font-mono text-emerald-500 bg-slate-100 dark:bg-slate-900 py-1.5 px-3 rounded inline-block">{{ nfcWriteData }}</p>
                     </div>
 
-                    <p class="text-xs text-slate-400 leading-relaxed">
-                        To program an empty NFC sticker/badge, tap the button below on an **Android Phone with Chrome**, then hold the badge close to the NFC antenna behind your phone.
-                    </p>
+                    <p class="text-xs text-slate-400 leading-relaxed">Desde un Android con Chrome, tocá el botón y acercá la etiqueta atrás del celular.</p>
                 </div>
 
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
-                    <button @click="isNfcWriterOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Close</button>
+                    <button @click="isNfcWriterOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cerrar</button>
                     <button @click="executeNfcWrite" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md flex items-center gap-1.5">
-                        <i class="fa-solid fa-check-double"></i> Write Now
+                        <i class="fa-solid fa-check-double"></i> Grabar
                     </button>
                 </div>
             </div>
@@ -1646,21 +1690,21 @@
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                     <h3 id="shortcuts-title" class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
                         <i class="fa-solid fa-keyboard text-emerald-500"></i>
-                        Keyboard Shortcuts
+                        Atajos de teclado
                     </h3>
-                    <button @click="isShortcutsModalOpen = false" aria-label="Close shortcuts" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    <button @click="isShortcutsModalOpen = false" aria-label="Cerrar atajos" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
                 </div>
                 <div class="p-6 space-y-3">
                     <div v-for="shortcut in shortcuts" :key="shortcut.key" class="flex items-center justify-between">
                         <kbd class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-700 rounded-lg text-xs font-bold font-mono border dark:border-slate-600 text-slate-700 dark:text-slate-200 min-w-[36px] text-center">{{ shortcut.key }}</kbd>
-                        <span class="text-sm text-slate-600 dark:text-slate-300">{{ shortcut.action }}</span>
+                        <span class="text-sm text-slate-600 dark:text-slate-300">{{ es(shortcut.action) }}</span>
                     </div>
                     <div class="pt-3 mt-3 border-t border-slate-100 dark:border-slate-700">
-                        <p class="text-[10px] text-slate-400 italic">Press <kbd class="px-1 bg-slate-100 dark:bg-slate-700 rounded text-[9px] font-mono">?</kbd> any time to toggle this overlay.</p>
+                        <p class="text-[10px] text-slate-400 italic">Apretá <kbd class="px-1 bg-slate-100 dark:bg-slate-700 rounded text-[9px] font-mono">?</kbd> para mostrar u ocultar esto.</p>
                     </div>
                 </div>
                 <div class="p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700">
-                    <button @click="isShortcutsModalOpen = false" class="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-xl text-xs">Close</button>
+                    <button @click="isShortcutsModalOpen = false" class="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-xl text-xs">Cerrar</button>
                 </div>
             </div>
         </div>

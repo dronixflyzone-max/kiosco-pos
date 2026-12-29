@@ -1,3 +1,42 @@
+// Puntaje de parecido entre lo escrito y un producto (0 = no coincide)
+const sinAcentos = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function casiIgual(a, b) { // admite una letra mal, de más, de menos o dos cambiadas
+    if (a === b) return true;
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0; while (i < a.length && a[i] === b[i]) i++;
+    return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) ||
+        (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+function puntajeBusqueda(p, texto) {
+    const q = sinAcentos(texto).trim();
+    if (!q) return 1;
+    const nombre = sinAcentos(p.name), codigo = sinAcentos(p.sku);
+    if (codigo === q || p.barcode === q) return 100;
+    if (nombre.startsWith(q)) return 90;
+    const palabras = nombre.split(/[^a-z0-9]+/).filter(Boolean);
+    if (palabras.some(w => w.startsWith(q))) return 80;
+    if (nombre.includes(q)) return 70;
+    if (codigo.includes(q) || (p.barcode && p.barcode.includes(q))) return 60;
+    const partes = q.split(/\s+/);
+    if (partes.every(t => palabras.some(w => w.startsWith(t)))) return 50;
+    if (partes.every(t => t.length > 2 && palabras.some(w => casiIgual(t, w) || casiIgual(t, w.slice(0, t.length))))) return 30;
+    if (sinAcentos(p.category).startsWith(q)) return 20;
+    return 0;
+}
+// Cuántas unidades entran y cómo quedan stock y costo
+function calcularIngreso(producto, f) {
+    const porCaja = f.modo === 'caja';
+    const cajas = Number(f.cajas), porUnaCaja = Number(f.porCaja), sueltas = Number(f.unidades);
+    const unidades = porCaja ? cajas * porUnaCaja : sueltas;
+    const valido = porCaja ? Number.isInteger(cajas) && Number.isInteger(porUnaCaja) && cajas > 0 && porUnaCaja > 0
+                           : Number.isInteger(sueltas) && sueltas > 0;
+    const costo = Number(f.costo) > 0 ? (porCaja ? Number(f.costo) / porUnaCaja : Number(f.costo)) : (producto ? producto.costPrice : 0);
+    return { valido, unidades: valido ? unidades : 0, stock: (producto ? Number(producto.stock) : 0) + (valido ? unidades : 0), costPrice: Math.round(costo * 100) / 100 };
+}
+function ordenarPorParecido(lista, texto) {
+    return lista.map(p => [puntajeBusqueda(p, texto), p]).filter(x => x[0] > 0)
+        .sort((a, b) => b[0] - a[0] || a[1].name.localeCompare(b[1].name, 'es')).map(x => x[1]);
+}
 const { createApp, ref, reactive, onMounted, computed, watch, nextTick } = Vue;
 
 createApp({
@@ -14,7 +53,20 @@ createApp({
     },
 
     data() {
+        let visto = false;
+        try { visto = localStorage.getItem('kiosco_tutorial') === 'visto'; } catch (e) {}
         return {
+            sugerenciaActiva: 0,
+            ingreso: null,
+            tutorialPaso: visto ? null : 0,
+            tutorialPasos: [
+                { titulo: '¡Hola! Así se vende', texto: 'Entrá a "Caja". Escribí el nombre del producto y tocalo para sumarlo a la venta.' },
+                { titulo: 'El buscador', texto: 'Con dos o tres letras ya te sugiere. El más parecido va arriba. En la compu podés moverte con las flechas y apretar Enter.' },
+                { titulo: 'Cómo se cobra', texto: 'Tocá "COBRAR", elegí Efectivo, Transferencia/QR o Débito/Crédito y confirmá. En efectivo te calcula el vuelto.' },
+                { titulo: 'Tus precios y stock', texto: 'En "Productos" tocá "Editar" y poné tu precio y cuánto tenés. Los que vienen cargados son de ejemplo.' },
+                { titulo: 'Cuando llega mercadería', texto: 'Tocá "Ingresar mercadería". Podés cargar unidades sueltas o cajas enteras: ponés cuántas cajas y cuántas trae cada una. Al vender se descuenta solo.' },
+                { titulo: 'Cuidá tus datos', texto: 'Todo queda guardado en este equipo. En "Configuración" bajá una copia de seguridad seguido.' }
+            ],
             currentView: 'dashboard',
             sidebarOpen: false,
             darkMode: true,
@@ -24,8 +76,8 @@ createApp({
                 storeAddress: "101 Colmore Row, Birmingham, B3 3AG",
                 storePhone: "+44 121 555 0199",
                 storeEmail: "contact@apexshop.co.uk",
-                currency: "£",
-                taxRate: 20,
+                currency: "$",
+                taxRate: 0,
                 receiptHeader: "THANK YOU FOR YOUR BUSINESS!",
                 receiptFooter: "Please keep this receipt. Refunds within 14 days.",
                 lowStockAlert: 10,
@@ -136,14 +188,28 @@ createApp({
         },
 
         filteredProducts() {
-            return this.products.filter(p => {
-                const matchesCategory = this.selectedCategory === 'All' || p.category === this.selectedCategory;
-                const searchLower = this.searchQuery.toLowerCase();
-                const matchesSearch = p.name.toLowerCase().includes(searchLower) ||
-                                      p.sku.toLowerCase().includes(searchLower) ||
-                                      (p.barcode && p.barcode.includes(this.searchQuery));
-                return matchesCategory && matchesSearch && p.status === 'active';
-            });
+            const activos = this.products.filter(p => p.status === 'active' && (this.selectedCategory === 'All' || p.category === this.selectedCategory));
+            return ordenarPorParecido(activos, this.searchQuery);
+        },
+
+        coincidencias() {
+            const f = this.ingreso;
+            if (!f || f.id || !f.nombre.trim()) return [];
+            return ordenarPorParecido(this.products.filter(p => p.status === 'active'), f.nombre).slice(0, 5);
+        },
+
+        productoIngreso() {
+            const f = this.ingreso;
+            if (!f) return null;
+            return this.products.find(p => f.id ? p.id === f.id : sinAcentos(p.name) === sinAcentos(f.nombre.trim())) || null;
+        },
+
+        resumenIngreso() {
+            return this.ingreso ? calcularIngreso(this.productoIngreso, this.ingreso) : null;
+        },
+
+        sugerencias() {
+            return this.searchQuery.trim() ? this.filteredProducts.slice(0, 8) : [];
         },
 
         cartSubtotal() {
@@ -231,16 +297,16 @@ createApp({
 
                 switch (msg.type) {
                     case 'DATA_CHANGED':
-                        this.showNotification('Data synced from another tab.', 'info');
+                        this.showNotification('Datos actualizados desde otra pestaña.', 'info');
                         this.loadAllData();
                         break;
                     case 'CART_UPDATED':
                         this.restoreCartFromStorage();
-                        this.showNotification('Cart synced from another tab.', 'info');
+                        this.showNotification('Venta actualizada desde otra pestaña.', 'info');
                         break;
                     case 'SETTINGS_CHANGED':
                         this.loadAllData();
-                        this.showNotification('Settings synced from another tab.', 'info');
+                        this.showNotification('Configuración actualizada.', 'info');
                         break;
                 }
             };
@@ -324,10 +390,10 @@ createApp({
                 if (profile) {
                     const cashier = { name: profile.name, role: "Google User", email: profile.email, avatar: profile.picture || "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&fit=crop&q=80" };
                     this.saveCashierSession(cashier);
-                    this.showNotification(`Logged in as ${cashier.name}!`, "success");
+                    this.showNotification(`Hola, ${cashier.name}.`, "success");
                     this.changeView('dashboard');
                 }
-            } catch (err) { console.error("JWT Decode error", err); this.showNotification("Google profile parse failed.", "error"); }
+            } catch (err) { console.error("JWT Decode error", err); this.showNotification("No se pudo leer el perfil de Google.", "error"); }
         },
 
         decodeJwt(token) {
@@ -342,26 +408,26 @@ createApp({
         logoutCashier() {
             const defaultCashier = { name: "Admin Manager", role: "Manager", email: "manager@apexpos.com", avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&fit=crop&q=80" };
             this.saveCashierSession(defaultCashier);
-            this.showNotification("Logged out cashier session.", "success");
+            this.showNotification("Sesión cerrada.", "success");
         },
 
         // ── WEB NFC API ──
         async toggleNfcScanning() {
-            if (!('NDEFReader' in window)) { this.showNotification("Web NFC is not supported on this device. Use the simulator instead.", "warning"); return; }
+            if (!('NDEFReader' in window)) { this.showNotification("Este equipo no tiene NFC. Usá el simulador.", "warning"); return; }
             try {
-                if (this.nfcScanning) { this.nfcScanning = false; this.showNotification("NFC reader disabled.", "info"); return; }
+                if (this.nfcScanning) { this.nfcScanning = false; this.showNotification("NFC apagado.", "info"); return; }
                 const ndef = new NDEFReader();
                 await ndef.scan();
                 this.nfcScanning = true;
-                this.showNotification("NFC active! Tap NFC cards/tags.", "success");
+                this.showNotification("NFC activado: acercá la tarjeta.", "success");
                 ndef.addEventListener("reading", ({ message }) => {
                     for (const record of message.records) {
                         const decoder = new TextDecoder(record.encoding || 'utf-8');
                         this.processNfcTag(decoder.decode(record.data));
                     }
                 });
-                ndef.addEventListener("readingerror", () => this.showNotification("NFC read error.", "error"));
-            } catch (error) { console.error("NFC setup error:", error); this.showNotification("NFC permission denied.", "error"); }
+                ndef.addEventListener("readingerror", () => this.showNotification("No se pudo leer el NFC.", "error"));
+            } catch (error) { console.error("NFC setup error:", error); this.showNotification("Falta el permiso de NFC.", "error"); }
         },
 
         processNfcTag(payload) {
@@ -370,19 +436,19 @@ createApp({
             else if (tag.startsWith("customer:")) {
                 const name = tag.split(":").slice(1).join(":");
                 const cust = this.customers.find(c => c.name.toLowerCase() === name.toLowerCase());
-                if (cust) { this.selectedCustomer = cust; this.saveCartToStorage(); this.showNotification(`Loyalty profile: ${cust.name}`, "success"); }
-                else { this.showNotification(`Customer not found: ${name}`, "warning"); }
+                if (cust) { this.selectedCustomer = cust; this.saveCartToStorage(); this.showNotification(`Cliente: ${cust.name}`, "success"); }
+                else { this.showNotification(`No encontré al cliente ${name}`, "warning"); }
             } else if (tag.startsWith("product:")) {
                 const sku = tag.split(":").slice(1).join(":");
                 const prod = this.products.find(p => p.sku === sku && p.status === 'active');
-                if (prod) { this.addToCart(prod); this.showNotification(`Added ${prod.name} via NFC!`, "success"); }
-                else { this.showNotification(`Product SKU not found: ${sku}`, "warning"); }
+                if (prod) { this.addToCart(prod); this.showNotification(`Se agregó ${prod.name}`, "success"); }
+                else { this.showNotification(`No encontré el código ${sku}`, "warning"); }
             } else {
                 const prod = this.products.find(p => p.sku === tag || p.barcode === tag);
-                if (prod) { this.addToCart(prod); this.showNotification(`Added ${prod.name} via NFC!`, "success"); return; }
+                if (prod) { this.addToCart(prod); this.showNotification(`Se agregó ${prod.name}`, "success"); return; }
                 const cust = this.customers.find(c => c.phone === tag || c.name === tag);
-                if (cust) { this.selectedCustomer = cust; this.showNotification(`Loyalty profile: ${cust.name}`, "success"); return; }
-                this.showNotification(`Unknown NFC tag: ${tag}`, "info");
+                if (cust) { this.selectedCustomer = cust; this.showNotification(`Cliente: ${cust.name}`, "success"); return; }
+                this.showNotification(`Etiqueta desconocida: ${tag}`, "info");
             }
         },
 
@@ -391,9 +457,9 @@ createApp({
             if (matched) {
                 const cashier = { name: matched.name, role: matched.role, email: matched.email, avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&fit=crop&q=80" };
                 this.saveCashierSession(cashier);
-                this.showNotification(`NFC Login: Welcome, ${cashier.name}!`, "success");
+                this.showNotification(`Hola, ${cashier.name}.`, "success");
                 this.changeView('dashboard');
-            } else { this.showNotification("NFC badge not matched.", "error"); }
+            } else { this.showNotification("Tarjeta no reconocida.", "error"); }
         },
 
         openNfcWriter(type, item) {
@@ -404,16 +470,16 @@ createApp({
         },
 
         async executeNfcWrite() {
-            if (!('NDEFReader' in window)) { this.showNotification("NFC Writing requires Chrome on Android.", "error"); return; }
+            if (!('NDEFReader' in window)) { this.showNotification("Para grabar NFC usá Chrome en Android.", "error"); return; }
             try {
-                this.showNotification("Hold empty NFC tag near phone...", "info");
+                this.showNotification("Acercá la etiqueta al celular...", "info");
                 const ndef = new NDEFReader();
                 await ndef.write(this.nfcWriteData);
-                this.showNotification("NFC tag programmed!", "success");
+                this.showNotification("Etiqueta grabada.", "success");
                 this.isNfcWriterOpen = false;
                 if (this.nfcWriteTargetType === 'employee') await db.cashiers.update(this.nfcWriteTargetId, { nfcUid: this.nfcWriteData });
                 await this.loadAllData();
-            } catch (error) { console.error(error); this.showNotification("NFC programming failed.", "error"); }
+            } catch (error) { console.error(error); this.showNotification("No se pudo grabar.", "error"); }
         },
 
         handleImageError(event) { event.target.src = this.defaultProductImage; event.target.onerror = null; },
@@ -454,11 +520,11 @@ createApp({
                 this.restoreCashierSession();
                 this.restoreCartFromStorage();
                 if (this.customers.length > 0 && !this.selectedCustomer) {
-                    this.selectedCustomer = this.customers.find(c => c.name === "Walk-in Customer") || this.customers[0];
+                    this.selectedCustomer = this.customers.find(c => c.name === "Consumidor final") || this.customers[0];
                 }
                 this.initGoogleIdentity();
                 if (this.currentView === 'dashboard') this.renderCharts();
-            } catch (err) { console.error("DB sync failed", err); this.showNotification("IndexedDB sync failure.", "error"); }
+            } catch (err) { console.error("DB sync failed", err); this.showNotification("No se pudo guardar.", "error"); }
             finally { this.isLoading = false; }
         },
 
@@ -474,10 +540,10 @@ createApp({
 
         // ── CART WORKFLOWS ──
         addToCart(product) {
-            if (product.stock <= 0) { this.showNotification(`Stock depleted for ${product.name}!`, "warning"); return; }
+            if (product.stock <= 0) { this.showNotification(`No queda ${product.name}`, "warning"); return; }
             const existing = this.cart.find(item => item.id === product.id);
             if (existing) {
-                if (existing.qty >= product.stock) { this.showNotification(`Max stock (${product.stock}).`, "warning"); return; }
+                if (existing.qty >= product.stock) { this.showNotification(`Solo hay ${product.stock}.`, "warning"); return; }
                 existing.qty++;
             } else {
                 this.cart.push({ id: product.id, name: product.name, sku: product.sku, costPrice: product.costPrice, retailPrice: product.retailPrice, qty: 1 });
@@ -489,7 +555,7 @@ createApp({
             const product = this.products.find(p => p.id === item.id);
             const newQty = item.qty + amount;
             if (newQty <= 0) { this.removeFromCart(item); return; }
-            if (product && newQty > product.stock) this.showNotification(`Only ${product.stock} available.`, "warning");
+            if (product && newQty > product.stock) this.showNotification(`Solo hay ${product.stock}.`, "warning");
             item.qty = Math.max(1, newQty);
             this.saveCartToStorage();
         },
@@ -498,7 +564,7 @@ createApp({
 
         clearCart() {
             this.cart = []; this.cartDiscount = 0; this.paidAmount = null; this.checkoutNotes = '';
-            const walkIn = this.customers.find(c => c.name === "Walk-in Customer");
+            const walkIn = this.customers.find(c => c.name === "Consumidor final");
             if (walkIn) this.selectedCustomer = walkIn;
             this.saveCartToStorage();
         },
@@ -507,7 +573,7 @@ createApp({
             if (this.cart.length === 0) return;
             this.heldCarts.push({ id: Date.now(), date: new Date().toISOString(), customer: this.selectedCustomer ? { ...this.selectedCustomer } : null, items: [...this.cart], discount: this.cartDiscount, discountType: this.cartDiscountType });
             this.clearCart();
-            this.showNotification("Cart held in drafts.", "success");
+            this.showNotification("Venta en espera.", "success");
         },
 
         resumeCart(heldCart) {
@@ -515,10 +581,10 @@ createApp({
             if (heldCart.customer) this.selectedCustomer = this.customers.find(c => c.id === heldCart.customer.id) || heldCart.customer;
             this.heldCarts = this.heldCarts.filter(c => c.id !== heldCart.id);
             this.saveCartToStorage();
-            this.showNotification("Cart restored.", "success");
+            this.showNotification("Venta retomada.", "success");
         },
 
-        deleteHeldCart(heldCart) { this.heldCarts = this.heldCarts.filter(c => c.id !== heldCart.id); this.showNotification("Held cart cleared.", "success"); },
+        deleteHeldCart(heldCart) { this.heldCarts = this.heldCarts.filter(c => c.id !== heldCart.id); this.showNotification("Venta en espera borrada.", "success"); },
 
         triggerCartDiscount() {
             const symbol = this.cartDiscountType === 'percent' ? '%' : this.settings.currency;
@@ -532,7 +598,7 @@ createApp({
         toggleDiscountType() { this.cartDiscountType = this.cartDiscountType === 'fixed' ? 'percent' : 'fixed'; this.saveCartToStorage(); },
 
         openCheckout() {
-            if (this.cart.length === 0) { this.showNotification("Cart is empty.", "warning"); return; }
+            if (this.cart.length === 0) { this.showNotification("No hay productos en la venta.", "warning"); return; }
             this.paidAmount = this.cartTotal;
             this.isCheckoutModalOpen = true;
         },
@@ -691,7 +757,7 @@ createApp({
         },
 
         async submitCheckout() {
-            if (this.paidAmount < this.cartTotal && this.paymentMethod === 'Cash') { this.showNotification("Cash tendered is less than total.", "error"); return; }
+            if (this.paidAmount < this.cartTotal && this.paymentMethod === 'Cash') { this.showNotification("La plata no alcanza para el total.", "error"); return; }
             try {
                 const invoiceNumber = `INV-${Date.now().toString().slice(-6)}`;
                 const saleDate = new Date().toISOString();
@@ -703,20 +769,20 @@ createApp({
                 }
                 const revenue = this.cartTotal;
                 const profit = parseFloat((revenue - totalCost).toFixed(2));
-                const saleRecord = { invoiceNumber, date: saleDate, items: saleItems, discount: this.cartDiscountAmount, tax: this.cartTaxAmount, subtotal: this.cartSubtotal, total: revenue, profit, paidAmount: Number(this.paidAmount), changeAmount: this.cartChangeAmount, paymentMethod: this.paymentMethod, status: 'completed', customerId: this.selectedCustomer ? this.selectedCustomer.id : null, customerName: this.selectedCustomer ? this.selectedCustomer.name : 'Walk-in Customer', notes: this.checkoutNotes, cashierName: this.activeCashier ? this.activeCashier.name : 'System Terminal' };
+                const saleRecord = { invoiceNumber, date: saleDate, items: saleItems, discount: this.cartDiscountAmount, tax: this.cartTaxAmount, subtotal: this.cartSubtotal, total: revenue, profit, paidAmount: Number(this.paidAmount), changeAmount: this.cartChangeAmount, paymentMethod: this.paymentMethod, status: 'completed', customerId: this.selectedCustomer ? this.selectedCustomer.id : null, customerName: this.selectedCustomer ? this.selectedCustomer.name : 'Consumidor final', notes: this.checkoutNotes, cashierName: this.activeCashier ? this.activeCashier.name : 'System Terminal' };
                 const saleId = await db.sales.add(saleRecord);
                 saleRecord.id = saleId;
-                if (this.selectedCustomer && this.selectedCustomer.name !== "Walk-in Customer") {
+                if (this.selectedCustomer && this.selectedCustomer.name !== "Consumidor final") {
                     await db.customers.update(this.selectedCustomer.id, { points: (this.selectedCustomer.points || 0) + Math.floor(revenue) });
                 }
                 this.isCheckoutModalOpen = false;
-                this.showNotification(`Sale ${invoiceNumber} completed!`, "success");
+                this.showNotification(`Venta ${invoiceNumber} confirmada.`, "success");
                 this.currentReceiptSale = saleRecord;
                 this.isReceiptModalOpen = true;
                 this.clearCart();
                 this.broadcastSync('DATA_CHANGED');
                 await this.loadAllData();
-            } catch (err) { console.error("Sale error:", err); this.showNotification("Sale failed.", "error"); }
+            } catch (err) { console.error("Sale error:", err); this.showNotification("No se pudo guardar la venta.", "error"); }
         },
 
         // ── KEYBOARD & BARCODE HANDLERS ──
@@ -752,14 +818,65 @@ createApp({
         },
 
         handleSearchEnter() {
-            const query = this.searchQuery.trim();
-            if (!query) return;
-            const product = this.products.find(p => (p.barcode === query || p.sku.toLowerCase() === query.toLowerCase()) && p.status === 'active');
-            if (product) {
-                this.addToCart(product);
-                this.showNotification(`Added ${product.name} to cart.`, "success");
+            if (!this.searchQuery.trim()) return;
+            const product = this.sugerencias[this.sugerenciaActiva] || this.sugerencias[0];
+            if (product) this.elegirSugerencia(product);
+            else this.abrirIngreso(this.searchQuery, true);
+        },
+
+        elegirSugerencia(product) {
+            this.addToCart(product);
+            this.searchQuery = '';
+            this.sugerenciaActiva = 0;
+        },
+
+        moverSugerencia(paso) {
+            const n = this.sugerencias.length;
+            if (n) this.sugerenciaActiva = (this.sugerenciaActiva + paso + n) % n;
+        },
+
+        abrirIngreso(texto = '', vender = false) {
+            const t = texto.trim(), esCodigo = /^\d{8,14}$/.test(t);
+            this.ingreso = { id: null, nombre: esCodigo ? '' : t, barcode: esCodigo ? t : '', categoria: 'Varios', modo: 'unidad', cajas: 1, porCaja: '', unidades: '', costo: '', precio: '', vender };
+        },
+
+        elegirIngreso(p) {
+            Object.assign(this.ingreso, { id: p.id, nombre: p.name, categoria: p.category, precio: p.retailPrice, porCaja: p.unitsPerBox || '', modo: p.unitsPerBox ? 'caja' : this.ingreso.modo });
+        },
+
+        async guardarIngreso() {
+            const f = this.ingreso, prod = this.productoIngreso, res = this.resumenIngreso;
+            const nombre = f.nombre.trim(), precio = Number(f.precio) || (prod ? prod.retailPrice : 0);
+            if (!nombre) { this.showNotification("Poné el nombre del producto.", "error"); return; }
+            if (!res.valido) { this.showNotification("Poné cuántas entran, en números enteros.", "error"); return; }
+            if (!(precio > 0)) { this.showNotification("Poné el precio de venta de cada unidad.", "error"); return; }
+            const datos = { stock: res.stock, retailPrice: precio, costPrice: res.costPrice };
+            if (f.modo === 'caja') datos.unitsPerBox = Number(f.porCaja);
+            if (f.barcode) datos.barcode = f.barcode;
+            try {
+                let id;
+                if (prod) { id = prod.id; await db.products.update(id, datos); }
+                else {
+                    id = await db.products.add({ barcode: '', ...datos, name: nombre, sku: `NUE-${Date.now().toString().slice(-6)}`, category: f.categoria, reorderPoint: 5, image: '', status: 'active', description: '' });
+                }
+                const vender = f.vender;
+                this.ingreso = null;
                 this.searchQuery = '';
-            }
+                this.broadcastSync('DATA_CHANGED');
+                await this.loadAllData();
+                this.showNotification(`${nombre}: entraron ${res.unidades}, quedan ${res.stock}.`, "success");
+                if (vender) this.addToCart(this.products.find(p => p.id === id));
+            } catch (e) { console.error(e); this.showNotification("No se pudo guardar.", "error"); }
+        },
+
+        icono(categoria) {
+            return ({ 'Bebidas': '🥤', 'Golosinas': '🍬', 'Galletitas y snacks': '🍪', 'Almacén': '🛒', 'Lácteos': '🥛', 'Fiambres y pan': '🥖', 'Limpieza': '🧽', 'Higiene': '🧻' })[categoria] || '📦';
+        },
+
+        abrirTutorial() { this.tutorialPaso = 0; },
+        cerrarTutorial() {
+            this.tutorialPaso = null;
+            try { localStorage.setItem('kiosco_tutorial', 'visto'); } catch (e) {}
         },
 
         // ── CAMERA BARCODE SCANNER (Web API) ──
@@ -790,19 +907,19 @@ createApp({
                             if (barcodes.length > 0) {
                                 const rawValue = barcodes[0].rawValue;
                                 this.stopBarcodeScanner();
-                                this.showNotification(`Barcode: ${rawValue}`, 'success');
+                                this.showNotification(`Código: ${rawValue}`, 'success');
                                 this.addByBarcode(rawValue);
                             }
                         } catch (e) { /* detection frame error */ }
                     }, 500);
-                    this.showNotification('Camera barcode scanner active. Point at a barcode.', 'success');
+                    this.showNotification('Apuntá la cámara al código de barras.', 'success');
                 } catch (err) {
                     console.warn('Camera/BarcodeDetector failed:', err);
-                    this.showNotification('Camera access denied.', 'warning');
+                    this.showNotification('Falta el permiso de la cámara.', 'warning');
                     this.barcodeScannerActive = false;
                 }
             } else {
-                this.showNotification('BarcodeDetector not available. Use USB scanner.', 'info');
+                this.showNotification('Este equipo no lee con la cámara. Usá un lector USB.', 'info');
             }
         },
 
@@ -818,19 +935,19 @@ createApp({
         addByBarcode(barcode) {
             const product = this.products.find(p => p.barcode === barcode && p.status === 'active');
             if (product) {
-                this.addToCart(product); this.showNotification(`Added ${product.name} via barcode.`, "success");
+                this.addToCart(product); this.showNotification(`Agregado: ${product.name}`, "success");
                 const element = document.getElementById(`prod-card-${product.id}`);
                 if (element) { element.classList.add('pulse-emerald'); setTimeout(() => element.classList.remove('pulse-emerald'), 1000); }
-            } else { this.showNotification(`No product matches barcode: ${barcode}`, "warning"); }
+            } else { this.showNotification(`Ningún producto tiene el código ${barcode}`, "warning"); }
         },
 
         printReceipt() { window.print(); },
-        emailReceipt() { const email = prompt("Customer email:", this.selectedCustomer?.email || ''); if (email) this.showNotification(`Receipt emailed to ${email}!`, "success"); },
+        emailReceipt() { const email = prompt("Customer email:", this.selectedCustomer?.email || ''); if (email) this.showNotification(`Correo para ${email}`, "success"); },
 
         // ── PRODUCT CRUD ──
         openAddProduct() {
             this.productModalMode = 'add';
-            this.productForm = { id: null, name: '', sku: `SKU-${Date.now().toString().slice(-6)}`, barcode: '', category: this.categories[0]?.name || 'Beverages', costPrice: 0, retailPrice: 0, stock: 0, reorderPoint: 5, image: '', status: 'active', description: '' };
+            this.productForm = { id: null, name: '', sku: `SKU-${Date.now().toString().slice(-6)}`, barcode: '', category: this.categories[0]?.name || 'Bebidas', costPrice: 0, retailPrice: 0, stock: 0, reorderPoint: 5, image: '', status: 'active', description: '' };
             this.isProductModalOpen = true;
         },
         openEditProduct(product) { this.productModalMode = 'edit'; this.productForm = { ...product }; this.isProductModalOpen = true; },
@@ -839,26 +956,26 @@ createApp({
             try {
                 const productData = { ...this.productForm };
                 delete productData.id;
-                if (!productData.image) productData.image = `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300&auto=format&fit=crop&q=60`;
+                if (!productData.image) productData.image = '';
                 if (this.productModalMode === 'add') {
-                    if (this.products.some(p => p.sku === productData.sku)) { this.showNotification("SKU already exists.", "error"); return; }
+                    if (this.products.some(p => p.sku === productData.sku)) { this.showNotification("Ese código ya existe.", "error"); return; }
                     await db.products.add(productData);
-                    this.showNotification(`Product "${productData.name}" created!`, "success");
+                    this.showNotification(`Producto "${productData.name}" cargado.`, "success");
                 } else {
-                    if (this.products.some(p => p.sku === productData.sku && p.id !== this.productForm.id)) { this.showNotification("SKU already exists.", "error"); return; }
+                    if (this.products.some(p => p.sku === productData.sku && p.id !== this.productForm.id)) { this.showNotification("Ese código ya existe.", "error"); return; }
                     await db.products.update(this.productForm.id, productData);
-                    this.showNotification("Product updated!", "success");
+                    this.showNotification("Producto actualizado.", "success");
                 }
                 this.isProductModalOpen = false;
                 this.broadcastSync('DATA_CHANGED');
                 await this.loadAllData();
-            } catch (err) { console.error(err); this.showNotification("Product save failed.", "error"); }
+            } catch (err) { console.error(err); this.showNotification("No se pudo guardar el producto.", "error"); }
         },
 
         async deleteProduct(id) {
-            if (confirm("Delete this product permanently?")) {
+            if (confirm("¿Borrar este producto para siempre?")) {
                 await db.products.delete(id);
-                this.showNotification("Product deleted.", "success");
+                this.showNotification("Producto borrado.", "success");
                 this.broadcastSync('DATA_CHANGED');
                 await this.loadAllData();
             }
@@ -870,9 +987,9 @@ createApp({
             if (!this.categoryForm.name.trim()) return;
             try {
                 const name = this.categoryForm.name.trim();
-                if (this.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) { this.showNotification("Category already exists.", "warning"); return; }
+                if (this.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) { this.showNotification("Esa categoría ya existe.", "warning"); return; }
                 await db.categories.add({ name, description: this.categoryForm.description });
-                this.showNotification(`Category "${name}" added!`, "success");
+                this.showNotification(`Categoría "${name}" agregada.`, "success");
                 this.isCategoryModalOpen = false;
                 this.broadcastSync('DATA_CHANGED');
                 await this.loadAllData();
@@ -885,7 +1002,7 @@ createApp({
             if (!this.cashierForm.name || !this.cashierForm.passcode) return;
             try {
                 await db.cashiers.add({ ...this.cashierForm });
-                this.showNotification("Cashier created!", "success");
+                this.showNotification("Vendedor cargado.", "success");
                 this.isCashierModalOpen = false;
                 this.broadcastSync('DATA_CHANGED');
                 await this.loadAllData();
@@ -893,9 +1010,9 @@ createApp({
         },
 
         async deleteCashier(id) {
-            if (confirm("Delete this cashier?")) {
+            if (confirm("¿Borrar este vendedor?")) {
                 await db.cashiers.delete(id);
-                this.showNotification("Cashier deleted.", "success");
+                this.showNotification("Vendedor borrado.", "success");
                 this.broadcastSync('DATA_CHANGED');
                 await this.loadAllData();
             }
@@ -906,7 +1023,7 @@ createApp({
 
         async saveCustomer() {
             if (this.customerForm.name.trim().toLowerCase() === "walk-in customer") {
-                this.showNotification("Cannot use reserved name 'Walk-in Customer'.", "error");
+                this.showNotification("No podés usar el nombre reservado 'Consumidor final'.", "error");
                 return;
             }
             try {
@@ -915,10 +1032,10 @@ createApp({
                     custData.points = 0;
                     custData.createdAt = new Date().toISOString();
                     await db.customers.add(custData);
-                    this.showNotification("Customer created!", "success");
+                    this.showNotification("Cliente cargado.", "success");
                 } else {
                     await db.customers.update(this.customerForm.id, custData);
-                    this.showNotification("Customer updated!", "success");
+                    this.showNotification("Cliente actualizado.", "success");
                 }
                 this.isCustomerModalOpen = false;
                 this.broadcastSync('DATA_CHANGED');
@@ -927,9 +1044,9 @@ createApp({
         },
 
         async deleteCustomer(id) {
-            if (confirm("Delete this customer?")) {
+            if (confirm("¿Borrar este cliente?")) {
                 await db.customers.delete(id);
-                this.showNotification("Customer deleted.", "success");
+                this.showNotification("Cliente borrado.", "success");
                 this.broadcastSync('DATA_CHANGED');
                 await this.loadAllData();
             }
@@ -941,8 +1058,8 @@ createApp({
         async saveExpense() {
             try {
                 const expData = { ...this.expenseForm }; delete expData.id; expData.amount = Number(expData.amount);
-                if (this.expenseModalMode === 'add') { await db.expenses.add(expData); this.showNotification("Expense logged.", "success"); }
-                else { await db.expenses.update(this.expenseForm.id, expData); this.showNotification("Expense updated.", "success"); }
+                if (this.expenseModalMode === 'add') { await db.expenses.add(expData); this.showNotification("Gasto anotado.", "success"); }
+                else { await db.expenses.update(this.expenseForm.id, expData); this.showNotification("Gasto actualizado.", "success"); }
                 this.isExpenseModalOpen = false;
                 this.broadcastSync('DATA_CHANGED');
                 await this.loadAllData();
@@ -950,9 +1067,9 @@ createApp({
         },
 
         async deleteExpense(id) {
-            if (confirm("Delete this expense?")) {
+            if (confirm("¿Borrar este gasto?")) {
                 await db.expenses.delete(id);
-                this.showNotification("Expense deleted.", "success");
+                this.showNotification("Gasto borrado.", "success");
                 this.broadcastSync('DATA_CHANGED');
                 await this.loadAllData();
             }
@@ -962,15 +1079,15 @@ createApp({
 
         async refundSale(sale) {
             if (sale.status === 'refunded') return;
-            if (confirm(`Refund invoice ${sale.invoiceNumber}?`)) {
+            if (confirm(`¿Anular la venta ${sale.invoiceNumber}?`)) {
                 try {
                     await db.sales.update(sale.id, { status: 'refunded' });
                     for (const item of sale.items) { const prod = this.products.find(p => p.id === item.productId); if (prod) await db.products.update(prod.id, { stock: prod.stock + item.qty }); }
-                    if (sale.customerId && sale.customerName !== "Walk-in Customer") {
+                    if (sale.customerId && sale.customerName !== "Consumidor final") {
                         const cust = this.customers.find(c => c.id === sale.customerId);
                         if (cust) await db.customers.update(cust.id, { points: Math.max(0, (cust.points || 0) - Math.floor(sale.total)) });
                     }
-                    this.showNotification(`Invoice ${sale.invoiceNumber} refunded.`, "success");
+                    this.showNotification(`Venta ${sale.invoiceNumber} anulada.`, "success");
                     this.broadcastSync('DATA_CHANGED');
                     await this.loadAllData();
                 } catch (err) { console.error(err); }
@@ -981,7 +1098,7 @@ createApp({
         async saveSettings() {
             try {
                 for (const [key, value] of Object.entries(this.settings)) { await db.settings.put({ key, value }); }
-                this.showNotification("Settings saved!", "success");
+                this.showNotification("Cambios guardados.", "success");
                 this.broadcastSync('SETTINGS_CHANGED');
                 await this.loadAllData();
             } catch (err) { console.error(err); }
@@ -996,7 +1113,7 @@ createApp({
                 const link = document.createElement('a');
                 link.href = url; link.download = `ApexPOS_Backup_${new Date().toISOString().split('T')[0]}.json`;
                 document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
-                this.showNotification("Backup downloaded!", "success");
+                this.showNotification("Copia descargada.", "success");
             } catch (err) { console.error(err); }
         },
 
@@ -1009,8 +1126,8 @@ createApp({
             reader.onload = async (e) => {
                 try {
                     const parsed = JSON.parse(e.target.result);
-                    if (!parsed.products || !parsed.sales) { this.showNotification("Invalid backup file.", "error"); return; }
-                    if (confirm("This will overwrite all local data. Continue?")) {
+                    if (!parsed.products || !parsed.sales) { this.showNotification("Ese archivo no es una copia válida.", "error"); return; }
+                    if (confirm("Esto reemplaza todos los datos. ¿Seguir?")) {
                         await db.products.clear(); await db.categories.clear(); await db.sales.clear(); await db.customers.clear(); await db.expenses.clear(); await db.cashiers.clear(); await db.settings.clear();
                         if (parsed.products.length) await db.products.bulkAdd(parsed.products);
                         if (parsed.categories.length) await db.categories.bulkAdd(parsed.categories);
@@ -1019,15 +1136,15 @@ createApp({
                         if (parsed.expenses.length) await db.expenses.bulkAdd(parsed.expenses);
                         if (parsed.cashiers?.length) await db.cashiers.bulkAdd(parsed.cashiers);
                         if (parsed.settings.length) await db.settings.bulkAdd(parsed.settings);
-                        this.showNotification("Backup restored!", "success");
+                        this.showNotification("Copia restaurada.", "success");
                         await this.loadAllData();
                     }
-                } catch (err) { console.error(err); this.showNotification("Backup restore failed.", "error"); }
+                } catch (err) { console.error(err); this.showNotification("No se pudo restaurar.", "error"); }
             };
             reader.readAsText(file);
         },
 
-        async loadDemoPreset() { if (confirm("Reset all data and reload demo data?")) { await resetAllData(); this.showNotification("Demo data loaded!", "success"); await this.loadAllData(); } },
+        async loadDemoPreset() { if (confirm("¿Borrar todo y volver a los datos de ejemplo?")) { await resetAllData(); this.showNotification("Datos de ejemplo cargados.", "success"); await this.loadAllData(); } },
 
         // ── RECEIPT LOGO UPLOAD ──
         triggerReceiptLogoUpload() { document.getElementById('receipt-logo-input')?.click(); },
@@ -1035,13 +1152,13 @@ createApp({
         async handleReceiptLogoUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
-            if (!file.type.startsWith('image/')) { this.showNotification("Please select an image file.", "error"); return; }
-            if (file.size > 512 * 1024) { this.showNotification("Image too large. Max 512KB.", "error"); return; }
+            if (!file.type.startsWith('image/')) { this.showNotification("Elegí una imagen.", "error"); return; }
+            if (file.size > 512 * 1024) { this.showNotification("La imagen pesa más de 512 KB.", "error"); return; }
             const reader = new FileReader();
             reader.onload = async (e) => {
                 this.settings.receiptLogo = e.target.result;
                 await db.settings.put({ key: 'receiptLogo', value: e.target.result });
-                this.showNotification("Receipt logo uploaded!", "success");
+                this.showNotification("Logo cargado.", "success");
             };
             reader.readAsDataURL(file);
         },
@@ -1049,7 +1166,7 @@ createApp({
         removeReceiptLogo() {
             this.settings.receiptLogo = '';
             db.settings.put({ key: 'receiptLogo', value: '' });
-            this.showNotification("Receipt logo removed.", "success");
+            this.showNotification("Logo quitado.", "success");
         },
 
         // ── SALES CSV EXPORT ──
@@ -1073,7 +1190,7 @@ createApp({
             link.setAttribute("href", encodeURI(csvContent));
             link.setAttribute("download", `ApexPOS_Sales_${new Date().toISOString().split('T')[0]}.csv`);
             document.body.appendChild(link); link.click(); document.body.removeChild(link);
-            this.showNotification("Sales exported as CSV!", "success");
+            this.showNotification("Planilla de ventas descargada.", "success");
         },
 
         // ── CHARTS ──
@@ -1120,7 +1237,7 @@ createApp({
             if (sCtx) {
                 this.salesChartInstance = new Chart(sCtx, {
                     type: 'line',
-                    data: { labels, datasets: [{ label: `Revenue (${this.settings.currency})`, data: revData, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', tension: 0.3, fill: true, borderWidth: 3 }, { label: `Net Profit (${this.settings.currency})`, data: profitData, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.1)', tension: 0.3, fill: true, borderWidth: 2 }] },
+                    data: { labels, datasets: [{ label: `Ventas (${this.settings.currency})`, data: revData, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', tension: 0.3, fill: true, borderWidth: 3 }, { label: `Ganancia (${this.settings.currency})`, data: profitData, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.1)', tension: 0.3, fill: true, borderWidth: 2 }] },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
@@ -1151,11 +1268,13 @@ createApp({
             }
         },
 
-        formatCurrency(val) { const num = Number(val); return isNaN(num) ? `${this.settings.currency}0.00` : `${this.settings.currency}${num.toFixed(2)}`; },
+        formatCurrency(val) { const num = Number(val) || 0; return `${this.settings.currency} ${num.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`; },
+
+        es(t) { return ({ dashboard: 'Resumen', register: 'Caja', sales: 'Ventas', inventory: 'Productos', customers: 'Clientes', expenses: 'Gastos', settings: 'Configuración', Cash: 'Efectivo', Card: 'Débito / Crédito', 'Mobile Pay': 'Transferencia / QR', 'Bank Transfer': 'Transferencia', 'Direct Debit': 'Débito automático', completed: 'cobrada', refunded: 'anulada', active: 'a la venta', inactive: 'oculto', Rent: 'Alquiler', Utilities: 'Servicios', Marketing: 'Publicidad', 'Supplier Invoices': 'Proveedores', 'Store Supplies': 'Insumos', Wages: 'Sueldos', Insurance: 'Seguro', General: 'Varios', Manager: 'Encargado', Cashier: 'Vendedor', 'Open POS Register': 'Abrir la caja', 'Open Dashboard': 'Abrir el resumen', 'Open Inventory': 'Abrir productos', 'Open Sales History': 'Abrir ventas', 'Open Checkout': 'Cobrar', 'Toggle Camera Barcode Scanner': 'Leer código con la cámara', 'Toggle Shortcuts Help': 'Ver atajos', 'Close Modal / Cancel': 'Cerrar' })[t] || t; },
 
         formatDateTime(isoStr) {
             if (!isoStr) return '';
-            try { const d = new Date(isoStr); return d.toLocaleString('en-GB', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); } catch { return isoStr; }
+            try { const d = new Date(isoStr); return d.toLocaleString('es-AR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); } catch { return isoStr; }
         },
 
         exportProductsCSV() {
@@ -1163,7 +1282,7 @@ createApp({
             this.products.forEach(p => { csv += [`"${(p.name||'').replace(/"/g,'""')}"`,`"${p.sku}"`,`"${p.barcode||''}"`,`"${p.category}"`,p.costPrice,p.retailPrice,p.stock,p.reorderPoint,p.status,`"${(p.description||'').replace(/"/g,'""')}"`].join(",")+"\n"; });
             const link = document.createElement("a"); link.setAttribute("href", encodeURI(csv)); link.setAttribute("download", `ApexPOS_Inventory_${new Date().toISOString().split('T')[0]}.csv`);
             document.body.appendChild(link); link.click(); document.body.removeChild(link);
-            this.showNotification("Inventory exported!", "success");
+            this.showNotification("Planilla de productos descargada.", "success");
         },
 
         triggerCSVImport() { document.getElementById('csv-file-input')?.click(); },
@@ -1191,9 +1310,9 @@ createApp({
                         if (existing) { await db.products.update(existing.id, data); } else { await db.products.add(data); }
                         imported++;
                     }
-                    this.showNotification(`Imported ${imported} products!`, "success");
+                    this.showNotification(`Se importaron ${imported} productos.`, "success");
                     await this.loadAllData();
-                } catch (err) { console.error(err); this.showNotification("CSV import failed.", "error"); }
+                } catch (err) { console.error(err); this.showNotification("No se pudo importar la planilla.", "error"); }
             };
             reader.readAsText(file);
         }
@@ -1213,7 +1332,7 @@ createApp({
         window.addEventListener('keydown', this.handleGlobalKeypress);
         this.isOnline = navigator.onLine;
         window.addEventListener('online', () => { this.isOnline = true; });
-        window.addEventListener('offline', () => { this.isOnline = false; this.showNotification("You are offline — Apex POS still works!", "info"); });
+        window.addEventListener('offline', () => { this.isOnline = false; this.showNotification("Sin internet: podés seguir usándola.", "info"); });
         this.nfcSupported = 'NDEFReader' in window;
         this.initSyncChannel();
     },
