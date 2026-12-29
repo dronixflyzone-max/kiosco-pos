@@ -96,8 +96,8 @@
                             :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'inventory' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-boxes-stacked w-5 mr-3 text-lg"></i>
                         Productos
-                        <span v-if="dashboardMetrics.lowStockCount > 0" class="ml-auto bg-amber-500/10 text-amber-500 px-2 py-0.5 text-xs rounded-full font-semibold border border-amber-500/20">
-                            {{ dashboardMetrics.lowStockCount }} por reponer
+                        <span v-if="stockSinVer > 0" class="ml-auto bg-amber-500/10 text-amber-500 px-2 py-0.5 text-xs rounded-full font-semibold border border-amber-500/20">
+                            {{ stockSinVer }} por reponer
                         </span>
                     </button>
 
@@ -898,13 +898,17 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-700 text-sm">
-                                <tr v-for="p in products" :key="p.id" class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
+                                <tr v-for="p in productosOrdenados" :key="p.id" class="hover:bg-slate-50 dark:hover:bg-slate-700/30" @dblclick="sacarAviso(p)" :style="porReponer(p) ? 'background:rgba(239,68,68,.18);box-shadow:inset 4px 0 0 #ef4444;touch-action:manipulation' : ''">
                                     <td class="py-3 px-4">
                                         <div class="flex items-center space-x-3">
                                             <img v-if="p.image" :src="p.image" class="w-10 h-10 rounded object-cover border dark:border-slate-600"><span v-else style="font-size:24px">{{ icono(p.category) }}</span>
                                             <div>
                                                 <p class="font-bold text-slate-950 dark:text-white leading-tight">{{ p.name }}</p>
                                                 <p class="text-xs text-slate-400 truncate max-w-xs">{{ p.description || 'Sin descripción' }}</p>
+                                                <div v-if="porReponer(p)" style="display:flex;align-items:center;gap:8px;margin-top:4px">
+                                                    <strong class="text-red-500" style="font-size:12px;white-space:nowrap">⚠ {{ p.stock > 0 ? 'Reponer: quedan ' + p.stock : 'No queda ninguno' }}</strong>
+                                                    <button type="button" @click="reponer(p)" @dblclick.stop style="padding:4px 10px;border-radius:8px;border:1px solid #ef4444;font-weight:800;font-size:12px;white-space:nowrap">+ Reponer</button>
+                                                </div>
                                             </div>
                                         </div>
                                     </td>

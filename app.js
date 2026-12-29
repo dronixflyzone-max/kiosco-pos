@@ -65,12 +65,21 @@ createApp({
             desbloqueado: false,
             tutorialPaso: visto ? null : 0,
             tutorialPasos: [
-                { titulo: '¡Hola! Así se vende', texto: 'Entrá a "Caja". Escribí el nombre del producto y tocalo para sumarlo a la venta.' },
-                { titulo: 'El buscador', texto: 'Con dos o tres letras ya te sugiere. El más parecido va arriba. En la compu podés moverte con las flechas y apretar Enter.' },
-                { titulo: 'Cómo se cobra', texto: 'Tocá "COBRAR", elegí Efectivo, Transferencia/QR o Débito/Crédito y confirmá. En efectivo te calcula el vuelto.' },
-                { titulo: 'Tus precios y stock', texto: 'En "Productos" tocá "Editar" y poné tu precio y cuánto tenés. Los que vienen cargados son de ejemplo.' },
-                { titulo: 'Cuando llega mercadería', texto: 'Tocá "Ingresar mercadería". Podés cargar unidades sueltas o cajas enteras: ponés cuántas cajas y cuántas trae cada una. Al vender se descuenta solo.' },
-                { titulo: 'Cuidá tus datos', texto: 'Todo queda guardado en este equipo. En "Configuración" bajá una copia de seguridad seguido.' }
+                { titulo: "¡Hola! Así se vende", texto: "Entrá a \"Caja\". Escribí el nombre del producto y tocalo para sumarlo a la venta. Con + y − cambiás la cantidad, y podés sacarlo." },
+                { titulo: "El buscador y la cámara", texto: "Con dos o tres letras ya te sugiere. También podés tocar \"Leer código\" y apuntar la cámara al código de barras. Si el código es nuevo, te pide cargarlo una sola vez." },
+                { titulo: "Descuento y venta en espera", texto: "En la venta podés hacer un descuento en porcentaje o en pesos. Si el cliente se olvidó algo, guardá la venta en espera y retomala después." },
+                { titulo: "Cómo se cobra", texto: "Elegí el cliente (opcional), tocá \"COBRAR\", elegí Efectivo, Transferencia/QR o Débito/Crédito y confirmá. En efectivo te calcula el vuelto. Después podés imprimir el ticket." },
+                { titulo: "Ventas hechas", texto: "En \"Ventas\" ves cada venta con el producto, su código y la foto. El ojo muestra el ticket, la flecha anula la venta y \"Bajar planilla\" la guarda para Excel." },
+                { titulo: "Tus productos", texto: "En \"Productos\" tocá el lápiz para poner tu precio y stock, o \"Cargar producto\" para uno nuevo, con \"Sacar o elegir foto\". El tacho lo borra. Los que vienen cargados son de ejemplo." },
+                { titulo: "Lo que hay que reponer", texto: "Lo que se está por acabar aparece primero, en rojo. Tocá \"+ Reponer\" y el rojo se va al cargar la mercadería. Doble clic (o doble toque) sobre el producto saca el aviso sin reponer. La campanita también te lo muestra." },
+                { titulo: "Cuando llega mercadería", texto: "Tocá \"Ingresar mercadería\". Podés cargar unidades sueltas o cajas enteras: ponés cuántas cajas y cuántas trae cada una. Al vender se descuenta solo." },
+                { titulo: "Muchos productos juntos", texto: "En \"Productos\" podés crear categorías, cargar muchos productos desde una planilla y bajar la lista." },
+                { titulo: "Tus clientes", texto: "En \"Clientes\" guardás sus datos. Suman 1 punto por cada peso, y \"Mis mejores clientes\" te muestra a quién premiar." },
+                { titulo: "Gastos y resumen", texto: "En \"Gastos\" anotá proveedores, alquiler o servicios. En \"Resumen\" ves cuánto vendiste y ganaste por fecha, y lo podés bajar para Excel." },
+                { titulo: "Avisos y Mi Claudia", texto: "\"📌 Avisos\" es tu libretita dentro de la caja. Para que te avise por WhatsApp, tocá \"Asistente Mi Claudia\" y pedíselo." },
+                { titulo: "Menú del dueño", texto: "\"☰ Kiosko\" tiene tu clave: ahí cambiás el nombre, logo, foto y rubros, entrás a Configuración, agregás vendedores y descargás el resumen. Anotá la clave: no se puede recuperar." },
+                { titulo: "Cuidá tus datos", texto: "Todo queda guardado en este equipo. En \"Configuración\" bajá una copia de seguridad seguido; con \"Restaurar una copia\" la recuperás." },
+                { titulo: "Prueba, activación y ayuda", texto: "Tenés 7 días de prueba. Abajo a la izquierda activás la caja pegando tu código, y \"💬 Ayuda\" te comunica con nosotros por WhatsApp. La caja sigue vendiendo aunque se corte internet." }
             ],
             currentView: 'dashboard',
             sidebarOpen: false,
@@ -187,6 +196,7 @@ createApp({
 
     computed: {
         avisosOrdenados() { return [...(this.settings.recordatorios || [])].sort((a, b) => a.fecha.localeCompare(b.fecha)); },
+        productosOrdenados() { return [...this.products].sort((a, b) => Number(this.porReponer(b)) - Number(this.porReponer(a))); },
         stockBajo() { return this.products.filter(p => p.stock <= p.reorderPoint); },
         stockSinVer() { const visto = this.settings.stockVisto || []; return this.stockBajo.filter(p => !visto.includes(p.id + ':' + p.stock)).length; },
         mejoresClientes() {
@@ -1180,6 +1190,17 @@ createApp({
         },
 
         async loadDemoPreset() { if (confirm("¿Borrar todo y volver a los datos de ejemplo?")) { await resetAllData(); this.showNotification("Datos de ejemplo cargados.", "success"); await this.loadAllData(); } },
+
+        porReponer(p) { return p.stock <= p.reorderPoint && !(this.settings.stockVisto || []).includes(p.id + ':' + p.stock); },
+
+        // Doble clic en un producto en rojo: saca el aviso (vuelve si cambia el stock).
+        async sacarAviso(p) {
+            if (!this.porReponer(p)) return;
+            const visto = [...(this.settings.stockVisto || []), p.id + ':' + p.stock];
+            this.settings.stockVisto = visto;
+            await db.settings.put({ key: 'stockVisto', value: visto });
+            this.showNotification(`Aviso de "${p.name}" sacado.`, "info");
+        },
 
         // Datos actuales del producto vendido (si se borró, queda lo que se guardó en la venta).
         productoDe(item) { return this.products.find(p => p.id === item.productId) || {}; },
