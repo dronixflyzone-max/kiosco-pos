@@ -497,3 +497,10 @@ body {
     background-color: #334155 !important;
 }
 
+
+/* Caja en pantallas angostas: primero el buscador y los productos, abajo la venta */
+@media (max-width: 1023px) {
+    .caja-wrap { height: auto; }
+    .caja-wrap > .caja-productos { flex: none; height: 26rem; overflow: visible; }
+    .caja-wrap > .caja-carrito { flex: none; height: 32rem; }
+}
