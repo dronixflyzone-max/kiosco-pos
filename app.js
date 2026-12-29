@@ -68,7 +68,7 @@ createApp({
                 { titulo: "¡Hola! Así se vende", texto: "Entrá a \"Caja\". Escribí el nombre del producto y tocalo para sumarlo a la venta. Con + y − cambiás la cantidad, y podés sacarlo." },
                 { titulo: "El buscador y la cámara", texto: "Con dos o tres letras ya te sugiere. También podés tocar \"Leer código\" y apuntar la cámara al código de barras. Si el código es nuevo, te pide cargarlo una sola vez." },
                 { titulo: "Descuento y venta en espera", texto: "En la venta podés hacer un descuento en porcentaje o en pesos. Si el cliente se olvidó algo, guardá la venta en espera y retomala después." },
-                { titulo: "Cómo se cobra", texto: "Elegí el cliente (opcional), tocá \"COBRAR\", elegí Efectivo, Transferencia/QR o Débito/Crédito y confirmá. En efectivo te calcula el vuelto. Después podés imprimir el ticket. En el ticket, \"✏️ Editar datos\" cambia el nombre del local, quién atendió, la dirección, el teléfono y el mensaje." },
+                { titulo: "Cómo se cobra", texto: "Elegí el cliente (opcional), tocá \"COBRAR\", elegí Efectivo, Transferencia/QR o Débito/Crédito y confirmá. En efectivo te calcula el vuelto. Después podés imprimir el ticket. En el ticket, \"✏️ Editar datos\" cambia el nombre del local, quién atendió, la dirección, el teléfono y el mensaje. El IVA ya está dentro de tus precios: si sos responsable inscripto poné el porcentaje en Configuración (o en cada producto) y el ticket separa cuánto es IVA; si sos monotributista, dejá 0." },
                 { titulo: "Ventas hechas", texto: "En \"Ventas\" ves cada venta con el producto, su código y la foto. El ojo muestra el ticket, la flecha anula la venta y \"Bajar planilla\" la guarda para Excel." },
                 { titulo: "Tus productos", texto: "En \"Productos\" tocá el lápiz para poner tu precio y stock, o \"Cargar producto\" para uno nuevo, con \"Sacar o elegir foto\". El tacho lo borra. Los que vienen cargados son de ejemplo." },
                 { titulo: "Lo que hay que reponer", texto: "Lo que se está por acabar aparece primero, en rojo. Tocá \"+ Reponer\" y el rojo se va al cargar la mercadería. Doble clic (o doble toque) sobre el producto saca el aviso sin reponer. La campanita también te lo muestra." },
@@ -268,12 +268,18 @@ createApp({
         },
 
         cartTaxAmount() {
-            const rate = this.settings.taxRate / 100;
-            return parseFloat((this.cartTaxableAmount * rate).toFixed(2));
+            const sub = this.cartSubtotal;
+            if (!sub) return 0;
+            const descuento = this.cartTaxableAmount / sub; // el descuento baja el IVA en la misma proporción
+            const iva = this.cart.reduce((s, i) => {
+                const t = Number(i.iva === undefined || i.iva === '' ? this.settings.taxRate : i.iva) || 0;
+                return s + i.retailPrice * i.qty * descuento * t / (100 + t);
+            }, 0);
+            return parseFloat(iva.toFixed(2));
         },
 
         cartTotal() {
-            return parseFloat((this.cartTaxableAmount + this.cartTaxAmount).toFixed(2));
+            return parseFloat(this.cartTaxableAmount.toFixed(2));
         },
 
         cartChangeAmount() {
@@ -588,7 +594,7 @@ createApp({
                 if (existing.qty >= product.stock) { this.showNotification(`Solo hay ${product.stock}.`, "warning"); return; }
                 existing.qty++;
             } else {
-                this.cart.push({ id: product.id, name: product.name, sku: product.sku, costPrice: product.costPrice, retailPrice: product.retailPrice, qty: 1 });
+                this.cart.push({ id: product.id, name: product.name, sku: product.sku, costPrice: product.costPrice, retailPrice: product.retailPrice, iva: product.iva, qty: 1 });
             }
             this.saveCartToStorage();
         },
@@ -818,8 +824,8 @@ createApp({
                     if (prod) await db.products.update(prod.id, { stock: Math.max(0, prod.stock - item.qty) });
                 }
                 const revenue = this.cartTotal;
-                const profit = parseFloat((revenue - totalCost).toFixed(2));
-                const saleRecord = { invoiceNumber, date: saleDate, items: saleItems, discount: this.cartDiscountAmount, tax: this.cartTaxAmount, subtotal: this.cartSubtotal, total: revenue, profit, paidAmount: Number(this.paidAmount), changeAmount: this.cartChangeAmount, paymentMethod: this.paymentMethod, status: 'completed', customerId: this.selectedCustomer ? this.selectedCustomer.id : null, customerName: this.selectedCustomer ? this.selectedCustomer.name : 'Consumidor final', notes: this.checkoutNotes, cashierName: this.activeCashier ? this.activeCashier.name : 'System Terminal' };
+                const profit = parseFloat((revenue - this.cartTaxAmount - totalCost).toFixed(2));
+                const saleRecord = { invoiceNumber, date: saleDate, items: saleItems, discount: this.cartDiscountAmount, tax: this.cartTaxAmount, ivaIncluido: true, subtotal: this.cartSubtotal, total: revenue, profit, paidAmount: Number(this.paidAmount), changeAmount: this.cartChangeAmount, paymentMethod: this.paymentMethod, status: 'completed', customerId: this.selectedCustomer ? this.selectedCustomer.id : null, customerName: this.selectedCustomer ? this.selectedCustomer.name : 'Consumidor final', notes: this.checkoutNotes, cashierName: this.activeCashier ? this.activeCashier.name : 'System Terminal' };
                 const saleId = await db.sales.add(saleRecord);
                 saleRecord.id = saleId;
                 if (this.selectedCustomer && this.selectedCustomer.name !== "Consumidor final") {
@@ -998,10 +1004,10 @@ createApp({
         // ── PRODUCT CRUD ──
         openAddProduct() {
             this.productModalMode = 'add';
-            this.productForm = { id: null, name: '', sku: `SKU-${Date.now().toString().slice(-6)}`, barcode: '', category: this.categories[0]?.name || 'Bebidas', costPrice: 0, retailPrice: 0, stock: 0, reorderPoint: 5, image: '', status: 'active', description: '' };
+            this.productForm = { id: null, name: '', sku: `SKU-${Date.now().toString().slice(-6)}`, barcode: '', category: this.categories[0]?.name || 'Bebidas', costPrice: 0, retailPrice: 0, stock: 0, reorderPoint: 5, image: '', status: 'active', description: '', iva: '' };
             this.isProductModalOpen = true;
         },
-        openEditProduct(product) { this.productModalMode = 'edit'; this.productForm = { ...product }; this.isProductModalOpen = true; },
+        openEditProduct(product) { this.productModalMode = 'edit'; this.productForm = { ...product, iva: product.iva ?? '' }; this.isProductModalOpen = true; },
 
         async saveProduct() {
             if (!Licencia.permite()) return;

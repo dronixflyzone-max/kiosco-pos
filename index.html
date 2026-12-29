@@ -762,8 +762,8 @@
                                 </button>
                             </div>
 
-                            <div class="flex items-center justify-between text-xs text-slate-500">
-                                <span>IVA ({{ settings.taxRate }}%)</span>
+                            <div class="flex items-center justify-between text-xs text-slate-500" v-if="cartTaxAmount > 0">
+                                <span>IVA incluido en el total</span>
                                 <span>{{ formatCurrency(cartTaxAmount) }}</span>
                             </div>
 
@@ -1128,7 +1128,7 @@
                                     <input type="text" v-model="settings.currency" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">IVA a sumar (%) — dejá 0 si el precio ya lo incluye</label>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">IVA incluido en tus precios (%) — monotributo: dejá 0</label>
                                     <input type="number" v-model="settings.taxRate" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
                                 </div>
                                 <div>
@@ -1411,14 +1411,24 @@
                                 <span class="text-slate-500">Descuento:</span>
                                 <span>-{{ formatCurrency(currentReceiptSale?.discount) }}</span>
                             </div>
-                            <div class="flex justify-between text-[9px] text-slate-400">
-                                <span>IVA ({{ settings.taxRate }}%):</span>
+                            <div class="flex justify-between text-[9px] text-slate-400" v-if="currentReceiptSale?.tax > 0 && !currentReceiptSale?.ivaIncluido">
+                                <span>IVA:</span>
                                 <span>{{ formatCurrency(currentReceiptSale?.tax) }}</span>
                             </div>
                             <div class="flex justify-between font-black border-t pt-1 text-xs">
                                 <span>TOTAL:</span>
                                 <span>{{ formatCurrency(currentReceiptSale?.total) }}</span>
                             </div>
+                            <template v-if="currentReceiptSale?.tax > 0 && currentReceiptSale?.ivaIncluido">
+                                <div class="flex justify-between text-[9px] text-slate-500">
+                                    <span>Sin IVA:</span>
+                                    <span>{{ formatCurrency(currentReceiptSale.total - currentReceiptSale.tax) }}</span>
+                                </div>
+                                <div class="flex justify-between text-[9px] text-slate-500">
+                                    <span>IVA contenido:</span>
+                                    <span>{{ formatCurrency(currentReceiptSale.tax) }}</span>
+                                </div>
+                            </template>
 
                             <div class="border-b border-dashed border-slate-200 my-1"></div>
 
@@ -1509,6 +1519,12 @@
                                 <span class="absolute left-3 top-2 font-bold text-slate-400">{{ settings.currency }}</span>
                                 <input type="number" step="0.01" required v-model.number="productForm.retailPrice" class="w-full pl-7 pr-3 py-2 border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-sm text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">IVA de este producto</label>
+                            <select v-model="productForm.iva" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
+                                <option value="">El del local</option><option :value="21">21%</option><option :value="10.5">10,5%</option><option :value="0">Sin IVA (0%)</option>
+                            </select>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Stock actual *</label>
