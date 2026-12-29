@@ -1193,6 +1193,31 @@ createApp({
             this.showNotification("Planilla de ventas descargada.", "success");
         },
 
+        // Planilla del Resumen (período elegido). Separador ";" y coma decimal: así la abre Excel en castellano.
+        descargarResumen() {
+            const ventas = this.getFilteredSalesForReports(), gastos = this.getFilteredExpensesForReports(), m = this.dashboardMetrics;
+            const num = n => String(Math.round((Number(n) || 0) * 100) / 100).replace('.', ',');
+            const txt = t => { let s = String(t ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+            const fecha = d => new Date(d).toLocaleDateString('es-AR'), hora = d => new Date(d).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+            const periodo = { '7days': 'Últimos 7 días', '30days': 'Últimos 30 días', thisMonth: 'Este mes', custom: `${this.customStartDate || 'inicio'} a ${this.customEndDate || 'hoy'}` }[this.reportRange] || '';
+            const filas = [
+                [txt('Resumen'), txt(periodo)], [txt('Ventas'), num(m.netSales)], [txt('Ganancia'), num(m.netProfit)],
+                [txt('Tickets'), m.transactionCount], [txt('Gastos'), num(m.totalExpenses)], [],
+                ['Fecha', 'Hora', 'Ticket', 'Producto', 'Cantidad', 'Precio unitario', 'Importe', 'Forma de pago', 'Cliente', 'Estado'].map(txt)
+            ];
+            ventas.forEach(v => (v.items || []).forEach(i => filas.push([txt(fecha(v.date)), txt(hora(v.date)), txt(v.invoiceNumber), txt(i.name), i.qty, num(i.retailPrice), num(i.retailPrice * i.qty), txt(this.es(v.paymentMethod)), txt(v.customerName), txt(this.es(v.status))])));
+            if (gastos.length) {
+                filas.push([], ['Fecha', 'Gasto', 'Detalle', 'Importe'].map(txt));
+                gastos.forEach(g => filas.push([txt(fecha(g.date)), txt(this.es(g.category)), txt(g.description), num(g.amount)]));
+            }
+            const url = URL.createObjectURL(new Blob(['\ufeff' + filas.map(f => f.join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+            const a = document.createElement('a');
+            a.href = url; a.download = `resumen_kiosco_${new Date().toLocaleDateString('sv')}.csv`;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            this.showNotification("Resumen descargado.", "success");
+        },
+
         // ── CHARTS ──
         getFilteredSalesForReports() {
             const now = new Date();

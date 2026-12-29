@@ -337,6 +337,7 @@
                             <button @click="reportRange = '30days'" :class="['px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all', reportRange === '30days' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700']">Últimos 30 días</button>
                             <button @click="reportRange = 'thisMonth'" :class="['px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all', reportRange === 'thisMonth' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700']">Este mes</button>
                             <button @click="reportRange = 'custom'" :class="['px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all', reportRange === 'custom' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700']">Elegir fechas</button>
+                            <button type="button" @click="descargarResumen" title="Bajar el resumen para abrir en Excel" style="padding:8px 14px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:13px">⬇ Descargar Excel (CSV)</button>
                         </div>
                     </div>
 
