@@ -1465,7 +1465,7 @@
 
                         <div class="text-center space-y-1">
                             <p class="font-bold text-[9px] tracking-widest uppercase">{{ settings.receiptHeader }}</p>
-                            <p class="text-[7px] text-slate-500 italic">{{ settings.receiptFooter }}<br><strong>Comprobante no válido como factura</strong></p>
+                            <p class="text-[7px] text-slate-500 italic">{{ settings.receiptFooter }}<br><strong>Comprobante no válido como factura</strong><strong v-if="demo"><br>EJEMPLO - SIN VALOR COMERCIAL</strong></p>
                             <div class="flex flex-col items-center pt-2 gap-0.5">
                                 <i class="fa-solid fa-barcode text-3xl text-slate-800"></i>
                                 <span class="text-[7px] text-slate-400 font-mono">{{ currentReceiptSale?.invoiceNumber }}</span>
@@ -1830,6 +1830,15 @@
     <script src="db.js"></script>
     <!-- Core UI app script -->
     <script src="app.js"></script>
+    <script>
+        if (DEMO) {
+            document.title = 'EJEMPLO - ' + document.title;
+            const aviso = document.createElement('div');
+            aviso.textContent = 'EJEMPLO DE PRUEBA · No para uso comercial';
+            aviso.style.cssText = 'position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:9999;pointer-events:none;white-space:nowrap;background:#b91c1c;color:#fff;font:700 12px sans-serif;padding:6px 14px;border-radius:999px;opacity:.92';
+            document.body.appendChild(aviso);
+        }
+    </script>
 
     <script>
         // Safety uncloak: if Vue takes >2.5s or fails to mount, reveal the app shell so it never stays black/white blank

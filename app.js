@@ -45,7 +45,7 @@ createApp({
         let syncChannel = null;
         try {
             if (typeof BroadcastChannel !== 'undefined') {
-                syncChannel = new BroadcastChannel('apex-pos-sync');
+                syncChannel = new BroadcastChannel(PREF + 'apex-pos-sync');
             }
         } catch (e) { /* BroadcastChannel not supported */ }
 
@@ -54,8 +54,9 @@ createApp({
 
     data() {
         let visto = false;
-        try { visto = localStorage.getItem('kiosco_tutorial') === 'visto'; } catch (e) {}
+        try { visto = localStorage.getItem(PREF + 'kiosco_tutorial') === 'visto'; } catch (e) {}
         return {
+            demo: DEMO,
             sugerenciaActiva: 0,
             ingreso: null,
             personalizar: null,
@@ -292,7 +293,7 @@ createApp({
             if (!this.syncChannel) {
                 try {
                     if (typeof BroadcastChannel !== 'undefined') {
-                        this.syncChannel = new BroadcastChannel('apex-pos-sync');
+                        this.syncChannel = new BroadcastChannel(PREF + 'apex-pos-sync');
                     }
                 } catch (e) { return; }
             }
@@ -338,14 +339,14 @@ createApp({
         saveCartToStorage() {
             const state = { cart: this.cart, cartDiscount: this.cartDiscount, cartDiscountType: this.cartDiscountType, selectedCustomer: this.selectedCustomer };
             try {
-                localStorage.setItem('apex_pos_cart_state', JSON.stringify(state));
+                localStorage.setItem(PREF + 'apex_pos_cart_state', JSON.stringify(state));
                 document.cookie = `apex_cart_active=true; max-age=86400; path=/; SameSite=Lax; Secure`;
                 this.broadcastSync('CART_UPDATED');
             } catch (e) { console.warn('Cart save failed:', e); }
         },
 
         restoreCartFromStorage() {
-            const stateStr = localStorage.getItem('apex_pos_cart_state');
+            const stateStr = localStorage.getItem(PREF + 'apex_pos_cart_state');
             if (stateStr) {
                 try {
                     const state = JSON.parse(stateStr);
@@ -361,13 +362,13 @@ createApp({
             const { passcode, nfcUid, ...safeCashier } = cashier;
             this.activeCashier = safeCashier;
             try {
-                localStorage.setItem('apex_pos_cashier', JSON.stringify(safeCashier));
+                localStorage.setItem(PREF + 'apex_pos_cashier', JSON.stringify(safeCashier));
                 document.cookie = `apex_cashier_name=${encodeURIComponent(safeCashier.name)}; max-age=2592000; path=/; SameSite=Lax; Secure`;
             } catch (e) { console.warn('Cashier save failed:', e); }
         },
 
         restoreCashierSession() {
-            const cashierStr = localStorage.getItem('apex_pos_cashier');
+            const cashierStr = localStorage.getItem(PREF + 'apex_pos_cashier');
             if (cashierStr) {
                 try { this.activeCashier = JSON.parse(cashierStr); } catch (e) { console.error("Cashier session error", e); }
             }
@@ -888,7 +889,7 @@ createApp({
         abrirTutorial() { this.tutorialPaso = 0; },
         cerrarTutorial() {
             this.tutorialPaso = null;
-            try { localStorage.setItem('kiosco_tutorial', 'visto'); } catch (e) {}
+            try { localStorage.setItem(PREF + 'kiosco_tutorial', 'visto'); } catch (e) {}
         },
 
         // ── CAMERA BARCODE SCANNER (Web API) ──

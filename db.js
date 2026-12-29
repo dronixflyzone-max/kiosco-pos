@@ -1,5 +1,8 @@
 // Initialize Dexie Database
-const db = new Dexie("MiKiosco_AR");
+// Modo ejemplo (?demo=1): base y memoria separadas, para no tocar la caja real del equipo.
+const DEMO = new URLSearchParams(location.search).has('demo');
+const PREF = DEMO ? 'demo_' : '';
+const db = new Dexie(DEMO ? "MiKiosco_DEMO" : "MiKiosco_AR");
 
 // Define schema with version 2 to include cashiers/employees
 db.version(2).stores({
