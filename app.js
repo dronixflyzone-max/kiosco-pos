@@ -1181,6 +1181,22 @@ createApp({
 
         async loadDemoPreset() { if (confirm("¿Borrar todo y volver a los datos de ejemplo?")) { await resetAllData(); this.showNotification("Datos de ejemplo cargados.", "success"); await this.loadAllData(); } },
 
+        // Datos actuales del producto vendido (si se borró, queda lo que se guardó en la venta).
+        productoDe(item) { return this.products.find(p => p.id === item.productId) || {}; },
+
+        async subirFotoProducto(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            try {
+                const img = await createImageBitmap(file);
+                const lado = Math.min(img.width, img.height), c = document.createElement('canvas');
+                c.width = c.height = 256;
+                c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256);
+                this.productForm.image = c.toDataURL('image/jpeg', 0.8);
+            } catch (e) { console.error(e); this.showNotification("No se pudo usar esa imagen.", "error"); }
+        },
+
         // La foto se achica antes de guardarla, así sirve cualquiera sacada con el celular.
         async subirFoto(event) {
             const file = event.target.files[0];
