@@ -1,0 +1,175 @@
+// Prueba de 7 días y activación con el código de Claudia.
+// Al servidor solo viaja el código: ventas, stock y clientes no salen del equipo.
+const Licencia = (() => {
+    const SERVIDOR = 'https://www.miclaudia.com';
+    const DIAS_PRUEBA = 7, DIAS_SIN_INTERNET = 7, DIA = 86400000, LLAVE = 'caja_licencia';
+    const ejemplo = new URLSearchParams(location.search).has('demo');
+
+    let memoria = {};
+    const leer = () => { try { return JSON.parse(localStorage.getItem(LLAVE)) || memoria; } catch (e) { return memoria; } };
+    const guardar = d => { memoria = d; try { localStorage.setItem(LLAVE, JSON.stringify(d)); } catch (e) {} };
+
+    function extraerCodigo(texto) {
+        const limpio = (texto || '').replace(/`/g, '').trim();
+        const junto = limpio.replace(/\s+/g, '').toUpperCase();
+        if (/^[A-HJKMNP-Z2-9]{10}$/.test(junto) && /[2-9]/.test(junto)) return junto;
+        return limpio.split(/[^A-Za-z0-9_-]+/).find(p => /^[A-HJKMNP-Z2-9]{10}$/.test(p) && /[2-9]/.test(p) && /[A-Z]/.test(p)) || limpio;
+    }
+
+    function estado() {
+        if (ejemplo) return { bloqueada: false, tipo: 'ejemplo' };
+        const d = leer(), ahora = Date.now();
+        if (d.codigo) {
+            if (d.activa === false) return { bloqueada: true, tipo: 'pausada', motivo: d.motivo || 'Tu cuenta está pausada.' };
+            if (ahora - (d.revisado || 0) > DIAS_SIN_INTERNET * DIA) return { bloqueada: true, tipo: 'sin-revisar', motivo: 'Conectate a internet para verificar tu cuenta.' };
+            return { bloqueada: false, tipo: 'activa' };
+        }
+        const quedan = DIAS_PRUEBA - Math.floor((ahora - d.inicio) / DIA);
+        return quedan > 0 ? { bloqueada: false, tipo: 'prueba', quedan }
+            : { bloqueada: true, tipo: 'vencida', motivo: 'Terminaron los 7 días de prueba.' };
+    }
+
+    // null = no se pudo consultar (sin internet o servidor caído)
+    async function consultar(codigo) {
+        try {
+            const r = await fetch(SERVIDOR + '/caja/estado', { method: 'POST', body: new URLSearchParams({ codigo }) });
+            if (r.status === 404) return { activa: false, motivo: 'Ese código ya no sirve. Pedí el nuevo.', existe: false };
+            if (!r.ok) return null;
+            return { activa: (await r.json()).activa === true, motivo: 'Tu cuenta está pausada.', existe: true };
+        } catch (e) { return null; }
+    }
+
+    async function revisar() {
+        const codigo = leer().codigo;
+        if (!codigo || ejemplo) return;
+        const r = await consultar(codigo);
+        const d = leer();
+        if (r && d.codigo === codigo) guardar({ ...d, activa: r.activa, motivo: r.motivo, revisado: Date.now() });
+        pintar();
+    }
+
+    async function activar(texto) {
+        const codigo = extraerCodigo(texto);
+        if (!codigo) return 'Pegá tu código.';
+        const r = await consultar(codigo);
+        if (!r) return 'No pude verificarlo. Revisá tu internet y probá de nuevo.';
+        if (!r.existe) return 'Ese código no es válido.';
+        if (!r.activa) return 'Tu cuenta está pausada. Escribinos para reactivarla.';
+        guardar({ ...leer(), codigo, activa: true, revisado: Date.now() });
+        pintar();
+        return '';
+    }
+
+    // ── Pantalla ──
+    let chip, panel;
+    const crear = (tag, estilo, texto) => { const e = document.createElement(tag); e.style.cssText = estilo; if (texto) e.textContent = texto; return e; };
+    const BOTON = 'display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:10px;padding:12px;border-radius:10px;font:800 15px sans-serif;cursor:pointer;text-decoration:none;';
+    const VERDE = BOTON + 'background:#10b981;color:#052e22;border:0';
+    const BORDE = BOTON + 'background:transparent;color:#f8fafc;border:1px solid #64748b';
+
+    function pintar() {
+        if (!chip) return;
+        const s = estado();
+        chip.textContent = s.tipo === 'activa' ? '✓ Activada' : s.tipo === 'prueba' ? `Prueba: ${s.quedan} día${s.quedan === 1 ? '' : 's'} · Activar` : '🔒 Activar la caja';
+        chip.style.background = s.bloqueada ? '#b91c1c' : s.tipo === 'activa' ? '#065f46' : '#92400e';
+    }
+
+    function cerrar() { if (panel) { panel.remove(); panel = null; } }
+
+    function abrir() {
+        cerrar();
+        const s = estado(), d = leer();
+        panel = crear('div', 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:12px');
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-modal', 'true');
+        const caja = crear('div', 'width:100%;max-width:360px;max-height:92vh;overflow-y:auto;background:#1e293b;color:#f8fafc;border-radius:16px;padding:20px;font-family:sans-serif');
+        const titulo = s.bloqueada ? '🔒 Caja en pausa' : s.tipo === 'activa' ? 'Caja activada' : 'Activá tu caja';
+        const texto = s.bloqueada ? `${s.motivo} Podés ver y descargar tus datos, pero no cargar ventas ni productos.`
+            : s.tipo === 'activa' ? 'Tu cuenta está al día.'
+            : `Te quedan ${s.quedan} día${s.quedan === 1 ? '' : 's'} de prueba. Cuando actives, seguís con todo lo que cargaste.`;
+        caja.append(crear('h3', 'margin:0;font-size:19px;font-weight:800', titulo), crear('p', 'margin:8px 0 0;font-size:14px;line-height:1.45', texto));
+
+        if (s.tipo === 'activa') {
+            const cal = crear('a', VERDE, '📅 Abrir mi calendario');
+            cal.href = SERVIDOR + '/almanaque?token=' + encodeURIComponent(d.codigo);
+            cal.target = '_blank';
+            cal.rel = 'noopener noreferrer';
+            caja.append(cal);
+        }
+
+        const form = crear('form', 'margin-top:12px');
+        const input = crear('input', 'display:block;width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:#f8fafc;font-size:16px;-webkit-text-security:disc');
+        input.placeholder = s.tipo === 'activa' ? 'Cambiar código: pegá el nuevo' : 'Pegá tu código';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.setAttribute('autocapitalize', 'off');
+        input.setAttribute('aria-label', 'Código de tu cuenta');
+        const ver = crear('button', 'margin-top:8px;padding:7px 12px;border-radius:10px;border:1px solid #64748b;background:transparent;color:#f8fafc;font:700 13px sans-serif;cursor:pointer', '👁 Ver código');
+        ver.type = 'button';
+        ver.onclick = () => {
+            const oculto = input.style.webkitTextSecurity !== 'disc';
+            input.style.webkitTextSecurity = oculto ? 'disc' : 'none';
+            ver.textContent = oculto ? '👁 Ver código' : '🙈 Ocultar código';
+        };
+        const error = crear('p', 'color:#f87171;font-weight:700;font-size:13px;margin:8px 0 0');
+        error.setAttribute('role', 'alert');
+        const enviar = crear('button', s.tipo === 'activa' ? BORDE : VERDE, s.tipo === 'activa' ? 'Cambiar código' : 'Activar');
+        enviar.type = 'submit';
+        form.onsubmit = async ev => {
+            ev.preventDefault();
+            enviar.disabled = true;
+            error.textContent = '';
+            const fallo = await activar(input.value);
+            enviar.disabled = false;
+            if (fallo) error.textContent = fallo; else abrir();
+        };
+        form.append(input, ver, error, enviar);
+        caja.append(form);
+
+        if (s.tipo !== 'activa') {
+            const sub = crear('a', BORDE, 'Suscribirme');
+            sub.href = SERVIDOR + '/negocio';
+            sub.target = '_blank';
+            sub.rel = 'noopener';
+            caja.append(sub);
+        }
+        if (s.tipo === 'sin-revisar' || s.tipo === 'pausada') {
+            const otra = crear('button', BORDE, 'Volver a verificar');
+            otra.type = 'button';
+            otra.onclick = async () => { otra.disabled = true; await revisar(); abrir(); };
+            caja.append(otra);
+        }
+        const fin = crear('button', BORDE, 'Cerrar');
+        fin.type = 'button';
+        fin.onclick = cerrar;
+        caja.append(fin);
+        panel.append(caja);
+        panel.addEventListener('click', ev => { if (ev.target === panel) cerrar(); });
+        document.body.append(panel);
+    }
+
+    // Devuelve false (y muestra el aviso) si la caja está en pausa.
+    function permite() {
+        if (!estado().bloqueada) return true;
+        abrir();
+        return false;
+    }
+
+    if (!ejemplo) {
+        const d = leer();
+        if (!d.inicio) guardar({ ...d, inicio: Date.now() });
+        window.addEventListener('DOMContentLoaded', () => {
+            chip = crear('button', 'position:fixed;left:8px;bottom:8px;z-index:70;border:0;border-radius:999px;padding:6px 12px;color:#fff;font:700 12px sans-serif;cursor:pointer;opacity:.94');
+            chip.type = 'button';
+            chip.onclick = abrir;
+            document.body.append(chip);
+            pintar();
+            revisar();
+        });
+        window.addEventListener('online', revisar);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) revisar(); });
+        setInterval(revisar, 6 * 3600000);
+    }
+
+    return { permite, estado, abrir };
+})();

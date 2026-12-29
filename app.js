@@ -611,6 +611,7 @@ createApp({
         toggleDiscountType() { this.cartDiscountType = this.cartDiscountType === 'fixed' ? 'percent' : 'fixed'; this.saveCartToStorage(); },
 
         openCheckout() {
+            if (!Licencia.permite()) return;
             if (this.cart.length === 0) { this.showNotification("No hay productos en la venta.", "warning"); return; }
             this.paidAmount = this.cartTotal;
             this.isCheckoutModalOpen = true;
@@ -770,6 +771,7 @@ createApp({
         },
 
         async submitCheckout() {
+            if (!Licencia.permite()) return;
             if (this.paidAmount < this.cartTotal && this.paymentMethod === 'Cash') { this.showNotification("La plata no alcanza para el total.", "error"); return; }
             try {
                 const invoiceNumber = `INV-${Date.now().toString().slice(-6)}`;
@@ -858,6 +860,7 @@ createApp({
         },
 
         async guardarIngreso() {
+            if (!Licencia.permite()) return;
             const f = this.ingreso, prod = this.productoIngreso, res = this.resumenIngreso;
             const nombre = f.nombre.trim(), precio = Number(f.precio) || (prod ? prod.retailPrice : 0);
             if (!nombre) { this.showNotification("Poné el nombre del producto.", "error"); return; }
@@ -966,6 +969,7 @@ createApp({
         openEditProduct(product) { this.productModalMode = 'edit'; this.productForm = { ...product }; this.isProductModalOpen = true; },
 
         async saveProduct() {
+            if (!Licencia.permite()) return;
             try {
                 const productData = { ...this.productForm };
                 delete productData.id;
@@ -1479,6 +1483,7 @@ createApp({
         triggerCSVImport() { document.getElementById('csv-file-input')?.click(); },
 
         async importProductsCSV(event) {
+            if (!Licencia.permite()) { event.target.value = ''; return; }
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();

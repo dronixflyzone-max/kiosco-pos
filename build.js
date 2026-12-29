@@ -9,6 +9,7 @@ const filesToCopy = [
     'index.html',
     'app.js',
     'db.js',
+    'licencia.js',
     'styles.css',
     'tailwind-compiled.css',
     'manifest.json',
