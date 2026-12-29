@@ -319,6 +319,15 @@
                         <input v-model="dueno.vUrl" required type="url" placeholder="https://..." class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:9px;margin-top:6px;border:1px solid #64748b;border-radius:10px;font-size:15px">
                         <button type="submit" style="margin-top:6px;padding:8px 12px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">+ Agregar versión</button>
                     </form>
+                    <button type="button" @click="dueno.cambiar = !dueno.cambiar; dueno.error = ''" style="display:block;width:100%;text-align:left;padding:13px 14px;margin-top:14px;border-radius:10px;border:1px solid #475569;font-weight:800;font-size:15px">🔑 Cambiar clave</button>
+                    <form v-if="dueno.cambiar" @submit.prevent="cambiarClave">
+                        <input v-model="dueno.actual" placeholder="Clave actual" aria-label="Clave actual" :type="dueno.ver ? 'text' : 'password'" required autocomplete="off" autocapitalize="off" spellcheck="false" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:9px;margin-top:6px;border:1px solid #64748b;border-radius:10px;font-size:15px">
+                        <input v-model="dueno.clave" placeholder="Clave nueva (6 o más)" aria-label="Clave nueva" :type="dueno.ver ? 'text' : 'password'" required autocomplete="off" autocapitalize="off" spellcheck="false" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:9px;margin-top:6px;border:1px solid #64748b;border-radius:10px;font-size:15px">
+                        <input v-model="dueno.repite" placeholder="Repetí la nueva" aria-label="Repetí la nueva" :type="dueno.ver ? 'text' : 'password'" required autocomplete="off" autocapitalize="off" spellcheck="false" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:9px;margin-top:6px;border:1px solid #64748b;border-radius:10px;font-size:15px">
+                        <p v-if="dueno.error" style="color:#f87171;font-weight:700;font-size:13px;margin-top:8px">{{ dueno.error }}</p>
+                        <button type="button" @click="dueno.ver = !dueno.ver" style="margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid #64748b;font-size:13px">{{ dueno.ver ? '🙈 Ocultar' : '👁 Ver' }}</button>
+                        <button type="submit" style="margin:8px 0 0 8px;padding:8px 14px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:13px">Guardar clave nueva</button>
+                    </form>
                     <button type="button" @click="bloquearDueno" style="display:block;width:100%;text-align:left;padding:13px 14px;margin-top:8px;border-radius:10px;border:1px solid #475569;font-weight:800;font-size:15px">🔒 Bloquear</button>
                 </div>
                 <button type="button" @click="dueno = null" style="display:block;margin:14px auto 0;padding:8px;opacity:.7">Cerrar</button>

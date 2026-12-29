@@ -1182,7 +1182,7 @@ createApp({
 
         // Menú del dueño. La clave no se guarda: se guarda su huella (PBKDF2).
         // Frena a quien usa la caja; no protege contra alguien que sepa de programación.
-        abrirMenuDueno() { this.dueno = { clave: '', repite: '', error: '', despues: null, ver: false, vNombre: '', vUrl: '' }; },
+        abrirMenuDueno() { this.dueno = { clave: '', repite: '', error: '', despues: null, ver: false, cambiar: false, actual: '', vNombre: '', vUrl: '' }; },
 
         async huellaClave(clave, sal) {
             const llave = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveBits']);
@@ -1222,6 +1222,18 @@ createApp({
 
         async quitarVersion(i) {
             await this.guardarVersiones(JSON.parse(JSON.stringify(this.settings.versiones)).filter((_, n) => n !== i));
+        },
+
+        async cambiarClave() {
+            const d = this.dueno, guardada = this.settings.claveDueno;
+            if (await this.huellaClave(d.actual, guardada.sal) !== guardada.huella) { d.error = 'La clave actual no es esa.'; return; }
+            if (d.clave.length < 6) { d.error = 'La nueva tiene que tener 6 caracteres o más.'; return; }
+            if (d.clave !== d.repite) { d.error = 'Las dos nuevas no coinciden.'; return; }
+            const sal = crypto.randomUUID(), valor = { sal, huella: await this.huellaClave(d.clave, sal) };
+            await db.settings.put({ key: 'claveDueno', value: valor });
+            this.settings.claveDueno = valor;
+            d.actual = d.clave = d.repite = d.error = ''; d.ver = d.cambiar = false;
+            this.showNotification("Clave cambiada.", "success");
         },
 
         bloquearDueno() {
