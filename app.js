@@ -92,6 +92,7 @@ createApp({
                 claveDueno: null,
                 versiones: [],
                 recordatorios: [],
+                stockVisto: [],
                 paypalClientId: "sb",
                 googlePayMerchantId: "exampleMerchantId",
                 textPayTemplate: "https://paypal.me/apexshop/{{amount}}"
@@ -118,6 +119,7 @@ createApp({
             cartDiscount: 0,
             cartDiscountType: 'percent',
             descuento: null,
+            campana: false,
             selectedCustomer: null,
             heldCarts: [],
 
@@ -185,6 +187,8 @@ createApp({
 
     computed: {
         avisosOrdenados() { return [...(this.settings.recordatorios || [])].sort((a, b) => a.fecha.localeCompare(b.fecha)); },
+        stockBajo() { return this.products.filter(p => p.stock <= p.reorderPoint); },
+        stockSinVer() { const visto = this.settings.stockVisto || []; return this.stockBajo.filter(p => !visto.includes(p.id + ':' + p.stock)).length; },
         avisosDeHoy() { const hoy = new Date().toLocaleDateString('en-CA'); return this.avisosOrdenados.filter(a => a.fecha <= hoy).length; },
         shortcuts() {
             return [
@@ -1201,6 +1205,14 @@ createApp({
         // Recordatorios del dueño: se guardan en este equipo y avisan al abrir la app.
         hoyLocal() { return new Date().toLocaleDateString('en-CA'); },
 
+        // La campanita: muestra qué falta y deja sacar el número hasta que cambie el stock.
+        async marcarStockVisto() {
+            const lista = this.stockBajo.map(p => p.id + ':' + p.stock);
+            await db.settings.put({ key: 'stockVisto', value: lista });
+            this.settings.stockVisto = lista;
+            this.campana = false;
+        },
+        reponer(p) { this.campana = false; this.abrirIngreso(p.name); this.elegirIngreso(p); },
         abrirAvisos() { this.sidebarOpen = false; this.aviso = { texto: '', fecha: this.hoyLocal(), hoy: this.hoyLocal() }; },
 
         cuando(fecha) {
