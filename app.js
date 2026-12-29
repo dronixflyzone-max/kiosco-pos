@@ -59,6 +59,8 @@ createApp({
             sugerenciaActiva: 0,
             ingreso: null,
             personalizar: null,
+            dueno: null,
+            desbloqueado: false,
             tutorialPaso: visto ? null : 0,
             tutorialPasos: [
                 { titulo: '¡Hola! Así se vende', texto: 'Entrá a "Caja". Escribí el nombre del producto y tocalo para sumarlo a la venta.' },
@@ -85,6 +87,7 @@ createApp({
                 googleClientId: "",
                 receiptLogo: "", // data URL for receipt logo
                 fotoEncargado: "",
+                claveDueno: null,
                 paypalClientId: "sb",
                 googlePayMerchantId: "exampleMerchantId",
                 textPayTemplate: "https://paypal.me/apexshop/{{amount}}"
@@ -532,6 +535,7 @@ createApp({
         },
 
         changeView(view) {
+            if (view === 'settings' && !this.desbloqueado) { this.pedirClave(() => this.changeView('settings')); return; }
             this.currentView = view;
             this.sidebarOpen = false;
             nextTick(() => {
@@ -1175,7 +1179,44 @@ createApp({
             this.showNotification(foto ? "Foto cambiada." : "Foto quitada.", "success");
         },
 
+        // Menú del dueño. La clave no se guarda: se guarda su huella (PBKDF2).
+        // Frena a quien usa la caja; no protege contra alguien que sepa de programación.
+        abrirMenuDueno() { this.dueno = { clave: '', repite: '', error: '', despues: null }; },
+
+        async huellaClave(clave, sal) {
+            const llave = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveBits']);
+            const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(sal), iterations: 200000, hash: 'SHA-256' }, llave, 256);
+            return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
+        },
+
+        async entrarDueno() {
+            const d = this.dueno, guardada = this.settings.claveDueno;
+            if (!guardada) {
+                if (d.clave.length < 6) { d.error = 'Usá 6 caracteres o más.'; return; }
+                if (d.clave !== d.repite) { d.error = 'No coinciden.'; return; }
+                const sal = crypto.randomUUID(), valor = { sal, huella: await this.huellaClave(d.clave, sal) };
+                await db.settings.put({ key: 'claveDueno', value: valor });
+                this.settings.claveDueno = valor;
+            } else if (await this.huellaClave(d.clave, guardada.sal) !== guardada.huella) {
+                d.error = 'Clave incorrecta.'; d.clave = ''; return;
+            }
+            this.desbloqueado = true;
+            d.clave = d.repite = d.error = '';
+            const despues = d.despues;
+            if (despues) { this.dueno = null; despues(); }
+        },
+
+        bloquearDueno() {
+            this.desbloqueado = false;
+            this.dueno = null;
+            if (this.currentView === 'settings') this.changeView('register');
+            this.showNotification("Menú bloqueado.", "success");
+        },
+
+        pedirClave(despues) { this.sidebarOpen = false; this.abrirMenuDueno(); this.dueno.despues = despues; },
+
         abrirPersonalizar() {
+            if (!this.desbloqueado) { this.pedirClave(() => this.abrirPersonalizar()); return; }
             this.sidebarOpen = false;
             this.personalizar = { nombre: this.settings.storeName, vendedor: this.activeCashier.name, rubros: this.categories.map(c => ({ id: c.id, viejo: c.name, nuevo: c.name })) };
         },
