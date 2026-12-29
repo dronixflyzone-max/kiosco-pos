@@ -503,19 +503,6 @@
                     <div class="caja-productos flex-1 flex flex-col min-w-0 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm h-[calc(100vh-10rem)] lg:h-[calc(100vh-7.5rem)] overflow-hidden">
                         <!-- Top Filters -->
                         <div class="flex flex-col sm:flex-row gap-3 mb-4">
-                            <div class="relative flex-1">
-                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400"></i>
-                                <input type="text" v-model="searchQuery" @keyup.enter="handleSearchEnter" @input="sugerenciaActiva = 0" @keydown.down.prevent="moverSugerencia(1)" @keydown.up.prevent="moverSugerencia(-1)" @keydown.esc="searchQuery = ''" autocomplete="off" title="Escribí parte del nombre y elegí de la lista" placeholder="Buscá por nombre o código..." 
-                                       class="w-full pl-9 pr-4 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white text-slate-900 dark:text-white">
-                                <div v-if="searchQuery.trim()" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-xl" style="position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:40;max-height:320px;overflow-y:auto;box-shadow:0 12px 30px rgba(0,0,0,.25)">
-                                    <button type="button" v-for="(s, i) in sugerencias" :key="s.id" @click="elegirSugerencia(s)" @mouseenter="sugerenciaActiva = i" title="Tocá para sumarlo a la venta" class="text-slate-900 dark:text-white" :style="{ display: 'flex', width: '100%', gap: '8px', alignItems: 'center', padding: '10px 12px', textAlign: 'left', fontSize: '14px', background: i === sugerenciaActiva ? 'rgba(16,185,129,.2)' : 'transparent' }">
-                                        <span>{{ icono(s.category) }}</span>
-                                        <span style="flex:1">{{ s.name }}<small style="display:block;opacity:.6">quedan {{ s.stock }}</small></span>
-                                        <strong>{{ formatCurrency(s.retailPrice) }}</strong>
-                                    </button>
-                                    <button type="button" @click="abrirIngreso(searchQuery, true)" title="Cargarlo ahora y sumarlo a la venta" class="text-emerald-500" style="display:block;width:100%;padding:12px;text-align:left;font-weight:800;font-size:14px;border-top:1px solid rgba(100,116,139,.35)">+ ¿No está? Agregar "{{ searchQuery }}"</button>
-                                </div>
-                            </div>
                             <div class="w-full sm:w-48">
                                 <select v-model="selectedCategory" class="w-full px-3 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 focus:outline-none text-slate-900 dark:text-white">
                                     <option value="All">Todas las categorías</option>
@@ -585,6 +572,24 @@
                             <button title="Sacar todos los productos de la venta" @click="clearCart" class="text-xs text-red-500 hover:text-red-600 font-bold px-2 py-1 rounded hover:bg-red-50 dark:hover:bg-red-950/20">
                                 Vaciar
                             </button>
+                        </div>
+
+                        <!-- Buscador -->
+                        <div style="padding:12px 16px 4px">
+                            <p class="text-emerald-500" style="font-weight:800;font-size:15px;margin-bottom:6px">🔎 Buscá acá el producto</p>
+                            <div class="relative">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400"></i>
+                                <input type="text" v-model="searchQuery" @keyup.enter="handleSearchEnter" @input="sugerenciaActiva = 0" @keydown.down.prevent="moverSugerencia(1)" @keydown.up.prevent="moverSugerencia(-1)" @keydown.esc="searchQuery = ''" autocomplete="off" title="Escribí parte del nombre y elegí de la lista" placeholder="Buscá acá el producto" 
+                                       class="w-full pl-9 pr-4 py-2 text-sm rounded-xl border bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white text-slate-900 dark:text-white">
+                                <div v-if="searchQuery.trim()" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-xl" style="position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:40;max-height:320px;overflow-y:auto;box-shadow:0 12px 30px rgba(0,0,0,.25)">
+                                    <button type="button" v-for="(s, i) in sugerencias" :key="s.id" @click="elegirSugerencia(s)" @mouseenter="sugerenciaActiva = i" title="Tocá para sumarlo a la venta" class="text-slate-900 dark:text-white" :style="{ display: 'flex', width: '100%', gap: '8px', alignItems: 'center', padding: '10px 12px', textAlign: 'left', fontSize: '14px', background: i === sugerenciaActiva ? 'rgba(16,185,129,.2)' : 'transparent' }">
+                                        <span>{{ icono(s.category) }}</span>
+                                        <span style="flex:1">{{ s.name }}<small style="display:block;opacity:.6">quedan {{ s.stock }}</small></span>
+                                        <strong>{{ formatCurrency(s.retailPrice) }}</strong>
+                                    </button>
+                                    <button type="button" @click="abrirIngreso(searchQuery, true)" title="Cargarlo ahora y sumarlo a la venta" class="text-emerald-500" style="display:block;width:100%;padding:12px;text-align:left;font-weight:800;font-size:14px;border-top:1px solid rgba(100,116,139,.35)">+ ¿No está? Agregar "{{ searchQuery }}"</button>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Cart Line Items -->

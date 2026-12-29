@@ -498,9 +498,13 @@ body {
 }
 
 
-/* Caja en pantallas angostas: primero el buscador y los productos, abajo la venta */
+/* Caja: la venta con el buscador va primero y al medio */
+.caja-wrap > .caja-carrito { order: -1; }
+@media (min-width: 1024px) {
+    .caja-wrap > .caja-carrito { flex: 1; width: auto; min-width: 0; }
+}
 @media (max-width: 1023px) {
     .caja-wrap { height: auto; }
-    .caja-wrap > .caja-productos { flex: none; height: 26rem; overflow: visible; }
-    .caja-wrap > .caja-carrito { flex: none; height: 32rem; }
+    .caja-wrap > .caja-productos { flex: none; height: 26rem; }
+    .caja-wrap > .caja-carrito { flex: none; height: 44rem; }
 }
