@@ -508,3 +508,6 @@ body {
     .caja-wrap > .caja-productos { flex: none; height: 26rem; }
     .caja-wrap > .caja-carrito { flex: none; height: 44rem; }
 }
+
+/* Clientes: fondo oscuro de las tarjetas (faltaba en el CSS compilado) */
+.dark .dark\:bg-slate-700\/40{background-color:rgba(51,65,85,.4)}
