@@ -1446,7 +1446,7 @@ createApp({
 
             const link = document.createElement("a");
             link.setAttribute("href", encodeURI(csvContent));
-            link.setAttribute("download", `ApexPOS_Sales_${new Date().toISOString().split('T')[0]}.csv`);
+            link.setAttribute("download", `MiKiosco_Ventas_${new Date().toISOString().split('T')[0]}.csv`);
             document.body.appendChild(link); link.click(); document.body.removeChild(link);
             this.showNotification("Planilla de ventas descargada.", "success");
         },
@@ -1571,7 +1571,7 @@ createApp({
         exportProductsCSV() {
             let csv = "data:text/csv;charset=utf-8,Name,SKU,Barcode,Category,Cost Price,Retail Price,Stock,Reorder Point,Status,Description\n";
             this.products.forEach(p => { csv += [`"${(p.name||'').replace(/"/g,'""')}"`,`"${p.sku}"`,`"${p.barcode||''}"`,`"${p.category}"`,p.costPrice,p.retailPrice,p.stock,p.reorderPoint,p.status,`"${(p.description||'').replace(/"/g,'""')}"`].join(",")+"\n"; });
-            const link = document.createElement("a"); link.setAttribute("href", encodeURI(csv)); link.setAttribute("download", `ApexPOS_Inventory_${new Date().toISOString().split('T')[0]}.csv`);
+            const link = document.createElement("a"); link.setAttribute("href", encodeURI(csv)); link.setAttribute("download", `MiKiosco_Stock_${new Date().toISOString().split('T')[0]}.csv`);
             document.body.appendChild(link); link.click(); document.body.removeChild(link);
             this.showNotification("Planilla de productos descargada.", "success");
         },

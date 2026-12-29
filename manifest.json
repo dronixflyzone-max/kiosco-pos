@@ -1,16 +1,16 @@
 {
-  "name": "Mi Kiosco — Offline-First Point of Sale",
+  "name": "Mi Kiosco — caja y stock",
   "short_name": "Mi Kiosco",
   "description": "Caja y stock para comercios: cobrá, controlá la mercadería y seguí tus clientes. Funciona sin internet.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "any",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "categories": ["business", "productivity", "finance", "utilities"],
-  "lang": "en-GB",
+  "lang": "es-AR",
   "dir": "ltr",
   "screenshots": [
     {

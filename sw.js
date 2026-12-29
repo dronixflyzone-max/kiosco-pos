@@ -1,10 +1,10 @@
-/* Apex POS — Service Worker v2.1
+/* Mi Kiosco — Service Worker v2.1
    Full offline support with app shell caching.
    Cache-first for same-origin, stale-while-revalidate for CDNs.
    Navigations: network-first with index.html fallback.
    Skips Google SSO and Googleusercontent. */
 
-const CACHE_VERSION = "mi-kiosco-v40";
+const CACHE_VERSION = "mi-kiosco-v41";
 const SHELL = [
   "./",
   "./index.html",
