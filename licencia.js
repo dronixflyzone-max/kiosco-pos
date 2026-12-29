@@ -5,6 +5,8 @@ const Licencia = (() => {
     const DIAS_PRUEBA = 7, DIAS_SIN_INTERNET = 7, DIA = 86400000, LLAVE = 'caja_licencia';
     const ejemplo = new URLSearchParams(location.search).has('demo');
 
+    const AYUDA = 'https://wa.me/5491158558647?text=' + encodeURIComponent('Hola, estoy probando la caja y quiero ayuda para dejarla lista. Mi local se llama: ');
+
     let memoria = {};
     const leer = () => { try { return JSON.parse(localStorage.getItem(LLAVE)) || memoria; } catch (e) { return memoria; } };
     const guardar = d => { memoria = d; try { localStorage.setItem(LLAVE, JSON.stringify(d)); } catch (e) {} };
@@ -61,7 +63,7 @@ const Licencia = (() => {
     }
 
     // ── Pantalla ──
-    let chip, panel;
+    let chip, ayuda, panel;
     const crear = (tag, estilo, texto) => { const e = document.createElement(tag); e.style.cssText = estilo; if (texto) e.textContent = texto; return e; };
     const BOTON = 'display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:10px;padding:12px;border-radius:10px;font:800 15px sans-serif;cursor:pointer;text-decoration:none;';
     const VERDE = BOTON + 'background:#10b981;color:#052e22;border:0';
@@ -72,6 +74,7 @@ const Licencia = (() => {
         const s = estado();
         chip.textContent = s.tipo === 'activa' ? '✓ Activada' : s.tipo === 'prueba' ? `Prueba: ${s.quedan} día${s.quedan === 1 ? '' : 's'} · Activar` : '🔒 Activar la caja';
         chip.style.background = s.bloqueada ? '#b91c1c' : s.tipo === 'activa' ? '#065f46' : '#92400e';
+        ayuda.style.display = s.tipo === 'activa' ? 'none' : 'block';
     }
 
     function cerrar() { if (panel) { panel.remove(); panel = null; } }
@@ -127,6 +130,11 @@ const Licencia = (() => {
         caja.append(form);
 
         if (s.tipo !== 'activa') {
+            const wa = crear('a', BORDE + ';border-color:#25d366;color:#4ade80', '💬 Te ayudamos a dejarla lista');
+            wa.href = AYUDA;
+            wa.target = '_blank';
+            wa.rel = 'noopener noreferrer';
+            caja.append(wa);
             const sub = crear('a', BORDE, 'Suscribirme');
             sub.href = SERVIDOR + '/negocio';
             sub.target = '_blank';
@@ -159,10 +167,17 @@ const Licencia = (() => {
         const d = leer();
         if (!d.inicio) guardar({ ...d, inicio: Date.now() });
         window.addEventListener('DOMContentLoaded', () => {
-            chip = crear('button', 'position:fixed;left:8px;bottom:8px;z-index:70;border:0;border-radius:999px;padding:6px 12px;color:#fff;font:700 12px sans-serif;cursor:pointer;opacity:.94');
+            const barra = crear('div', 'position:fixed;left:8px;bottom:8px;z-index:70;display:flex;gap:6px;align-items:center');
+            chip = crear('button', 'border:0;border-radius:999px;padding:6px 12px;color:#fff;font:700 12px sans-serif;cursor:pointer;opacity:.94');
             chip.type = 'button';
             chip.onclick = abrir;
-            document.body.append(chip);
+            ayuda = crear('a', 'border-radius:999px;padding:6px 12px;background:#25d366;color:#052e16;font:800 12px sans-serif;text-decoration:none;opacity:.94', '💬 Ayuda');
+            ayuda.href = AYUDA;
+            ayuda.target = '_blank';
+            ayuda.rel = 'noopener noreferrer';
+            ayuda.title = 'Escribinos por WhatsApp';
+            barra.append(chip, ayuda);
+            document.body.append(barra);
             pintar();
             revisar();
         });

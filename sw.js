@@ -4,7 +4,7 @@
    Navigations: network-first with index.html fallback.
    Skips Google SSO and Googleusercontent. */
 
-const CACHE_VERSION = "mi-kiosco-v26";
+const CACHE_VERSION = "mi-kiosco-v27";
 const SHELL = [
   "./",
   "./index.html",
@@ -22,9 +22,22 @@ const SHELL = [
   "./assets/favicon.ico"
 ];
 
+// Librerías externas: se guardan al instalar para que la caja abra sin internet.
+const CDN = [
+  "https://unpkg.com/dexie@3.2.7/dist/dexie.js",
+  "https://unpkg.com/vue@3.4.38/dist/vue.global.js",
+  "https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css",
+  "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-solid-900.woff2",
+  "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-brands-400.woff2"
+];
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).catch((err) => {
+    caches.open(CACHE_VERSION).then((c) => Promise.all([
+      c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))),
+      Promise.allSettled(CDN.map((u) => c.add(u)))
+    ])).catch((err) => {
       console.warn("SW install partial failure:", err);
     })
   );
