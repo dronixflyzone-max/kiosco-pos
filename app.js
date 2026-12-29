@@ -60,6 +60,7 @@ createApp({
             ingreso: null,
             personalizar: null,
             dueno: null,
+            aviso: null,
             desbloqueado: false,
             tutorialPaso: visto ? null : 0,
             tutorialPasos: [
@@ -89,6 +90,7 @@ createApp({
                 fotoEncargado: "",
                 claveDueno: null,
                 versiones: [],
+                recordatorios: [],
                 paypalClientId: "sb",
                 googlePayMerchantId: "exampleMerchantId",
                 textPayTemplate: "https://paypal.me/apexshop/{{amount}}"
@@ -180,6 +182,8 @@ createApp({
     },
 
     computed: {
+        avisosOrdenados() { return [...(this.settings.recordatorios || [])].sort((a, b) => a.fecha.localeCompare(b.fecha)); },
+        avisosDeHoy() { const hoy = new Date().toLocaleDateString('en-CA'); return this.avisosOrdenados.filter(a => a.fecha <= hoy).length; },
         shortcuts() {
             return [
                 { key: 'R', action: 'Open POS Register' },
@@ -1182,6 +1186,36 @@ createApp({
 
         // Menú del dueño. La clave no se guarda: se guarda su huella (PBKDF2).
         // Frena a quien usa la caja; no protege contra alguien que sepa de programación.
+        // Recordatorios del dueño: se guardan en este equipo y avisan al abrir la app.
+        hoyLocal() { return new Date().toLocaleDateString('en-CA'); },
+
+        abrirAvisos() { this.sidebarOpen = false; this.aviso = { texto: '', fecha: this.hoyLocal(), hoy: this.hoyLocal() }; },
+
+        cuando(fecha) {
+            const dias = Math.round((new Date(fecha + 'T00:00') - new Date(this.hoyLocal() + 'T00:00')) / 86400000);
+            const corta = fecha.split('-').reverse().join('/');
+            if (dias === 0) return 'Es hoy';
+            if (dias === 1) return 'Mañana · ' + corta;
+            return dias < 0 ? 'Atrasado · era el ' + corta : 'En ' + dias + ' días · ' + corta;
+        },
+
+        async guardarAvisos(lista) {
+            await db.settings.put({ key: 'recordatorios', value: lista });
+            this.settings.recordatorios = lista;
+        },
+
+        async agregarAviso() {
+            const texto = this.aviso.texto.trim();
+            if (!texto || !this.aviso.fecha) return;
+            const lista = JSON.parse(JSON.stringify(this.settings.recordatorios || []));
+            await this.guardarAvisos([...lista, { id: Date.now(), texto, fecha: this.aviso.fecha }]);
+            this.aviso.texto = '';
+        },
+
+        async quitarAviso(id) {
+            await this.guardarAvisos(JSON.parse(JSON.stringify(this.settings.recordatorios)).filter(a => a.id !== id));
+        },
+
         abrirMenuDueno() { this.dueno = { clave: '', repite: '', error: '', despues: null, ver: false, cambiar: false, actual: '', vNombre: '', vUrl: '' }; },
 
         async huellaClave(clave, sal) {
@@ -1484,7 +1518,7 @@ createApp({
     mounted() {
         try { this.darkMode = localStorage.getItem('pos_dark_mode') !== 'false'; if (this.darkMode) document.documentElement.classList.add('dark'); } catch {}
         this._syncId = 'apex-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-        this.loadAllData();
+        Promise.resolve(this.loadAllData()).then(() => { if (this.avisosDeHoy) this.abrirAvisos(); });
         window.addEventListener('keydown', this.handleGlobalKeypress);
         this.isOnline = navigator.onLine;
         window.addEventListener('online', () => { this.isOnline = true; });

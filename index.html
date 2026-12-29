@@ -333,6 +333,25 @@
                 <button type="button" @click="dueno = null" style="display:block;margin:14px auto 0;padding:8px;opacity:.7">Cerrar</button>
             </div>
         </div>
+        <div v-if="aviso" role="dialog" aria-modal="true" @click.self="aviso = null" style="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px">
+            <div class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="width:100%;max-width:420px;max-height:92vh;overflow-y:auto;border-radius:16px;padding:20px">
+                <h3 style="font-size:19px;font-weight:800">📌 Tus recordatorios</h3>
+                <form @submit.prevent="agregarAviso">
+                    <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">¿Qué te tengo que recordar?<input v-model="aviso.texto" required maxlength="120" placeholder="Llamar a Marta por su revisación" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                    <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">¿Qué día?<input v-model="aviso.fecha" type="date" required class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                    <button type="submit" style="width:100%;margin-top:12px;padding:12px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800">Guardar recordatorio</button>
+                </form>
+                <p v-if="!avisosOrdenados.length" style="margin-top:14px;font-size:14px;opacity:.7">Todavía no anotaste nada.</p>
+                <div v-for="a in avisosOrdenados" :key="a.id" style="display:flex;gap:8px;align-items:center;margin-top:10px;padding:10px;border-radius:10px;border:1px solid #475569" :style="a.fecha <= aviso.hoy ? 'border-color:#ef4444' : ''">
+                    <div style="flex:1">
+                        <div style="font-weight:700;font-size:15px">{{ a.texto }}</div>
+                        <div style="font-size:12px" :style="a.fecha <= aviso.hoy ? 'color:#f87171;font-weight:800' : 'opacity:.7'">{{ cuando(a.fecha) }}</div>
+                    </div>
+                    <button type="button" @click="quitarAviso(a.id)" aria-label="Marcar como hecho" style="padding:7px 12px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">✔ Hecho</button>
+                </div>
+                <button type="button" @click="aviso = null" style="display:block;margin:14px auto 0;padding:8px;opacity:.7">Cerrar</button>
+            </div>
+        </div>
         <header class="flex items-center justify-between flex-shrink-0 h-16 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 md:px-6 shadow-sm z-10 transition-colors duration-150">
                 <div class="flex items-center space-x-3">
                     <button @click="sidebarOpen = true" class="md:hidden text-slate-600 dark:text-slate-300 hover:text-emerald-500 dark:hover:text-emerald-400 p-2">
@@ -350,6 +369,7 @@
                         {{ es(currentView) }}
                     </h1>
                     <button type="button" @click="abrirTutorial" title="Ver cómo se usa" class="text-emerald-500" style="font-weight:700;font-size:14px;padding:6px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap">? Ayuda</button>
+                    <button type="button" @click="abrirAvisos" title="Tus recordatorios" style="font-weight:800;font-size:14px;padding:6px 10px;border-radius:999px;border:1px solid #f59e0b;color:#f59e0b;white-space:nowrap">📌 Avisos<span v-if="avisosDeHoy" style="margin-left:6px;background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px">{{ avisosDeHoy }}</span></button>
                     <button type="button" @click="abrirMenuDueno" title="Menú del dueño (con clave)" style="font-weight:800;font-size:14px;padding:6px 10px;border-radius:999px;background:#10b981;color:#052e22;white-space:nowrap">☰ Kiosko</button>
                 </div>
 
