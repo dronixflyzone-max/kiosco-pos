@@ -1,7 +1,7 @@
 {
   "name": "Mi Kiosco — Offline-First Point of Sale",
   "short_name": "Mi Kiosco",
-  "description": "Register, inventory, customers, expenses, NFC tags, printable receipts and live reports — 100% client-side. Works offline.",
+  "description": "Caja y stock para comercios: cobrá, controlá la mercadería y seguí tus clientes. Funciona sin internet.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
