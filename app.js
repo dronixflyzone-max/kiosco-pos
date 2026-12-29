@@ -96,7 +96,7 @@ createApp({
             cashiers: [],
 
             activeCashier: {
-                name: "Admin Manager",
+                name: "Encargado",
                 role: "Manager",
                 email: "manager@apexpos.com",
                 avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&fit=crop&q=80"
@@ -406,7 +406,7 @@ createApp({
         },
 
         logoutCashier() {
-            const defaultCashier = { name: "Admin Manager", role: "Manager", email: "manager@apexpos.com", avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&fit=crop&q=80" };
+            const defaultCashier = { name: "Encargado", role: "Manager", email: "manager@apexpos.com", avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&fit=crop&q=80" };
             this.saveCashierSession(defaultCashier);
             this.showNotification("Sesión cerrada.", "success");
         },
