@@ -96,8 +96,8 @@
                             :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'inventory' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-boxes-stacked w-5 mr-3 text-lg"></i>
                         Productos
-                        <span v-if="stockSinVer > 0" class="ml-auto bg-amber-500/10 text-amber-500 px-2 py-0.5 text-xs rounded-full font-semibold border border-amber-500/20">
-                            {{ stockSinVer }} por reponer
+                        <span v-if="porReponerCantidad > 0" class="ml-auto bg-amber-500/10 text-amber-500 px-2 py-0.5 text-xs rounded-full font-semibold border border-amber-500/20">
+                            {{ porReponerCantidad }} por reponer
                         </span>
                     </button>
 

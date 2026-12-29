@@ -102,6 +102,7 @@ createApp({
                 versiones: [],
                 recordatorios: [],
                 stockVisto: [],
+                sinAviso: [],
                 paypalClientId: "sb",
                 googlePayMerchantId: "exampleMerchantId",
                 textPayTemplate: "https://paypal.me/apexshop/{{amount}}"
@@ -197,6 +198,7 @@ createApp({
     computed: {
         avisosOrdenados() { return [...(this.settings.recordatorios || [])].sort((a, b) => a.fecha.localeCompare(b.fecha)); },
         productosOrdenados() { return [...this.products].sort((a, b) => Number(this.porReponer(b)) - Number(this.porReponer(a))); },
+        porReponerCantidad() { return this.products.filter(p => this.porReponer(p)).length; },
         stockBajo() { return this.products.filter(p => p.stock <= p.reorderPoint); },
         stockSinVer() { const visto = this.settings.stockVisto || []; return this.stockBajo.filter(p => !visto.includes(p.id + ':' + p.stock)).length; },
         mejoresClientes() {
@@ -1191,14 +1193,14 @@ createApp({
 
         async loadDemoPreset() { if (confirm("¿Borrar todo y volver a los datos de ejemplo?")) { await resetAllData(); this.showNotification("Datos de ejemplo cargados.", "success"); await this.loadAllData(); } },
 
-        porReponer(p) { return p.stock <= p.reorderPoint && !(this.settings.stockVisto || []).includes(p.id + ':' + p.stock); },
+        porReponer(p) { return p.stock <= p.reorderPoint && !(this.settings.sinAviso || []).includes(p.id + ':' + p.stock); },
 
         // Doble clic en un producto en rojo: saca el aviso (vuelve si cambia el stock).
         async sacarAviso(p) {
             if (!this.porReponer(p)) return;
-            const visto = [...(this.settings.stockVisto || []), p.id + ':' + p.stock];
-            this.settings.stockVisto = visto;
-            await db.settings.put({ key: 'stockVisto', value: visto });
+            const visto = [...(this.settings.sinAviso || []), p.id + ':' + p.stock];
+            this.settings.sinAviso = visto;
+            await db.settings.put({ key: 'sinAviso', value: visto });
             this.showNotification(`Aviso de "${p.name}" sacado.`, "info");
         },
 
