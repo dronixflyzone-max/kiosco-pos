@@ -4,7 +4,7 @@
    Navigations: network-first with index.html fallback.
    Skips Google SSO and Googleusercontent. */
 
-const CACHE_VERSION = "mi-kiosco-v39";
+const CACHE_VERSION = "mi-kiosco-v40";
 const SHELL = [
   "./",
   "./index.html",
@@ -64,7 +64,7 @@ self.addEventListener("fetch", (event) => {
   // Navigation requests: network-first, shell fallback
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetch(request.url, { cache: 'no-cache' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE_VERSION).then((c) => c.put("./index.html", copy));
