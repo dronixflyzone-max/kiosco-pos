@@ -965,7 +965,7 @@ createApp({
                 this.addToCart(product); this.showNotification(`Agregado: ${product.name}`, "success");
                 const element = document.getElementById(`prod-card-${product.id}`);
                 if (element) { element.classList.add('pulse-emerald'); setTimeout(() => element.classList.remove('pulse-emerald'), 1000); }
-            } else { this.showNotification(`Ningún producto tiene el código ${barcode}`, "warning"); }
+            } else { this.abrirIngreso('', true); this.ingreso.barcode = barcode; this.showNotification("Código nuevo: cargá el producto una sola vez.", "info"); }
         },
 
         printReceipt() { window.print(); },
