@@ -78,7 +78,7 @@ createApp({
                 { titulo: "Gastos y resumen", texto: "En \"Gastos\" anotá proveedores, alquiler o servicios. En \"Resumen\" ves cuánto vendiste y ganaste por fecha, y lo podés bajar para Excel." },
                 { titulo: "Avisos y Mi Claudia", texto: "\"📌 Avisos\" es tu libretita dentro de la caja. Con la caja activada, tocá \"Asistente Mi Claudia\" y pedile que te avise por WhatsApp." },
                 { titulo: "Menú del dueño", texto: "\"☰ Kiosko\" tiene tu clave: ahí cambiás el nombre, logo, foto y rubros, entrás a Configuración, agregás vendedores y descargás el resumen. Anotá la clave: no se puede recuperar." },
-                { titulo: "Cuidá tus datos", texto: "Todo queda guardado en este equipo. En \"Configuración\" bajá una copia de seguridad seguido; con \"Restaurar una copia\" la recuperás." },
+                { titulo: "Cuidá tus datos", texto: "Todo queda guardado en este equipo. Si pasa una semana sin copia, te aparece el aviso con el botón \"Guardar copia\" (también está en \"Configuración\"). con \"Restaurar una copia\" la recuperás." },
                 { titulo: "Prueba, activación y ayuda", texto: "Tenés 7 días de prueba. Abajo a la izquierda activás la caja pegando tu código, y \"💬 Ayuda\" te comunica con nosotros por WhatsApp. La caja sigue vendiendo aunque se corte internet." }
             ],
             currentView: 'dashboard',
@@ -200,6 +200,11 @@ createApp({
         productosOrdenados() { return [...this.products].sort((a, b) => Number(this.porReponer(b)) - Number(this.porReponer(a))); },
         porReponerCantidad() { return this.products.filter(p => this.porReponer(p)).length; },
         stockBajo() { return this.products.filter(p => p.stock <= p.reorderPoint); },
+        // Aviso de copia: hay ventas y pasó una semana sin guardar (no en la demo)
+        faltaCopia() {
+            if (new URLSearchParams(location.search).has('demo') || !this.sales.length) return false;
+            return Date.now() - (this.settings.ultimaCopia || 0) > 7 * 86400000;
+        },
         stockSinVer() { const visto = this.settings.stockVisto || []; return this.stockBajo.filter(p => !visto.includes(p.id + ':' + p.stock)).length; },
         mejoresClientes() {
             return this.customers.filter(c => c.name !== 'Consumidor final')
@@ -1153,12 +1158,15 @@ createApp({
 
         async exportDatabase() {
             try {
+                const ahora = Date.now();
+                await db.settings.put({ key: 'ultimaCopia', value: ahora });
+                this.settings.ultimaCopia = ahora;
                 const data = { products: await db.products.toArray(), categories: await db.categories.toArray(), sales: await db.sales.toArray(), customers: await db.customers.toArray(), expenses: await db.expenses.toArray(), cashiers: await db.cashiers.toArray(), settings: await db.settings.toArray() };
                 const jsonStr = JSON.stringify(data, null, 2);
                 const blob = new Blob([jsonStr], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
-                link.href = url; link.download = `ApexPOS_Backup_${new Date().toISOString().split('T')[0]}.json`;
+                link.href = url; link.download = `copia-mi-caja-${new Date().toISOString().split('T')[0]}.json`;
                 document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
                 this.showNotification("Copia descargada.", "success");
             } catch (err) { console.error(err); }

@@ -193,6 +193,14 @@ const Licencia = (() => {
         window.addEventListener('online', revisar);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) revisar(); });
         setInterval(revisar, 6 * 3600000);
+    } else {
+        window.addEventListener('DOMContentLoaded', () => {
+            const a = crear('a', 'position:fixed;left:8px;bottom:8px;z-index:70;border-radius:999px;padding:8px 14px;background:#25d366;color:#052e16;font:800 12px sans-serif;text-decoration:none', '💬 ¿Te gustó? La dejamos con tu logo');
+            a.href = 'https://wa.me/5491158558647?text=' + encodeURIComponent('Hola, probé la demo de la caja y la quiero para mi local. Se llama: ');
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            document.body.append(a);
+        });
     }
 
     return { permite, estado, abrir };

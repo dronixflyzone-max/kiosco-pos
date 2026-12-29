@@ -405,6 +405,7 @@
                 </div>
             </header>
             <div class="fila-asistente" style="flex-shrink:0;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 12px 0"><button type="button" @click="sidebarOpen = true" class="solo-celular text-slate-900 dark:text-white" aria-label="Abrir el menú" style="display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0;padding:8px 4px;background:none;border:0;font-weight:800;font-size:17px"><i class="fa-solid fa-bars text-xl text-emerald-500"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ es(currentView) }}</span></button><a href="https://wa.me/5491158558647?text=Hola!%20Quiero%20probar%20el%20asistente%20Mi%20Claudia" data-asistente target="_blank" rel="noopener" title="Pedile recordatorios por WhatsApp" style="background:#25d366;color:#052e16;font-weight:800;font-size:12px;line-height:1;padding:7px 12px;border-radius:999px;white-space:nowrap">💬 Asistente Mi Claudia</a></div>
+            <div v-if="faltaCopia" class="text-slate-900 dark:text-white" style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:6px 12px 0;padding:8px 12px;border-radius:12px;border:1px solid #f59e0b;font-size:13px;font-weight:700"><span>Hace más de una semana que no guardás una copia de tus ventas.</span><button type="button" @click="exportDatabase" style="background:#f59e0b;color:#1c1302;border:0;border-radius:999px;padding:8px 14px;font-weight:800">💾 Guardar copia</button></div>
 
             <!-- Main Panel Body Container -->
             <main id="main-content" class="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-50 dark:bg-slate-900 transition-colors duration-150">
@@ -1192,7 +1193,7 @@
                             <!-- Database Backups and clean restore settings -->
                             <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 space-y-4">
                                 <div>
-                                    <h3 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Database Backups & Cloudless Control</h3>
+                                    <h3 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Copias de seguridad</h3>
                                     <p class="text-[11px] text-slate-500 mt-1">Guardá una copia: los datos solo están en este equipo.</p>
                                 </div>
 
