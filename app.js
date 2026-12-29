@@ -1182,7 +1182,7 @@ createApp({
 
         // Menú del dueño. La clave no se guarda: se guarda su huella (PBKDF2).
         // Frena a quien usa la caja; no protege contra alguien que sepa de programación.
-        abrirMenuDueno() { this.dueno = { clave: '', repite: '', error: '', despues: null, vNombre: '', vUrl: '' }; },
+        abrirMenuDueno() { this.dueno = { clave: '', repite: '', error: '', despues: null, ver: false, vNombre: '', vUrl: '' }; },
 
         async huellaClave(clave, sal) {
             const llave = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveBits']);
@@ -1202,7 +1202,7 @@ createApp({
                 d.error = 'Clave incorrecta.'; d.clave = ''; return;
             }
             this.desbloqueado = true;
-            d.clave = d.repite = d.error = '';
+            d.clave = d.repite = d.error = ''; d.ver = false;
             const despues = d.despues;
             if (despues) { this.dueno = null; despues(); }
         },
