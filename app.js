@@ -189,6 +189,13 @@ createApp({
         avisosOrdenados() { return [...(this.settings.recordatorios || [])].sort((a, b) => a.fecha.localeCompare(b.fecha)); },
         stockBajo() { return this.products.filter(p => p.stock <= p.reorderPoint); },
         stockSinVer() { const visto = this.settings.stockVisto || []; return this.stockBajo.filter(p => !visto.includes(p.id + ':' + p.stock)).length; },
+        mejoresClientes() {
+            return this.customers.filter(c => c.name !== 'Consumidor final')
+                .map(c => ({ ...c, ...this.fidelidad(c) }))
+                .filter(c => c.compras > 0)
+                .sort((x, y) => (y.points || 0) - (x.points || 0) || y.total - x.total)
+                .slice(0, 10);
+        },
         avisosDeHoy() { const hoy = new Date().toLocaleDateString('en-CA'); return this.avisosOrdenados.filter(a => a.fecha <= hoy).length; },
         shortcuts() {
             return [

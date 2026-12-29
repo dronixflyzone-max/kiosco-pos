@@ -4,29 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mi Kiosco — caja y stock</title>
-    <meta name="description" content="Apex POS is a 100% offline-first, client-side point of sale: register, inventory, customers, expenses, receipt printing, NFC tag support and reports — no server, no cloud, no account required.">
-    <link rel="canonical" href="https://dlinacre.github.io/Apex-POS/">
+    <meta name="description" content="Caja y stock para comercios: cobrá, controlá la mercadería y seguí tus clientes desde el celular o la computadora.">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="theme-color" content="#0f172a">
-    <meta name="application-name" content="Apex POS">
+    <meta name="application-name" content="Mi Kiosco">
     <meta name="mobile-web-app-capable" content="yes">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://unpkg.com https://cdn.jsdelivr.net https://accounts.google.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; img-src 'self' data: blob: https://images.unsplash.com https://*.googleusercontent.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; connect-src 'self' https://accounts.google.com https://www.miclaudia.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 
 
     <!-- Open Graph -->
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Apex POS">
-    <meta property="og:title" content="Apex POS — Offline-First Point of Sale">
-    <meta property="og:description" content="A complete point of sale that runs entirely in your browser: register, inventory, customers, expenses, NFC tags, printable receipts and live reports. No server required.">
-    <meta property="og:url" content="https://dlinacre.github.io/Apex-POS/">
-    <meta property="og:image" content="https://dlinacre.github.io/Apex-POS/assets/og-preview.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Apex POS — offline-first point of sale dashboard preview">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Apex POS — Offline-First Point of Sale">
-    <meta name="twitter:description" content="Register · Inventory · Customers · Expenses · NFC · Receipts · Reports — 100% client-side, works offline.">
-    <meta name="twitter:image" content="https://dlinacre.github.io/Apex-POS/assets/og-preview.png">
+    <meta property="og:site_name" content="Mi Kiosco">
+    <meta property="og:title" content="Mi Kiosco — caja y stock">
+    <meta property="og:description" content="Caja y stock para comercios: cobrá, controlá la mercadería y seguí tus clientes desde el celular o la computadora.">
+    <meta property="og:url" content="https://dronixflyzone-max.github.io/kiosco-pos/">
 
     <!-- Icons & PWA -->
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -34,25 +25,6 @@
     <link rel="icon" href="assets/favicon.ico" sizes="32x32 16x16">
     <link rel="apple-touch-icon" href="assets/icon-192.png">
     <link rel="manifest" href="manifest.json">
-
-    <!-- Structured data -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "Apex POS",
-      "operatingSystem": "Any (web browser)",
-      "applicationCategory": "BusinessApplication",
-      "url": "https://dlinacre.github.io/Apex-POS/",
-      "image": "https://dlinacre.github.io/Apex-POS/assets/og-preview.png",
-      "description": "Offline-first point of sale that runs 100% client-side: register, inventory, customers, expenses, NFC tags, printable receipts and live reports.",
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "author": { "@type": "Person", "name": "David Linacre", "url": "https://github.com/DLinacre" },
-      "license": "https://opensource.org/licenses/MIT",
-      "codeRepository": "https://github.com/DLinacre/Apex-POS",
-      "isAccessibleForFree": true
-    }
-    </script>
 
     <!-- Google Fonts - Outfit -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -409,15 +381,7 @@
 
                 <!-- Global utilities -->
                 <div class="flex items-center space-x-4">
-                    <!-- NFC Phone Pulse Detector Widget -->
-                    <button @click="toggleNfcScanning" 
-                            :class="['p-2 rounded-full border flex items-center justify-center transition-all', 
-                                     nfcScanning ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30 ring-4 ring-emerald-500/10' : 'bg-slate-100 dark:bg-slate-700 text-slate-400 border-transparent hover:text-slate-500']"
-                            aria-label="Activar o desactivar NFC"
-                            title="Detección de NFC">
-                        <i class="fa-solid fa-wifi rotate-90 text-sm" :class="{'animate-pulse': nfcScanning}"></i>
-                    </button>
-
+                    
                     <!-- Low Stock Alert Bubble -->
                     <button type="button" title="Productos que se están por acabar" aria-label="Productos que se están por acabar" @click="campana = true" v-if="stockBajo.length" 
                             class="relative p-2 text-amber-500 bg-amber-500/10 rounded-full hover:bg-amber-500/20 transition-all border border-amber-500/10">
@@ -918,7 +882,6 @@
                                     <th class="py-3 px-4">Costo</th>
                                     <th class="py-3 px-4">Precio de venta</th>
                                     <th class="py-3 px-4">Stock</th>
-                                    <th class="py-3 px-4">Etiqueta NFC</th>
                                     <th class="py-3 px-4">Estado</th>
                                     <th class="py-3 px-4 text-right">Acciones</th>
                                 </tr>
@@ -949,12 +912,6 @@
                                             <span class="text-[9px] text-slate-400 font-medium">Aviso: {{ p.reorderPoint }}</span>
                                         </div>
                                     </td>
-                                    <!-- NFC programming button -->
-                                    <td class="py-3 px-4">
-                                        <button @click="openNfcWriter('product', p)" class="px-2 py-1 bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-xs font-bold rounded flex items-center gap-1 hover:bg-emerald-500/10 hover:text-emerald-500 hover:border-emerald-500/30 transition-colors">
-                                            <i class="fa-solid fa-wifi rotate-90 text-[10px]"></i> Grabar
-                                        </button>
-                                    </td>
                                     <td class="py-3 px-4">
                                         <span :class="['px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border', 
                                                        p.status === 'active' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-slate-100 border-slate-200 text-slate-400']">
@@ -971,7 +928,7 @@
                                     </td>
                                 </tr>
                                 <tr v-if="products.length === 0">
-                                    <td colspan="9" class="py-10 text-center text-slate-400">No hay productos. Tocá "Cargar producto".</td>
+                                    <td colspan="8" class="py-10 text-center text-slate-400">No hay productos. Tocá "Cargar producto".</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -989,6 +946,19 @@
                         <button title="Agregar un cliente" @click="openAddCustomer" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5">
                             <i class="fa-solid fa-plus"></i> Agregar cliente
                         </button>
+                    </div>
+
+                    <div v-if="mejoresClientes.length" class="text-slate-900 dark:text-white" style="border:1px solid #f59e0b;border-radius:14px;padding:12px 14px">
+                        <h3 style="font-weight:900;font-size:16px">🏆 Mis mejores clientes</h3>
+                        <p class="text-xs text-slate-500">Ordenados por puntos, para saber a quién premiar.</p>
+                        <div v-for="(c, i) in mejoresClientes" :key="'top' + c.id" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(148,163,184,.25)">
+                            <strong style="width:30px;text-align:center;font-size:16px">{{ ['🥇','🥈','🥉'][i] || (i + 1) }}</strong>
+                            <div style="flex:1;min-width:0">
+                                <div style="font-weight:800">{{ c.name }}</div>
+                                <div style="font-size:12px;opacity:.75">{{ c.nivel }} · {{ c.compras }} compras · {{ formatCurrency(c.total) }}<span v-if="c.phone && c.phone !== '-'"> · {{ c.phone }}</span></div>
+                            </div>
+                            <div style="text-align:right;font-weight:900;color:#f59e0b">{{ c.points || 0 }}<div style="font-size:10px;font-weight:700">puntos</div></div>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -1024,9 +994,6 @@
                             </div>
 
                             <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-600 flex items-center justify-between">
-                                <button @click="openNfcWriter('customer', c)" class="text-xs bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 px-2 py-1 rounded text-slate-700 dark:text-slate-100 font-bold flex items-center gap-1">
-                                    <i class="fa-solid fa-wifi rotate-90 text-[10px]"></i> Tarjeta NFC
-                                </button>
                                 <div class="flex items-center space-x-2">
                                     <button title="Cambiar los datos del cliente" v-if="c.name !== 'Consumidor final'" @click="openEditCustomer(c)" class="text-xs text-slate-500 hover:text-emerald-500 font-bold px-2 py-1">Editar</button>
                                     <button title="Borrar el cliente" v-if="c.name !== 'Consumidor final'" @click="deleteCustomer(c.id)" class="text-xs text-slate-400 hover:text-red-500 font-bold px-2 py-1">Borrar</button>
@@ -1084,7 +1051,7 @@
 
                 <!-- VIEW 7: SYSTEM SETTINGS -->
                 <div v-if="currentView === 'settings'" class="space-y-6">
-                    <!-- Top SSO Login Area & NFC Desktop Simulator Widget -->
+                    <!-- Ingreso con Google -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <!-- Automated Google Profile SSO Card -->
                         <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 space-y-4">
@@ -1110,31 +1077,6 @@
                             </div>
                         </div>
 
-                        <!-- Web NFC Hardware Simulator Widget -->
-                        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 space-y-4">
-                            <div>
-                                <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                                    <i class="fa-solid fa-wifi rotate-90 text-emerald-500 animate-pulse"></i>
-                                    Simulador de tarjetas NFC
-                                </h3>
-                                <p class="text-xs text-slate-500 mt-1">Probá las tarjetas NFC sin tener una.</p>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
-                                <button @click="simulateNfcTap('employee:manager')" class="py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl text-left px-3 text-xs font-bold border dark:border-slate-600 flex items-center gap-2">
-                                    <i class="fa-solid fa-user-shield text-indigo-500"></i> Entrar: Encargado
-                                </button>
-                                <button @click="simulateNfcTap('employee:5555')" class="py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl text-left px-3 text-xs font-bold border dark:border-slate-600 flex items-center gap-2">
-                                    <i class="fa-solid fa-user-tie text-emerald-500"></i> Entrar: Vendedor 1
-                                </button>
-                                <button @click="simulateNfcTap('customer:Ana López')" class="py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl text-left px-3 text-xs font-bold border dark:border-slate-600 flex items-center gap-2">
-                                    <i class="fa-solid fa-user-tag text-blue-500"></i> Cliente: Ana López
-                                </button>
-                                <button @click="simulateNfcTap('product:BEB-001')" class="py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl text-left px-3 text-xs font-bold border dark:border-slate-600 flex items-center gap-2">
-                                    <i class="fa-solid fa-mug-hot text-amber-500"></i> Agregar: Gaseosa
-                                </button>
-                            </div>
-                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1177,18 +1119,6 @@
                                 <div class="sm:col-span-2">
                                     <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">ID de cliente de Google (opcional)</label>
                                     <input type="text" v-model="settings.googleClientId" placeholder="e.g. xxxxxxxx.apps.googleusercontent.com" class="w-full px-3 py-2 text-xs border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white font-mono">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">PayPal Client ID</label>
-                                    <input type="text" v-model="settings.paypalClientId" placeholder="e.g. sb or live-client-id" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white font-mono">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Google Pay Merchant ID</label>
-                                    <input type="text" v-model="settings.googlePayMerchantId" placeholder="e.g. exampleMerchantId" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white font-mono">
-                                </div>
-                                <div class="sm:col-span-2">
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Text Pay Payment Link Template (use {{amount}} placeholder)</label>
-                                    <input type="text" v-model="settings.textPayTemplate" placeholder="e.g. https://paypal.me/apexshop/{{amount}}" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white font-mono">
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Texto arriba del ticket</label>
@@ -1236,9 +1166,6 @@
                                             <p class="text-[10px] text-slate-400 font-semibold">{{ es(emp.role) }} | Clave: {{ emp.passcode }}</p>
                                         </div>
                                         <div class="flex items-center space-x-1">
-                                            <button @click="openNfcWriter('employee', emp)" class="p-1 bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-100 rounded" title="Grabar tarjeta NFC">
-                                                <i class="fa-solid fa-wifi rotate-90 text-[9px]"></i>
-                                            </button>
                                             <button @click="deleteCashier(emp.id)" class="p-1 text-slate-400 hover:text-red-500 rounded">
                                                 <i class="fa-solid fa-trash text-[10px]"></i>
                                             </button>
@@ -1343,28 +1270,6 @@
 
                             </div>
 
-                            <!-- PAYPAL payment panel -->
-                            <div v-if="paymentMethod === 'PayPal'" class="p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl space-y-3 text-center">
-                                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">PayPal Gateway Integration</p>
-                                <div id="paypal-button-container" class="min-h-[120px] pt-1"></div>
-                            </div>
-
-                            <!-- TEXT PAY payment panel -->
-                            <div v-if="paymentMethod === 'Text Pay'" class="p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl space-y-3">
-                                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">SMS / WhatsApp Billing</p>
-                                <div>
-                                    <label class="block text-[10px] text-slate-400 mb-1">Customer Phone Number</label>
-                                    <input type="text" v-model="selectedCustomer ? selectedCustomer.phone : customerForm.phone" placeholder="e.g. +447123456789" class="w-full px-3 py-2 text-xs border rounded-lg bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none">
-                                </div>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <button type="button" @click="sendTextPayment('sms')" class="py-2.5 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-lg text-[10px] flex items-center justify-center gap-1">
-                                        <i class="fa-solid fa-comment-sms"></i> Send SMS
-                                    </button>
-                                    <button type="button" @click="sendTextPayment('whatsapp')" class="py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-lg text-[10px] flex items-center justify-center gap-1">
-                                        <i class="fa-brands fa-whatsapp text-xs"></i> WhatsApp
-                                    </button>
-                                </div>
-                            </div>
                         </div>
 
                         <div>
@@ -1788,38 +1693,6 @@
         </div>
 
 
-        <!-- MODAL H: ACTIVE AND PHYSICAL NFC PROGRAMMING WRITER -->
-        <div v-if="isNfcWriterOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
-            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl max-w-sm w-full overflow-hidden flex flex-col">
-                <div class="p-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                    <h3 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5 uppercase tracking-wider">
-                        <i class="fa-solid fa-wifi rotate-90 text-emerald-500 animate-pulse"></i>
-                        Grabar etiqueta NFC
-                    </h3>
-                    <button @click="isNfcWriterOpen = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-                </div>
-
-                <div class="p-6 text-center space-y-4">
-                    <div class="w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center text-2xl mx-auto ring-4 ring-emerald-500/10">
-                        <i class="fa-solid fa-wifi rotate-90 animate-bounce"></i>
-                    </div>
-
-                    <div class="space-y-1">
-                        <h4 class="font-bold text-sm text-slate-900 dark:text-white">Dato a grabar:</h4>
-                        <p class="text-xs font-mono text-emerald-500 bg-slate-100 dark:bg-slate-900 py-1.5 px-3 rounded inline-block">{{ nfcWriteData }}</p>
-                    </div>
-
-                    <p class="text-xs text-slate-400 leading-relaxed">Desde un Android con Chrome, tocá el botón y acercá la etiqueta atrás del celular.</p>
-                </div>
-
-                <div class="p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
-                    <button @click="isNfcWriterOpen = false" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">Cerrar</button>
-                    <button @click="executeNfcWrite" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md flex items-center gap-1.5">
-                        <i class="fa-solid fa-check-double"></i> Grabar
-                    </button>
-                </div>
-            </div>
-        </div>
 
 
         <!-- KEYBOARD SHORTCUTS HELP OVERLAY -->
