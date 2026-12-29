@@ -511,3 +511,14 @@ body {
 
 /* Clientes: fondo oscuro de las tarjetas (faltaba en el CSS compilado) */
 .dark .dark\:bg-slate-700\/40{background-color:rgba(51,65,85,.4)}
+
+/* Barra de arriba en el celular: botones arriba; menú y asistente en el renglón de abajo */
+@media (min-width:768px){ .solo-celular{display:none !important} }
+@media (max-width:767px){
+  .solo-escritorio{display:none !important}
+  header.barra{padding-left:8px;padding-right:8px;height:56px}
+  .barra-izq,.barra-der{gap:6px}
+  .barra-izq>*,.barra-der>*{margin-left:0 !important}
+  .barra-izq>button{font-size:13px !important;padding:6px 9px !important}
+  .fila-asistente{padding-left:8px !important;padding-right:8px !important}
+}
