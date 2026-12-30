@@ -1746,6 +1746,8 @@ createApp({
         this._syncId = 'apex-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
         Promise.resolve(this.loadAllData()).then(() => { if (this.avisosDeHoy) this.abrirAvisos(); });
         window.addEventListener('keydown', this.handleGlobalKeypress);
+        // Le pide al navegador que no borre solo los datos cuando le falte espacio.
+        try { if (!DEMO) navigator.storage?.persist?.().catch(() => {}); } catch (e) {}
         this.isOnline = navigator.onLine;
         window.addEventListener('online', () => { this.isOnline = true; });
         window.addEventListener('offline', () => { this.isOnline = false; this.showNotification("Sin internet: podés seguir usándola.", "info"); });
