@@ -30,7 +30,8 @@ const Licencia = (() => {
             return { bloqueada: false, tipo: 'activa' };
         }
         const quedan = DIAS_PRUEBA - Math.floor((ahora - d.inicio) / DIA);
-        return quedan > 0 ? { bloqueada: false, tipo: 'prueba', quedan }
+        const fin = new Date(d.inicio + DIAS_PRUEBA * DIA), vence = fin.getDate() + '/' + (fin.getMonth() + 1);
+        return quedan > 0 ? { bloqueada: false, tipo: 'prueba', quedan, vence }
             : { bloqueada: true, tipo: 'vencida', motivo: 'Terminaron los 7 días de prueba.' };
     }
 
@@ -75,7 +76,7 @@ const Licencia = (() => {
     function pintar() {
         if (!chip) return;
         const s = estado();
-        chip.textContent = s.tipo === 'activa' ? '✓ Activada' : s.tipo === 'prueba' ? `Prueba: ${s.quedan} día${s.quedan === 1 ? '' : 's'} · Activar` : '🔒 Activar la caja';
+        chip.textContent = s.tipo === 'activa' ? '✓ Activada' : s.tipo === 'prueba' ? `Prueba: vence el ${s.vence} · Activar` : '🔒 Activar la caja';
         chip.style.background = s.bloqueada ? '#b91c1c' : s.tipo === 'activa' ? '#065f46' : '#92400e';
         ayuda.style.display = s.tipo === 'activa' ? 'none' : 'block';
     }
@@ -92,7 +93,7 @@ const Licencia = (() => {
         const titulo = s.bloqueada ? '🔒 Caja en pausa' : s.tipo === 'activa' ? 'Caja activada' : 'Activá tu caja';
         const texto = s.bloqueada ? `${s.motivo} Podés ver y descargar tus datos, pero no cargar ventas ni productos.`
             : s.tipo === 'activa' ? 'Tu cuenta está al día.'
-            : `Te quedan ${s.quedan} día${s.quedan === 1 ? '' : 's'} de prueba. Cuando actives, seguís con todo lo que cargaste.`;
+            : `Tu prueba vence el ${s.vence}. Cuando actives, seguís con todo lo que cargaste.`;
         caja.append(crear('h3', 'margin:0;font-size:19px;font-weight:800', titulo), crear('p', 'margin:8px 0 0;font-size:14px;line-height:1.45', texto));
 
         if (s.tipo === 'activa') {
