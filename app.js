@@ -23,15 +23,27 @@ function puntajeBusqueda(p, texto) {
     if (sinAcentos(p.category).startsWith(q)) return 20;
     return 0;
 }
+// Venta por unidad (lo de siempre), por kilo (acepta 0,750) o servicio (sin stock)
+const porKilo = (p) => !!p && p.tipo === 'kg';
+const esServicio = (p) => !!p && p.tipo === 'servicio';
+const redondear = (n, d = 3) => Math.round(n * 10 ** d) / 10 ** d;
+const enKilos = (n) => redondear(Number(n) || 0).toLocaleString('es-AR');
+// Listas para arrancar según el rubro. Van sin precio: lo pone el comerciante.
+const LISTAS_RUBRO = [
+    { id: 'verduleria', nombre: 'Verdulería', categoria: 'Verdulería', tipo: 'kg', items: ['Papa', 'Batata', 'Cebolla', 'Tomate', 'Lechuga', 'Zanahoria', 'Zapallo', 'Zapallito', 'Morrón', 'Berenjena', 'Acelga', 'Manzana', 'Banana', 'Naranja', 'Mandarina', 'Limón', 'Pera', 'Uva'] },
+    { id: 'carniceria', nombre: 'Carnicería', categoria: 'Carnicería', tipo: 'kg', items: ['Asado', 'Vacío', 'Matambre', 'Nalga', 'Bola de lomo', 'Cuadrada', 'Peceto', 'Paleta', 'Roast beef', 'Osobuco', 'Carne picada', 'Bife de chorizo', 'Bondiola de cerdo', 'Pechito de cerdo', 'Chorizo', 'Morcilla'] },
+    { id: 'polleria', nombre: 'Pollería', categoria: 'Pollería', tipo: 'kg', items: ['Pollo entero', 'Pata muslo', 'Suprema', 'Alitas', 'Menudos', 'Pollo trozado', 'Milanesa de pollo'] },
+    { id: 'gomeria', nombre: 'Gomería', categoria: 'Gomería', tipo: 'servicio', items: ['Parche', 'Emparchado sin cámara', 'Balanceo', 'Alineación', 'Cambio de cubierta', 'Rotación de cubiertas', 'Colocación de válvula', 'Reparación de llanta'] }
+];
 // Cuántas unidades entran y cómo quedan stock y costo
 function calcularIngreso(producto, f) {
     const porCaja = f.modo === 'caja';
     const cajas = Number(f.cajas), porUnaCaja = Number(f.porCaja), sueltas = Number(f.unidades);
     const unidades = porCaja ? cajas * porUnaCaja : sueltas;
-    const valido = porCaja ? Number.isInteger(cajas) && Number.isInteger(porUnaCaja) && cajas > 0 && porUnaCaja > 0
-                           : Number.isInteger(sueltas) && sueltas > 0;
+    const entero = (n) => porKilo(producto) ? n > 0 : Number.isInteger(n) && n > 0;
+    const valido = porCaja ? Number.isInteger(cajas) && cajas > 0 && entero(porUnaCaja) : entero(sueltas);
     const costo = Number(f.costo) > 0 ? (porCaja ? Number(f.costo) / porUnaCaja : Number(f.costo)) : (producto ? producto.costPrice : 0);
-    return { valido, unidades: valido ? unidades : 0, stock: (producto ? Number(producto.stock) : 0) + (valido ? unidades : 0), costPrice: Math.round(costo * 100) / 100 };
+    return { valido, unidades: valido ? unidades : 0, stock: redondear((producto ? Number(producto.stock) : 0) + (valido ? unidades : 0)), costPrice: Math.round(costo * 100) / 100 };
 }
 function ordenarPorParecido(lista, texto) {
     return lista.map(p => [puntajeBusqueda(p, texto), p]).filter(x => x[0] > 0)
@@ -73,6 +85,7 @@ createApp({
                 { titulo: "Tus productos", texto: "En \"Productos\" tocá el lápiz para poner tu precio y stock, o \"Cargar producto\" para uno nuevo, con \"Sacar o elegir foto\". El tacho lo borra. Los que vienen cargados son de ejemplo." },
                 { titulo: "Lo que hay que reponer", texto: "Lo que se está por acabar aparece primero, en rojo. Tocá \"+ Reponer\" y el rojo se va al cargar la mercadería. Doble clic (o doble toque) sobre el producto saca el aviso sin reponer. La campanita también te lo muestra." },
                 { titulo: "Cuando llega mercadería", texto: "Tocá \"Ingresar mercadería\". Podés cargar unidades sueltas o cajas enteras: ponés cuántas cajas y cuántas trae cada una. Al vender se descuenta solo." },
+                { titulo: "Por kilo y servicios", texto: "Al cargar un producto elegí \"Cómo se vende\": por unidad, por kilo o servicio. En \"Productos\", \"Escanear producto\" lee el código con la cámara o con pistola y abre la ficha, donde también sacás la foto. Los de kilo te piden el peso al venderlos (ej.: 0,750). Los servicios no llevan stock. Debajo de la lista de \"Productos\" hay listas para verdulería, carnicería, pollería y gomería." },
                 { titulo: "Muchos productos juntos", texto: "En \"Productos\" podés crear categorías, cargar muchos productos desde una planilla y bajar la lista." },
                 { titulo: "Tus clientes", texto: "En \"Clientes\" guardás sus datos. Suman 1 punto por cada peso, y \"Mis mejores clientes\" te muestra a quién premiar." },
                 { titulo: "Gastos y resumen", texto: "En \"Gastos\" anotá proveedores, alquiler o servicios. En \"Resumen\" ves cuánto vendiste y ganaste por fecha, y lo podés bajar para Excel." },
@@ -150,6 +163,7 @@ createApp({
 
             productModalMode: 'add',
             isProductModalOpen: false,
+            peso: null,
             productForm: { id: null, name: '', sku: '', barcode: '', category: '', costPrice: 0, retailPrice: 0, stock: 0, reorderPoint: 5, image: '', status: 'active', description: '' },
 
             customerModalMode: 'add',
@@ -199,7 +213,8 @@ createApp({
         avisosOrdenados() { return [...(this.settings.recordatorios || [])].sort((a, b) => a.fecha.localeCompare(b.fecha)); },
         productosOrdenados() { return [...this.products].sort((a, b) => Number(this.porReponer(b)) - Number(this.porReponer(a))); },
         porReponerCantidad() { return this.products.filter(p => this.porReponer(p)).length; },
-        stockBajo() { return this.products.filter(p => p.stock <= p.reorderPoint); },
+        stockBajo() { return this.products.filter(p => !esServicio(p) && p.stock <= p.reorderPoint); },
+        listasRubro() { return LISTAS_RUBRO; },
         // Aviso de copia: hay ventas y pasó una semana sin guardar (no en la demo)
         faltaCopia() {
             if (new URLSearchParams(location.search).has('demo') || !this.sales.length) return false;
@@ -253,7 +268,7 @@ createApp({
         },
 
         cartSubtotal() {
-            return this.cart.reduce((sum, item) => sum + (item.retailPrice * item.qty), 0);
+            return this.cart.reduce((sum, item) => sum + redondear(item.retailPrice * item.qty, 2), 0);
         },
 
         cartDiscountAmount() {
@@ -297,7 +312,7 @@ createApp({
             const netProfit = parseFloat((totalProfit - totalExpenses).toFixed(2));
             const transactionCount = rangeSales.filter(s => s.status === 'completed').length;
             const avgBasket = transactionCount > 0 ? parseFloat((grossSales / transactionCount).toFixed(2)) : 0;
-            const lowStockProducts = this.products.filter(p => p.stock <= p.reorderPoint);
+            const lowStockProducts = this.products.filter(p => !esServicio(p) && p.stock <= p.reorderPoint);
 
             return {
                 netSales: parseFloat(grossSales.toFixed(2)),
@@ -588,24 +603,69 @@ createApp({
 
         // ── CART WORKFLOWS ──
         addToCart(product) {
-            if (product.stock <= 0) { this.showNotification(`No queda ${product.name}`, "warning"); return; }
+            if (!(product.retailPrice > 0)) { this.showNotification(`Ponele precio a ${product.name} en "Productos".`, "warning"); return; }
+            const servicio = esServicio(product);
+            if (!servicio && product.stock <= 0) { this.showNotification(`No queda ${product.name}`, "warning"); return; }
             const existing = this.cart.find(item => item.id === product.id);
+            // Por kilo se pide el peso; si ya está en la venta, se cambia.
+            if (porKilo(product)) { this.pedirPeso(product, existing); return; }
             if (existing) {
-                if (existing.qty >= product.stock) { this.showNotification(`Solo hay ${product.stock}.`, "warning"); return; }
+                if (!servicio && existing.qty >= product.stock) { this.showNotification(`Solo hay ${product.stock}.`, "warning"); return; }
                 existing.qty++;
             } else {
-                this.cart.push({ id: product.id, name: product.name, sku: product.sku, costPrice: product.costPrice, retailPrice: product.retailPrice, iva: product.iva, qty: 1 });
+                this.cart.push(this.lineaDeVenta(product, 1));
             }
             this.saveCartToStorage();
         },
 
+        lineaDeVenta(product, qty) {
+            return { id: product.id, name: product.name, sku: product.sku, tipo: product.tipo || '', costPrice: product.costPrice, retailPrice: product.retailPrice, iva: product.iva, qty };
+        },
+
+        pedirPeso(product, linea) {
+            this.peso = { product, kilos: linea ? String(linea.qty).replace('.', ',') : '' };
+            nextTick(() => document.getElementById('campo-peso')?.focus());
+        },
+
+        kilosEscritos() { const n = Number(String(this.peso?.kilos || '').replace(',', '.')); return n > 0 ? redondear(n) : 0; },
+
+        confirmarPeso() {
+            const kilos = this.kilosEscritos(), product = this.peso.product;
+            if (!kilos) { this.showNotification("Escribí el peso en kilos. Ej.: 0,750", "warning"); return; }
+            if (kilos > product.stock) { this.showNotification(`Solo hay ${enKilos(product.stock)} kg.`, "warning"); return; }
+            const existing = this.cart.find(item => item.id === product.id);
+            if (existing) existing.qty = kilos; else this.cart.push(this.lineaDeVenta(product, kilos));
+            this.peso = null;
+            this.searchQuery = '';
+            this.saveCartToStorage();
+        },
+
+        cantidadTexto(item) { return porKilo(item) ? enKilos(item.qty) + ' kg' : item.qty; },
+        stockTexto(p) { return esServicio(p) ? 'Servicio' : porKilo(p) ? enKilos(p.stock) + ' kg' : p.stock; },
+
         updateCartQty(item, amount) {
             const product = this.products.find(p => p.id === item.id);
+            if (porKilo(item)) { if (product) this.pedirPeso(product, item); return; }
             const newQty = item.qty + amount;
             if (newQty <= 0) { this.removeFromCart(item); return; }
-            if (product && newQty > product.stock) this.showNotification(`Solo hay ${product.stock}.`, "warning");
+            if (product && !esServicio(product) && newQty > product.stock) this.showNotification(`Solo hay ${product.stock}.`, "warning");
             item.qty = Math.max(1, newQty);
             this.saveCartToStorage();
+        },
+
+        async cargarListaRubro(lista) {
+            if (!Licencia.permite()) return;
+            const hay = new Set(this.products.map(p => sinAcentos(p.name)));
+            const nuevos = lista.items.filter(n => !hay.has(sinAcentos(n)));
+            if (!nuevos.length) { this.showNotification(`La lista de ${lista.nombre} ya está cargada.`, "info"); return; }
+            const queEs = lista.tipo === 'servicio' ? 'servicios' : 'productos por kilo';
+            if (!confirm(`Se agregan ${nuevos.length} ${queEs} de ${lista.nombre}, sin precio. Después poné el tuyo${lista.tipo === 'kg' ? ' y los kilos que tenés' : ''} con el lápiz.`)) return;
+            if (!this.categories.some(c => c.name.toLowerCase() === lista.categoria.toLowerCase())) await db.categories.add({ name: lista.categoria, description: '' });
+            const base = Date.now().toString().slice(-6);
+            await db.products.bulkAdd(nuevos.map((name, i) => ({ name, sku: `${lista.id.slice(0, 3).toUpperCase()}-${base}-${i + 1}`, barcode: '', category: lista.categoria, tipo: lista.tipo, costPrice: 0, retailPrice: 0, stock: 0, reorderPoint: lista.tipo === 'kg' ? 2 : 0, image: '', status: 'active', description: '' })));
+            this.broadcastSync('DATA_CHANGED');
+            await this.loadAllData();
+            this.showNotification(`${lista.nombre}: se agregaron ${nuevos.length}. Ahora poneles precio.`, "success");
         },
 
         removeFromCart(item) { const idx = this.cart.indexOf(item); if (idx > -1) this.cart.splice(idx, 1); this.saveCartToStorage(); },
@@ -818,10 +878,10 @@ createApp({
                 const invoiceNumber = `INV-${Date.now().toString().slice(-6)}`;
                 const saleDate = new Date().toISOString();
                 let totalCost = 0;
-                const saleItems = this.cart.map(item => { const cost = item.costPrice * item.qty; totalCost += cost; return { productId: item.id, name: item.name, sku: item.sku, price: item.retailPrice, qty: item.qty, cost: item.costPrice, total: item.retailPrice * item.qty }; });
+                const saleItems = this.cart.map(item => { const cost = item.costPrice * item.qty; totalCost += cost; return { productId: item.id, name: item.name, sku: item.sku, price: item.retailPrice, qty: item.qty, cost: item.costPrice, tipo: item.tipo || '', total: redondear(item.retailPrice * item.qty, 2) }; });
                 for (const item of this.cart) {
                     const prod = this.products.find(p => p.id === item.id);
-                    if (prod) await db.products.update(prod.id, { stock: Math.max(0, prod.stock - item.qty) });
+                    if (prod && !esServicio(prod)) await db.products.update(prod.id, { stock: redondear(Math.max(0, prod.stock - item.qty)) });
                 }
                 const revenue = this.cartTotal;
                 const profit = parseFloat((revenue - this.cartTaxAmount - totalCost).toFixed(2));
@@ -905,7 +965,8 @@ createApp({
             const f = this.ingreso, prod = this.productoIngreso, res = this.resumenIngreso;
             const nombre = f.nombre.trim(), precio = Number(f.precio) || (prod ? prod.retailPrice : 0);
             if (!nombre) { this.showNotification("Poné el nombre del producto.", "error"); return; }
-            if (!res.valido) { this.showNotification("Poné cuántas entran, en números enteros.", "error"); return; }
+            if (esServicio(prod)) { this.showNotification("Es un servicio: no lleva stock.", "info"); return; }
+            if (!res.valido) { this.showNotification(porKilo(prod) ? "Poné cuántos kilos entran." : "Poné cuántas entran, en números enteros.", "error"); return; }
             if (!(precio > 0)) { this.showNotification("Poné el precio de venta de cada unidad.", "error"); return; }
             const datos = { stock: res.stock, retailPrice: precio, costPrice: res.costPrice };
             if (f.modo === 'caja') datos.unitsPerBox = Number(f.porCaja);
@@ -927,7 +988,7 @@ createApp({
         },
 
         icono(categoria) {
-            return ({ 'Bebidas': '🥤', 'Golosinas': '🍬', 'Galletitas y snacks': '🍪', 'Almacén': '🛒', 'Lácteos': '🥛', 'Fiambres y pan': '🥖', 'Limpieza': '🧽', 'Higiene': '🧻' })[categoria] || '📦';
+            return ({ 'Bebidas': '🥤', 'Golosinas': '🍬', 'Galletitas y snacks': '🍪', 'Almacén': '🛒', 'Lácteos': '🥛', 'Fiambres y pan': '🥖', 'Limpieza': '🧽', 'Higiene': '🧻', 'Verdulería': '🥬', 'Carnicería': '🥩', 'Pollería': '🍗', 'Gomería': '🛞' })[categoria] || '📦';
         },
 
         abrirTutorial() { this.tutorialPaso = 0; },
@@ -937,7 +998,7 @@ createApp({
         },
 
         // ── CAMERA BARCODE SCANNER (Web API) ──
-        async toggleBarcodeScanner() {
+        async toggleBarcodeScanner(cajon = 'barcode-scanner-container', alLeer = null) {
             if (this.barcodeScannerActive) { this.stopBarcodeScanner(); return; }
             if ('BarcodeDetector' in window) {
                 try {
@@ -951,7 +1012,8 @@ createApp({
                     video.setAttribute('autoplay', '');
                     video.style.cssText = 'width:100%;max-height:240px;border-radius:12px;background:#000;';
 
-                    const container = document.getElementById('barcode-scanner-container');
+                    this.barcodeCajon = cajon;
+                    const container = document.getElementById(cajon);
                     if (container) { container.innerHTML = ''; container.appendChild(video); }
 
                     const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'codabar', 'itf', 'qr_code', 'data_matrix', 'pdf417'] });
@@ -965,7 +1027,7 @@ createApp({
                                 const rawValue = barcodes[0].rawValue;
                                 this.stopBarcodeScanner();
                                 this.showNotification(`Código: ${rawValue}`, 'success');
-                                this.addByBarcode(rawValue);
+                                (alLeer || this.addByBarcode)(rawValue);
                             }
                         } catch (e) { /* detection frame error */ }
                     }, 500);
@@ -976,7 +1038,7 @@ createApp({
                     this.barcodeScannerActive = false;
                 }
             } else {
-                this.showNotification('Este equipo no lee con la cámara. Usá un lector USB.', 'info');
+                this.showNotification('Este equipo no lee con la cámara. Usá una pistola lectora o escribí el número.', 'info');
             }
         },
 
@@ -985,11 +1047,23 @@ createApp({
             if (this._barcodeScanInterval) { clearInterval(this._barcodeScanInterval); this._barcodeScanInterval = null; }
             if (this._barcodeVideo && this._barcodeVideo.parentNode) { this._barcodeVideo.parentNode.removeChild(this._barcodeVideo); this._barcodeVideo = null; }
             if (this.barcodeScannerStream) { this.barcodeScannerStream.getTracks().forEach(t => t.stop()); this.barcodeScannerStream = null; }
-            const container = document.getElementById('barcode-scanner-container');
+            const container = document.getElementById(this.barcodeCajon || 'barcode-scanner-container');
             if (container) container.innerHTML = '';
+            this.barcodeCajon = null;
+        },
+
+        // En "Productos" el código abre la ficha; si la ficha ya está abierta, se anota ahí.
+        codigoEnProducto(barcode) {
+            if (this.isProductModalOpen) { this.productForm.barcode = barcode; return; }
+            const product = this.products.find(p => p.barcode === barcode);
+            if (product) { this.openEditProduct(product); this.showNotification(`Ya está cargado: ${product.name}`, "info"); return; }
+            this.openAddProduct();
+            this.productForm.barcode = barcode;
+            this.showNotification("Código nuevo: completá nombre, precio y foto.", "info");
         },
 
         addByBarcode(barcode) {
+            if (this.isProductModalOpen || this.currentView === 'inventory') { this.codigoEnProducto(barcode); return; }
             const product = this.products.find(p => p.barcode === barcode && p.status === 'active');
             if (product) {
                 this.addToCart(product); this.showNotification(`Agregado: ${product.name}`, "success");
@@ -1004,10 +1078,10 @@ createApp({
         // ── PRODUCT CRUD ──
         openAddProduct() {
             this.productModalMode = 'add';
-            this.productForm = { id: null, name: '', sku: `SKU-${Date.now().toString().slice(-6)}`, barcode: '', category: this.categories[0]?.name || 'Bebidas', costPrice: 0, retailPrice: 0, stock: 0, reorderPoint: 5, image: '', status: 'active', description: '', iva: '' };
+            this.productForm = { id: null, name: '', sku: `SKU-${Date.now().toString().slice(-6)}`, barcode: '', category: this.categories[0]?.name || 'Bebidas', costPrice: 0, retailPrice: 0, stock: 0, reorderPoint: 5, image: '', status: 'active', description: '', iva: '', tipo: '' };
             this.isProductModalOpen = true;
         },
-        openEditProduct(product) { this.productModalMode = 'edit'; this.productForm = { ...product, iva: product.iva ?? '' }; this.isProductModalOpen = true; },
+        openEditProduct(product) { this.productModalMode = 'edit'; this.productForm = { ...product, iva: product.iva ?? '', tipo: product.tipo || '' }; this.isProductModalOpen = true; },
 
         async saveProduct() {
             if (!Licencia.permite()) return;
@@ -1015,6 +1089,10 @@ createApp({
                 const productData = { ...this.productForm };
                 delete productData.id;
                 if (!productData.image) productData.image = '';
+                productData.barcode = String(productData.barcode || '').trim();
+                const repetido = productData.barcode && this.products.find(p => p.barcode === productData.barcode && p.id !== this.productForm.id);
+                if (repetido) { this.showNotification(`Ese código de barras ya es de "${repetido.name}".`, "error"); return; }
+                if (productData.tipo === 'servicio') { productData.stock = 0; productData.reorderPoint = 0; }
                 if (this.productModalMode === 'add') {
                     if (this.products.some(p => p.sku === productData.sku)) { this.showNotification("Ese código ya existe.", "error"); return; }
                     await db.products.add(productData);
@@ -1140,7 +1218,7 @@ createApp({
             if (confirm(`¿Anular la venta ${sale.invoiceNumber}?`)) {
                 try {
                     await db.sales.update(sale.id, { status: 'refunded' });
-                    for (const item of sale.items) { const prod = this.products.find(p => p.id === item.productId); if (prod) await db.products.update(prod.id, { stock: prod.stock + item.qty }); }
+                    for (const item of sale.items) { const prod = this.products.find(p => p.id === item.productId); if (prod && !esServicio(prod)) await db.products.update(prod.id, { stock: redondear(prod.stock + item.qty) }); }
                     if (sale.customerId && sale.customerName !== "Consumidor final") {
                         const cust = this.customers.find(c => c.id === sale.customerId);
                         if (cust) await db.customers.update(cust.id, { points: Math.max(0, (cust.points || 0) - Math.floor(sale.total)) });
@@ -1207,7 +1285,7 @@ createApp({
 
         async loadDemoPreset() { if (confirm("¿Borrar todo y volver a los datos de ejemplo?")) { await resetAllData(); this.showNotification("Datos de ejemplo cargados.", "success"); await this.loadAllData(); } },
 
-        porReponer(p) { return p.stock <= p.reorderPoint && !(this.settings.sinAviso || []).includes(p.id + ':' + p.stock); },
+        porReponer(p) { return !esServicio(p) && p.stock <= p.reorderPoint && !(this.settings.sinAviso || []).includes(p.id + ':' + p.stock); },
 
         // Doble clic en un producto en rojo: saca el aviso (vuelve si cambia el stock).
         async sacarAviso(p) {
@@ -1463,7 +1541,7 @@ createApp({
                 [txt('Tickets'), m.transactionCount], [txt('Gastos'), num(m.totalExpenses)], [],
                 ['Fecha', 'Hora', 'Ticket', 'Producto', 'Cantidad', 'Precio unitario', 'Importe', 'Forma de pago', 'Cliente', 'Estado'].map(txt)
             ];
-            ventas.forEach(v => (v.items || []).forEach(i => filas.push([txt(fecha(v.date)), txt(hora(v.date)), txt(v.invoiceNumber), txt(i.name), i.qty, num(i.price), num(i.total), txt(this.es(v.paymentMethod)), txt(v.customerName), txt(this.es(v.status))])));
+            ventas.forEach(v => (v.items || []).forEach(i => filas.push([txt(fecha(v.date)), txt(hora(v.date)), txt(v.invoiceNumber), txt(i.name), num(i.qty), num(i.price), num(i.total), txt(this.es(v.paymentMethod)), txt(v.customerName), txt(this.es(v.status))])));
             if (gastos.length) {
                 filas.push([], ['Fecha', 'Gasto', 'Detalle', 'Importe'].map(txt));
                 gastos.forEach(g => filas.push([txt(fecha(g.date)), txt(this.es(g.category)), txt(g.description), num(g.amount)]));
@@ -1569,8 +1647,8 @@ createApp({
         },
 
         exportProductsCSV() {
-            let csv = "data:text/csv;charset=utf-8,Name,SKU,Barcode,Category,Cost Price,Retail Price,Stock,Reorder Point,Status,Description\n";
-            this.products.forEach(p => { csv += [`"${(p.name||'').replace(/"/g,'""')}"`,`"${p.sku}"`,`"${p.barcode||''}"`,`"${p.category}"`,p.costPrice,p.retailPrice,p.stock,p.reorderPoint,p.status,`"${(p.description||'').replace(/"/g,'""')}"`].join(",")+"\n"; });
+            let csv = "data:text/csv;charset=utf-8,Name,SKU,Barcode,Category,Cost Price,Retail Price,Stock,Reorder Point,Status,Description,Tipo\n";
+            this.products.forEach(p => { csv += [`"${(p.name||'').replace(/"/g,'""')}"`,`"${p.sku}"`,`"${p.barcode||''}"`,`"${p.category}"`,p.costPrice,p.retailPrice,p.stock,p.reorderPoint,p.status,`"${(p.description||'').replace(/"/g,'""')}"`,p.tipo||''].join(",")+"\n"; });
             const link = document.createElement("a"); link.setAttribute("href", encodeURI(csv)); link.setAttribute("download", `MiKiosco_Stock_${new Date().toISOString().split('T')[0]}.csv`);
             document.body.appendChild(link); link.click(); document.body.removeChild(link);
             this.showNotification("Planilla de productos descargada.", "success");
@@ -1598,7 +1676,7 @@ createApp({
                         const category = clean(matches[3]);
                         if (category && !this.categories.some(c=>c.name.toLowerCase()===category.toLowerCase())) { await db.categories.add({ name: category, description: 'Imported' }); }
                         const existing = this.products.find(p => p.sku === sku);
-                        const data = { name, sku, barcode: clean(matches[2]), category: category||'General', costPrice: parseFloat(clean(matches[4]))||0, retailPrice: parseFloat(clean(matches[5]))||0, stock: parseInt(clean(matches[6]))||0, reorderPoint: parseInt(clean(matches[7]))||5, status: clean(matches[8])||'active', description: clean(matches[9])||'', image: `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300&auto=format&fit=crop&q=60` };
+                        const data = { name, sku, barcode: clean(matches[2]), category: category||'General', costPrice: parseFloat(clean(matches[4]))||0, retailPrice: parseFloat(clean(matches[5]))||0, stock: parseFloat(clean(matches[6]))||0, tipo: ['kg','servicio'].includes(clean(matches[10])) ? clean(matches[10]) : '', reorderPoint: parseInt(clean(matches[7]))||5, status: clean(matches[8])||'active', description: clean(matches[9])||'', image: `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300&auto=format&fit=crop&q=60` };
                         if (existing) { await db.products.update(existing.id, data); } else { await db.products.add(data); }
                         imported++;
                     }
@@ -1611,6 +1689,8 @@ createApp({
     },
 
     watch: {
+        isProductModalOpen(abierta) { if (!abierta && this.barcodeScannerActive) this.stopBarcodeScanner(); },
+        currentView() { if (this.barcodeScannerActive) this.stopBarcodeScanner(); },
         reportRange() { if (this.currentView === 'dashboard') this.renderCharts(); },
         customStartDate() { if (this.reportRange === 'custom' && this.currentView === 'dashboard') this.renderCharts(); },
         customEndDate() { if (this.reportRange === 'custom' && this.currentView === 'dashboard') this.renderCharts(); },

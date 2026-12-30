@@ -217,7 +217,7 @@
                     <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Cuántas cajas<input v-model="ingreso.cajas" type="number" min="1" step="1" inputmode="numeric" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                     <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Unidades por caja<input v-model="ingreso.porCaja" type="number" min="1" step="1" inputmode="numeric" placeholder="Ej.: 20" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                 </div>
-                <label v-else style="display:block;margin-top:12px;font-size:13px;font-weight:700">Cuántas unidades<input v-model="ingreso.unidades" type="number" min="1" step="1" inputmode="numeric" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <label v-else style="display:block;margin-top:12px;font-size:13px;font-weight:700">Cuántas unidades<input v-model="ingreso.unidades" type="number" min="0" step="any" inputmode="numeric" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                 <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">{{ ingreso.modo === 'caja' ? 'Cuánto pagaste cada caja' : 'Cuánto te costó cada una' }} (opcional)<input v-model="ingreso.costo" type="number" min="0" step="any" inputmode="decimal" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                 <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">A cuánto vendés cada unidad<input v-model="ingreso.precio" type="number" min="0" step="any" inputmode="decimal" :placeholder="productoIngreso ? 'Hoy: ' + formatCurrency(productoIngreso.retailPrice) : ''" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                 <p v-if="resumenIngreso.valido" style="margin-top:14px;font-weight:800">Entran {{ resumenIngreso.unidades }} u. y quedan {{ resumenIngreso.stock }}.</p>
@@ -308,13 +308,27 @@
                 <button type="button" @click="dueno = null" style="display:block;margin:14px auto 0;padding:8px;opacity:.7">Cerrar</button>
             </div>
         </div>
+        <div v-if="peso" role="dialog" aria-modal="true" aria-label="Peso en kilos" @click.self="peso = null" style="position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px">
+            <form @submit.prevent="confirmarPeso" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="width:100%;max-width:340px;border-radius:16px;padding:18px">
+                <p style="font-weight:800;font-size:17px">{{ peso.product.name }}</p>
+                <p class="text-slate-400" style="font-size:13px">{{ formatCurrency(peso.product.retailPrice) }} el kilo</p>
+                <label for="campo-peso" style="display:block;margin-top:12px;font-weight:700;font-size:13px">¿Cuántos kilos?</label>
+                <input id="campo-peso" v-model="peso.kilos" inputmode="decimal" autocomplete="off" placeholder="Ej.: 0,750" class="bg-slate-50 dark:bg-slate-700" style="width:100%;margin-top:4px;padding:12px;font-size:22px;font-weight:800;border-radius:10px;border:1px solid #64748b">
+                <p style="margin-top:10px;font-size:20px;font-weight:800;color:#10b981">{{ formatCurrency(peso.product.retailPrice * kilosEscritos()) }}</p>
+                <div style="display:flex;gap:8px;margin-top:14px">
+                    <button type="button" @click="peso = null" style="flex:1;padding:12px;border-radius:10px;border:1px solid #64748b;font-weight:800">Cancelar</button>
+                    <button type="submit" style="flex:1;padding:12px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800">Agregar</button>
+                </div>
+            </form>
+        </div>
+
         <div v-if="campana" role="dialog" aria-modal="true" aria-label="Productos por reponer" @click.self="campana = false" style="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px">
             <div class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="width:100%;max-width:380px;max-height:90vh;overflow:auto;border-radius:16px;padding:18px">
                 <h3 style="font-size:19px;font-weight:800">🔔 Se están por acabar</h3>
                 <div v-for="p in stockBajo" :key="p.id" style="display:flex;gap:8px;align-items:center;margin-top:10px;padding:10px;border-radius:10px;border:1px solid #475569">
                     <div style="flex:1">
                         <div style="font-weight:700;font-size:15px">{{ p.name }}</div>
-                        <div style="font-size:13px;color:#f59e0b;font-weight:700">{{ p.stock > 0 ? 'Quedan ' + p.stock : 'No queda ninguno' }}</div>
+                        <div style="font-size:13px;color:#f59e0b;font-weight:700">{{ p.stock > 0 ? 'Quedan ' + stockTexto(p) : 'No queda ninguno' }}</div>
                     </div>
                     <button type="button" @click="reponer(p)" style="padding:8px 12px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">+ Reponer</button>
                 </div>
@@ -545,7 +559,7 @@
                                         </div>
                                     </div>
                                     <div class="text-right">
-                                        <p class="text-xs font-black text-red-500">quedan {{ p.stock }}</p>
+                                        <p class="text-xs font-black text-red-500">quedan {{ stockTexto(p) }}</p>
                                         <p class="text-[9px] text-slate-400">Aviso: {{ p.reorderPoint }}</p>
                                     </div>
                                 </div>
@@ -599,7 +613,7 @@
                                     <option v-for="cat in categories" :key="cat.id" :value="cat.name">{{ cat.name }}</option>
                                 </select>
                             </div>
-                            <button @click="toggleBarcodeScanner"
+                            <button @click="toggleBarcodeScanner()"
                                     :class="['px-3 py-2 text-xs font-bold rounded-xl border transition-all flex items-center gap-1.5', barcodeScannerActive ? 'bg-emerald-500 border-emerald-500 text-white animate-pulse' : 'bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:bg-emerald-500/10 hover:text-emerald-500']"
                                     :title="barcodeScannerActive ? 'Apagar la cámara' : 'Leer código de barras con la cámara'"
                                     aria-label="Leer código con la cámara">
@@ -619,15 +633,15 @@
                                      class="group relative flex flex-col bg-slate-50 dark:bg-slate-700 rounded-xl border border-slate-200 dark:border-slate-600 overflow-hidden cursor-pointer hover:shadow-md hover:border-emerald-500 dark:hover:border-emerald-500 transition-all duration-200">
                                     <div class="aspect-square bg-slate-200 dark:bg-slate-800 overflow-hidden relative border-b border-slate-200 dark:border-slate-600">
                                         <img v-if="p.image" :src="p.image" :alt="p.name" loading="lazy" @error="handleImageError" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"><div v-else style="display:flex;align-items:center;justify-content:center;height:100%;font-size:44px">{{ icono(p.category) }}</div>
-                                        <div v-if="p.stock <= p.reorderPoint" class="absolute top-2 right-2 bg-amber-500 text-slate-950 text-[9px] font-black px-1.5 py-0.5 rounded shadow">
-                                            {{ p.stock === 0 ? 'SIN STOCK' : 'quedan ' + p.stock }}
+                                        <div v-if="p.tipo !== 'servicio' && p.stock <= p.reorderPoint" class="absolute top-2 right-2 bg-amber-500 text-slate-950 text-[9px] font-black px-1.5 py-0.5 rounded shadow">
+                                            {{ p.stock === 0 ? 'SIN STOCK' : 'quedan ' + stockTexto(p) }}
                                         </div>
                                     </div>
                                     <div class="p-3 flex-1 flex flex-col justify-between">
                                         <h4 class="text-xs font-bold text-slate-800 dark:text-slate-100 line-clamp-2 h-8 leading-tight group-hover:text-emerald-500 transition-colors">{{ p.name }}</h4>
                                         <div class="flex items-end justify-between mt-2 pt-1 border-t border-slate-100 dark:border-slate-600">
                                             <span class="text-[9px] text-slate-400 font-semibold">{{ p.sku }}</span>
-                                            <span class="text-sm font-black text-emerald-500 dark:text-emerald-400">{{ formatCurrency(p.retailPrice) }}</span>
+                                            <span class="text-sm font-black text-emerald-500 dark:text-emerald-400">{{ formatCurrency(p.retailPrice) }}{{ p.tipo === 'kg' ? ' /kg' : '' }}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -681,8 +695,8 @@
                                 <div v-if="searchQuery.trim()" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-xl" style="position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:40;max-height:320px;overflow-y:auto;box-shadow:0 12px 30px rgba(0,0,0,.25)">
                                     <button type="button" v-for="(s, i) in sugerencias" :key="s.id" @click="elegirSugerencia(s)" @mouseenter="sugerenciaActiva = i" title="Tocá para sumarlo a la venta" class="text-slate-900 dark:text-white" :style="{ display: 'flex', width: '100%', gap: '8px', alignItems: 'center', padding: '10px 12px', textAlign: 'left', fontSize: '14px', background: i === sugerenciaActiva ? 'rgba(16,185,129,.2)' : 'transparent' }">
                                         <span>{{ icono(s.category) }}</span>
-                                        <span style="flex:1">{{ s.name }}<small style="display:block;opacity:.6">quedan {{ s.stock }}</small></span>
-                                        <strong>{{ formatCurrency(s.retailPrice) }}</strong>
+                                        <span style="flex:1">{{ s.name }}<small style="display:block;opacity:.6">{{ s.tipo === 'servicio' ? 'servicio' : 'quedan ' + stockTexto(s) }}</small></span>
+                                        <strong>{{ formatCurrency(s.retailPrice) }}{{ s.tipo === 'kg' ? ' /kg' : '' }}</strong>
                                     </button>
                                     <button type="button" @click="abrirIngreso(searchQuery, true)" title="Cargarlo ahora y sumarlo a la venta" class="text-emerald-500" style="display:block;width:100%;padding:12px;text-align:left;font-weight:800;font-size:14px;border-top:1px solid rgba(100,116,139,.35)">+ ¿No está? Agregar "{{ searchQuery }}"</button>
                                 </div>
@@ -695,14 +709,14 @@
                                  class="flex items-center justify-between gap-3 p-3 bg-slate-50 dark:bg-slate-700/50 rounded-xl border border-slate-100 dark:border-slate-600">
                                 <div class="flex-1 min-w-0">
                                     <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{{ item.name }}</p>
-                                    <p class="text-[10px] text-slate-400 font-semibold mt-0.5">{{ formatCurrency(item.retailPrice) }} x {{ item.qty }}</p>
+                                    <p class="text-[10px] text-slate-400 font-semibold mt-0.5">{{ formatCurrency(item.retailPrice) }} x {{ cantidadTexto(item) }}</p>
                                 </div>
                                 
                                 <div class="flex items-center space-x-1 flex-shrink-0">
                                     <button title="Cambiar la cantidad" @click="updateCartQty(item, -1)" class="w-6 h-6 rounded bg-white dark:bg-slate-800 border dark:border-slate-600 flex items-center justify-center text-slate-500 hover:bg-slate-100 text-xs">
                                         <i class="fa-solid fa-minus"></i>
                                     </button>
-                                    <span class="w-8 text-center text-xs font-black text-slate-900 dark:text-white">{{ item.qty }}</span>
+                                    <span class="text-center text-xs font-black text-slate-900 dark:text-white" style="min-width:2rem">{{ cantidadTexto(item) }}</span>
                                     <button title="Cambiar la cantidad" @click="updateCartQty(item, 1)" class="w-6 h-6 rounded bg-white dark:bg-slate-800 border dark:border-slate-600 flex items-center justify-center text-slate-500 hover:bg-slate-100 text-xs">
                                         <i class="fa-solid fa-plus"></i>
                                     </button>
@@ -823,7 +837,7 @@
                                             <img v-if="productoDe(item).image" :src="productoDe(item).image" :alt="item.name" @error="handleImageError" style="width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none">
                                             <span v-else style="width:44px;text-align:center;font-size:26px;flex:none">{{ icono(productoDe(item).category) }}</span>
                                             <div>
-                                                <div class="font-bold text-slate-950 dark:text-white">{{ item.qty }} × {{ item.name }}</div>
+                                                <div class="font-bold text-slate-950 dark:text-white">{{ cantidadTexto(item) }} × {{ item.name }}</div>
                                                 <div class="text-xs text-slate-400">Código: {{ productoDe(item).barcode || item.sku || 'sin código' }}</div>
                                             </div>
                                         </div>
@@ -879,6 +893,8 @@
                                 <i class="fa-solid fa-folder-plus"></i> Nueva categoría
                             </button>
 
+                            <button type="button" @click="toggleBarcodeScanner('lector-productos', codigoEnProducto)" title="Leer el código con la cámara y cargar el producto" class="px-4 py-2 bg-emerald-500 text-slate-950 font-black text-xs rounded-xl">{{ barcodeScannerActive ? '✖ Parar cámara' : '🔳 Escanear producto' }}</button>
+
                             <button type="button" @click="abrirIngreso()" title="Sumar stock por unidad o por caja" class="px-4 py-2 bg-emerald-500 text-slate-950 font-black text-xs rounded-xl">📦 Ingresar mercadería</button>
 
                             <button title="Cargar un producto nuevo" @click="openAddProduct" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5">
@@ -887,6 +903,7 @@
                         </div>
                     </div>
 
+                    <div id="lector-productos" class="mb-3" v-show="barcodeScannerActive"></div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
@@ -910,7 +927,7 @@
                                                 <p class="font-bold text-slate-950 dark:text-white leading-tight">{{ p.name }}</p>
                                                 <p class="text-xs text-slate-400 truncate max-w-xs">{{ p.description || 'Sin descripción' }}</p>
                                                 <div v-if="porReponer(p)" style="display:flex;align-items:center;gap:8px;margin-top:4px">
-                                                    <strong class="text-red-500" style="font-size:12px;white-space:nowrap">⚠ {{ p.stock > 0 ? 'Reponer: quedan ' + p.stock : 'No queda ninguno' }}</strong>
+                                                    <strong class="text-red-500" style="font-size:12px;white-space:nowrap">⚠ {{ p.stock > 0 ? 'Reponer: quedan ' + stockTexto(p) : 'No queda ninguno' }}</strong>
                                                     <button type="button" @click="reponer(p)" @dblclick.stop style="padding:4px 10px;border-radius:8px;border:1px solid #ef4444;font-weight:800;font-size:12px;white-space:nowrap">+ Reponer</button>
                                                 </div>
                                             </div>
@@ -924,9 +941,10 @@
                                     <td class="py-3 px-4 font-semibold text-slate-500">{{ formatCurrency(p.costPrice) }}</td>
                                     <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">{{ formatCurrency(p.retailPrice) }}</td>
                                     <td class="py-3 px-4">
-                                        <div class="flex flex-col">
+                                        <span v-if="p.tipo === 'servicio'" class="font-bold text-slate-400">Servicio</span>
+                                        <div v-else class="flex flex-col">
                                             <span :class="['font-bold', p.stock <= 0 ? 'text-red-500' : p.stock <= p.reorderPoint ? 'text-amber-500' : 'text-slate-900 dark:text-white']">
-                                                {{ p.stock }} u.
+                                                {{ stockTexto(p) }}{{ p.tipo === 'kg' ? '' : ' u.' }}
                                             </span>
                                             <span class="text-[9px] text-slate-400 font-medium">Aviso: {{ p.reorderPoint }}</span>
                                         </div>
@@ -951,6 +969,14 @@
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+
+                    <div style="margin-top:16px;padding:14px;border-radius:14px;border:1px solid rgba(100,116,139,.35)">
+                        <p class="text-slate-900 dark:text-white" style="font-weight:800;font-size:15px">⚖️ Productos por peso y servicios</p>
+                        <p class="text-slate-400" style="font-size:12px;margin:2px 0 10px">Tocá tu rubro y se carga la lista. Después poné tus precios con el lápiz.</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px">
+                            <button v-for="l in listasRubro" :key="l.id" type="button" @click="cargarListaRubro(l)" class="text-slate-900 dark:text-white" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">{{ icono(l.categoria) }} {{ l.nombre }}</button>
+                        </div>
                     </div>
                 </div>
 
@@ -1394,7 +1420,7 @@
                                         <p class="font-bold leading-tight">{{ item.name }}</p>
                                         <p class="text-[8px] text-slate-400">@ {{ formatCurrency(item.price) }}</p>
                                     </td>
-                                    <td class="py-1 text-center">{{ item.qty }}</td>
+                                    <td class="py-1 text-center">{{ cantidadTexto(item) }}</td>
                                     <td class="py-1 text-right font-bold">{{ formatCurrency(item.total) }}</td>
                                 </tr>
                             </tbody>
@@ -1491,7 +1517,11 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Código de barras</label>
-                            <input type="text" v-model="productForm.barcode" placeholder="e.g. 8801234567890" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <div style="display:flex;gap:6px">
+                                <input type="text" v-model="productForm.barcode" placeholder="Escaneá o escribí" @keydown.enter.prevent style="flex:1;min-width:0" class="px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                <button type="button" @click="toggleBarcodeScanner('lector-ficha', codigoEnProducto)" title="Leer con la cámara" aria-label="Leer código con la cámara" class="text-emerald-500" style="padding:0 12px;border-radius:10px;border:1px solid #10b981;font-weight:800">{{ barcodeScannerActive ? '✖' : '📷' }}</button>
+                            </div>
+                            <div id="lector-ficha" v-show="barcodeScannerActive" style="margin-top:6px"></div>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Categoría *</label>
@@ -1504,6 +1534,12 @@
                             <select v-model="productForm.status" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:outline-none">
                                 <option value="active">A la venta</option>
                                 <option value="inactive">Oculto</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Cómo se vende</label>
+                            <select v-model="productForm.tipo" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
+                                <option value="">Por unidad</option><option value="kg">Por kilo (el precio es por 1 kg)</option><option value="servicio">Servicio (no lleva stock)</option>
                             </select>
                         </div>
                         <div>
@@ -1526,13 +1562,13 @@
                                 <option value="">El del local</option><option :value="21">21%</option><option :value="10.5">10,5%</option><option :value="0">Sin IVA (0%)</option>
                             </select>
                         </div>
-                        <div>
+                        <div v-if="productForm.tipo !== 'servicio'">
                             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Stock actual *</label>
-                            <input type="number" required v-model.number="productForm.stock" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <input type="number" required step="any" v-model.number="productForm.stock" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
-                        <div>
+                        <div v-if="productForm.tipo !== 'servicio'">
                             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Avisar cuando queden</label>
-                            <input type="number" required v-model.number="productForm.reorderPoint" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <input type="number" required step="any" v-model.number="productForm.reorderPoint" class="w-full px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Foto del producto</label>
