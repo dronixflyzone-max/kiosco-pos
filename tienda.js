@@ -30,9 +30,14 @@ const Tienda = {
             await this.guardarAjuste('tienda', f);
             const lista = this.productosOnline;
             if (!lista.length) { this.showNotification('No hay productos con precio y stock para publicar.', 'warning'); return; }
-            const cats = [...new Set(lista.map(p => p.category))];
+            // Lo más pedido va arriba de todo; el resto, ordenado por lo que más sale.
+            const v = this.ventasPorProducto, cant = p => v.get(p.id)?.cant || 0;
+            const orden = [...lista].sort((a, b) => cant(b) - cant(a));
+            const top = new Set(orden.filter(p => cant(p) > 0).slice(0, 6).map(p => p.id));
+            const rubro = p => top.has(p.id) ? '⭐ Lo más pedido' : p.category;
+            const cats = [...new Set(orden.map(rubro))];
             const datos = { n: this.settings.storeName, w: numeroWa(f.whatsapp), a: f.alias.trim(), h: f.horario.trim(), c: cats,
-                p: lista.map(p => [p.id, p.name, Number(p.retailPrice), cats.indexOf(p.category), p.tipo === 'kg' ? 1 : 0]) };
+                p: orden.map(p => [p.id, p.name, Number(p.retailPrice), cats.indexOf(rubro(p)), p.tipo === 'kg' ? 1 : 0]) };
             this.tiendaLink = new URL('tienda.html', location.href).href.split('#')[0] + '#d=' + await empaquetar(datos);
             this.showNotification(`Tienda lista con ${lista.length} productos.`, 'success');
         },
@@ -80,7 +85,7 @@ const Tienda = {
             }
             const antes = { cart: this.cart, desc: this.cartDiscount, tipo: this.cartDiscountType, cliente: this.selectedCustomer, metodo: this.paymentMethod, pago: this.paidAmount, notas: this.checkoutNotes };
             const ventas = this.sales.length;
-            this.cart = lineas; this.cartDiscount = 0; this.paymentMethod = 'Mobile Pay'; this.paidAmount = pedido.total;
+            this.cart = lineas; this.cartDiscount = 0; this.selectedCustomer = this.customers.find(c => c.name === 'Consumidor final') || null; this.paymentMethod = 'Mobile Pay'; this.paidAmount = pedido.total;
             this.checkoutNotes = `Pedido online ${pedido.num} · ${pedido.nombre} ${pedido.telefono}`.trim();
             await this.submitCheckout();
             const ok = this.sales.length > ventas;

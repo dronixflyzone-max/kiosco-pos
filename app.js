@@ -106,7 +106,8 @@ createApp({
                 { titulo: "Fiado", texto: "Elegí el cliente en la venta, tocá \"COBRAR\" y después \"Fiado\". En \"Clientes\" ves cuánto debe cada uno y con \"Cobrar deuda\" anotás lo que te paga, todo o una parte." },
                 { titulo: "Proveedores y remitos", texto: "En \"Proveedores\" cargás quién te trae la mercadería. Con \"Cargar remito\" sumás los productos (escribí el nombre o escaneá), la cantidad y el costo: el stock se suma solo y queda lo que le debés." },
                 { titulo: "Turnos y cierre de caja", texto: "En \"Turnos\" abrís el turno (mañana, tarde o noche) con la plata que hay en la caja. Al terminar contás la plata y \"Cerrar turno\" te dice si está justa, sobra o falta. Sirve para kioscos 24 horas." },
-                { titulo: "Pedidos online", texto: "En \"Pedidos online\" poné el WhatsApp del local y tu alias y tocá \"Crear mi tienda\". Mandá el enlace a tus clientes. El pedido te llega por WhatsApp: copiá el mensaje entero, pegalo en \"Cargar pedido\", revisá que entró la plata y al entregar tocá \"Entregado\": recién ahí se descuenta el stock. Si cambiás precios, creá el enlace de nuevo." },
+                { titulo: "Pedidos online", texto: "En \"Pedidos online\" poné el WhatsApp del local y tu alias y tocá \"Crear mi tienda\". Mandá el enlace a tus clientes. El pedido te llega por WhatsApp: copiá el mensaje entero, pegalo en \"Cargar pedido\", revisá que entró la plata y al entregar tocá \"Entregado\": recién ahí se descuenta el stock. Si cambiás precios, creá el enlace de nuevo. En \"Ventas\" los pedidos de la tienda salen marcados como ONLINE y podés ver solo esos." },
+                { titulo: "Merma, devoluciones y borrados", texto: "En \"Productos\" tocá \"Merma / devolución\" para anotar vencidos, roturas o lo que te devolvió un cliente: el stock se ajusta solo. Borrar ventas o turnos, y reabrir un turno, pide la clave del dueño. Después tocá \"Bloquear\" en el menú Kiosko. En \"Resumen\" ves lo más vendido y lo que menos sale." },
                 { titulo: "Avisos y Mi Claudia", texto: "\"📌 Avisos\" es tu libretita dentro de la caja. Con la caja activada, tocá \"Asistente Mi Claudia\" y pedile que te avise por WhatsApp." },
                 { titulo: "Menú del dueño", texto: "\"☰ Kiosko\" tiene tu clave: ahí cambiás el nombre, logo, foto y rubros, entrás a Configuración, agregás vendedores y descargás el resumen. Anotá la clave: no se puede recuperar." },
                 { titulo: "Cuidá tus datos", texto: "Todo queda guardado en este equipo. Si pasa una semana sin copia, te aparece el aviso con el botón \"Guardar copia\" (también está en \"Configuración\"). con \"Restaurar una copia\" la recuperás." },
@@ -234,6 +235,39 @@ createApp({
         porReponerCantidad() { return this.products.filter(p => this.porReponer(p)).length; },
         stockBajo() { return this.products.filter(p => !esServicio(p) && p.stock <= p.reorderPoint); },
         listasRubro() { return LISTAS_RUBRO; },
+        // Cuánto salió cada producto y cuándo fue la última vez (ventas no anuladas)
+        ventasPorProducto() {
+            const m = new Map();
+            for (const s of this.sales) {
+                if (s.status !== 'completed') continue;
+                for (const i of s.items || []) {
+                    const v = m.get(i.productId) || { cant: 0, ultima: '' };
+                    v.cant = redondear(v.cant + Number(i.qty));
+                    if (s.date > v.ultima) v.ultima = s.date;
+                    m.set(i.productId, v);
+                }
+            }
+            return m;
+        },
+        masVendidos() {
+            const m = new Map();
+            for (const s of this.getFilteredSalesForReports()) {
+                if (s.status !== 'completed') continue;
+                for (const i of s.items || []) {
+                    const v = m.get(i.productId) || { id: i.productId, name: i.name, kg: i.tipo === 'kg', cant: 0, total: 0 };
+                    v.cant = redondear(v.cant + Number(i.qty)); v.total += Number(i.total) || 0;
+                    m.set(i.productId, v);
+                }
+            }
+            return [...m.values()].sort((a, b) => b.cant - a.cant).slice(0, 8);
+        },
+        // Con stock y sin moverse: primero los que nunca salieron, después los más viejos
+        menosVendidos() {
+            const v = this.ventasPorProducto;
+            const ultima = p => v.get(p.id)?.ultima || '';
+            return this.products.filter(p => p.status === 'active' && !esServicio(p) && p.stock > 0)
+                .sort((a, b) => ultima(a).localeCompare(ultima(b))).slice(0, 8);
+        },
         // Aviso de copia: hay ventas y pasó una semana sin guardar (no en la demo)
         faltaCopia() {
             if (new URLSearchParams(location.search).has('demo') || !this.sales.length) return false;
@@ -263,7 +297,10 @@ createApp({
 
         filteredProducts() {
             const activos = this.products.filter(p => p.status === 'active' && (this.selectedCategory === 'All' || p.category === this.selectedCategory));
-            return ordenarPorParecido(activos, this.searchQuery);
+            const lista = ordenarPorParecido(activos, this.searchQuery);
+            if (this.searchQuery.trim()) return lista;
+            const v = this.ventasPorProducto;
+            return [...lista].sort((a, b) => (v.get(b.id)?.cant || 0) - (v.get(a.id)?.cant || 0));
         },
 
         coincidencias() {
@@ -670,6 +707,15 @@ createApp({
             if (product && !esServicio(product) && newQty > product.stock) this.showNotification(`Solo hay ${product.stock}.`, "warning");
             item.qty = Math.max(1, newQty);
             this.saveCartToStorage();
+        },
+
+        rotacionTexto(p) {
+            const v = this.ventasPorProducto.get(p.id);
+            if (!v) return 'Sin ventas todavía';
+            const dia = d => new Date(d).setHours(0, 0, 0, 0);
+            const dias = Math.round((dia(Date.now()) - dia(v.ultima)) / 86400000);
+            const cuando = dias <= 0 ? 'último: hoy' : dias === 1 ? '1 día sin vender' : `${dias} días sin vender`;
+            return `Vendidos: ${v.cant}${p.tipo === 'kg' ? ' kg' : ''} · ${cuando}`;
         },
 
         async borrarMarcados() {
@@ -1590,9 +1636,10 @@ createApp({
         // ── SALES CSV EXPORT ──
         exportSalesCSV() {
             let csvContent = "data:text/csv;charset=utf-8,";
-            csvContent += "Invoice No,Date,Customer,Cashier,Subtotal,Discount,Tax,Total,Profit,Payment Method,Status,Notes\n";
+            csvContent += "Canal,Invoice No,Date,Customer,Cashier,Subtotal,Discount,Tax,Total,Profit,Payment Method,Status,Notes\n";
             this.sales.forEach(s => {
                 csvContent += [
+                    this.pedidoOnline(s) ? "Tienda online" : "Local",
                     `"${s.invoiceNumber}"`,
                     `"${s.date}"`,
                     `"${(s.customerName || '').replace(/"/g, '""')}"`,
@@ -1637,14 +1684,14 @@ createApp({
         },
 
         // ── CHARTS ──
-        getFilteredSalesForReports() {
+        getFilteredSalesForReports(lista = this.sales) {
             const now = new Date();
             let startLimit = new Date();
             if (this.reportRange === '7days') startLimit.setDate(now.getDate() - 7);
             else if (this.reportRange === '30days') startLimit.setDate(now.getDate() - 30);
             else if (this.reportRange === 'thisMonth') startLimit = new Date(now.getFullYear(), now.getMonth(), 1);
             else if (this.reportRange === 'custom' && this.customStartDate) startLimit = new Date(this.customStartDate);
-            return this.sales.filter(sale => {
+            return lista.filter(sale => {
                 const saleDate = new Date(sale.date);
                 if (this.reportRange === 'custom') { const endLimit = this.customEndDate ? new Date(this.customEndDate) : new Date(); endLimit.setHours(23, 59, 59, 999); return saleDate >= startLimit && saleDate <= endLimit; }
                 return saleDate >= startLimit;

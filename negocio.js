@@ -13,6 +13,9 @@ const Negocio = {
             remito: null,
             pagoProv: null,
             turnoForm: { nombre: 'Mañana', inicial: '' },
+            merma: null,          // { productId, tipo, cantidad, devuelto }
+            ventasMarcadas: [],
+            soloOnline: false,
             cierre: { contado: '', retiros: '' }
         };
     },
@@ -23,6 +26,16 @@ const Negocio = {
         turnoAbierto() { return (this.settings.turnos || []).find(t => !t.fin) || null; },
         turnosCerrados() { return (this.settings.turnos || []).filter(t => t.fin).reverse().slice(0, 30); },
         cuentaTurno() { return this.turnoAbierto ? this.calcularTurno(this.turnoAbierto, this.cierre.retiros) : null; },
+        ventasVisibles() { return this.soloOnline ? this.sales.filter(s => this.pedidoOnline(s)) : this.sales; },
+        onlinePeriodo() {
+            const lista = this.getFilteredSalesForReports().filter(s => s.status === 'completed' && this.pedidoOnline(s));
+            return { cantidad: lista.length, total: sumar(lista, s => s.total) };
+        },
+        mermasRecientes() { return [...(this.settings.mermas || [])].reverse().slice(0, 30); },
+        mermasPeriodo() {
+            const lista = (this.settings.mermas || []).filter(m => this.getFilteredSalesForReports([m]).length);
+            return { perdido: sumar(lista.filter(m => m.tipo !== 'Devolución de cliente'), m => m.costo), devuelto: sumar(lista, m => m.devuelto), cantidad: lista.length };
+        },
         totalFiado() { return sumar(this.customers, c => Math.max(0, this.deudaCliente(c))); },
         remitoTotal() { return this.remito ? sumar(this.remito.items, i => i.cantidad * i.costo) : 0; },
         remitoCoincidencias() {
@@ -137,8 +150,9 @@ const Negocio = {
             const cobros = sumar((this.settings.pagosFiado || []).filter(p => enTurno(p) && p.method === 'Cash'), p => p.amount);
             const proveedores = sumar((this.settings.pagosProveedor || []).filter(p => enTurno(p) && p.method === 'Cash'), p => p.amount);
             const efectivo = por('Cash'), sacado = centavos(retiros);
-            return { cantidad: ventas.length, total: sumar(ventas, s => s.total), efectivo, transferencia: por('Mobile Pay'), tarjeta: por('Card'), fiado: por('Fiado'), cobros, proveedores, retiros: sacado,
-                     esperado: centavos(Number(t.inicial) + efectivo + cobros - proveedores - sacado) };
+            const devoluciones = sumar((this.settings.mermas || []).filter(enTurno), m => m.devuelto);
+            return { cantidad: ventas.length, total: sumar(ventas, s => s.total), efectivo, transferencia: por('Mobile Pay'), tarjeta: por('Card'), fiado: por('Fiado'), cobros, proveedores, devoluciones, retiros: sacado,
+                     esperado: centavos(Number(t.inicial) + efectivo + cobros - proveedores - devoluciones - sacado) };
         },
         async abrirTurno() {
             if (!Licencia.permite() || this.turnoAbierto) return;
@@ -157,6 +171,57 @@ const Negocio = {
             this.cierre = { contado: '', retiros: '' };
             this.showNotification('Turno cerrado.', 'success');
         },
+        // Las ventas de la tienda se reconocen por la nota que se les pone al entregar (sirve también para las ya hechas)
+        pedidoOnline(sale) {
+            const m = /^Pedido online (\S+) · (.*)$/.exec(sale.notes || '');
+            return m ? { num: m[1], cliente: m[2] } : null;
+        },
+
+        // Borrar o reabrir un turno: solo con la clave del dueño
+        async borrarTurno(t) {
+            if (!this.desbloqueado) { this.pedirClave(() => this.borrarTurno(t)); return; }
+            if (!confirm(`¿Borrar el turno ${t.nombre} del ${this.formatDateTime(t.inicio)}? No se puede deshacer.`)) return;
+            await this.guardarAjuste('turnos', (this.settings.turnos || []).filter(x => x.id !== t.id));
+            this.showNotification('Turno borrado.', 'success');
+        },
+        async reabrirTurno(t) {
+            if (!this.desbloqueado) { this.pedirClave(() => this.reabrirTurno(t)); return; }
+            if (this.turnoAbierto) { this.showNotification('Primero cerrá el turno que está abierto.', 'warning'); return; }
+            if (!confirm(`¿Reabrir el turno ${t.nombre}? Vas a tener que cerrarlo y contar de nuevo.`)) return;
+            const { cuenta, contado, diferencia, ...abierto } = t;
+            await this.guardarAjuste('turnos', (this.settings.turnos || []).map(x => x.id === t.id ? { ...abierto, fin: null } : x));
+        },
+
+        async borrarVentas() {
+            if (!this.ventasMarcadas.length) return;
+            if (!this.desbloqueado) { this.pedirClave(() => this.borrarVentas()); return; }
+            if (!confirm(`Vas a borrar ${this.ventasMarcadas.length} ventas. No vuelve el stock (para eso anulalas antes) y si eran fiadas se borra la deuda. No se puede deshacer. ¿Seguir?`)) return;
+            await db.sales.bulkDelete([...this.ventasMarcadas]);
+            this.ventasMarcadas = [];
+            this.broadcastSync('DATA_CHANGED');
+            await this.loadAllData();
+            this.showNotification('Ventas borradas.', 'success');
+        },
+
+        // ── MERMA Y DEVOLUCIONES ──
+        abrirMerma() { this.merma = { productId: '', tipo: 'Vencido', cantidad: '', devuelto: '' }; },
+        async guardarMerma() {
+            if (!Licencia.permite()) return;
+            const f = this.merma, prod = this.products.find(p => p.id === f.productId), cantidad = Number(f.cantidad);
+            const delCliente = f.tipo === 'Devolución de cliente';
+            if (!prod) { this.showNotification('Elegí el producto.', 'warning'); return; }
+            if (!(cantidad > 0) || (prod.tipo !== 'kg' && !Number.isInteger(cantidad))) { this.showNotification('Revisá la cantidad.', 'warning'); return; }
+            if (!delCliente && cantidad > Number(prod.stock)) { this.showNotification(`Solo tenés ${prod.stock} en stock.`, 'warning'); return; }
+            const devuelto = delCliente ? centavos(f.devuelto) : 0;
+            if (devuelto < 0) { this.showNotification('La plata devuelta no puede ser negativa.', 'warning'); return; }
+            await db.products.update(prod.id, { stock: Math.round((Number(prod.stock) + (delCliente ? cantidad : -cantidad)) * 1000) / 1000 });
+            await this.guardarAjuste('mermas', [...(this.settings.mermas || []), { id: nuevoId(), date: new Date().toISOString(), productId: prod.id, name: prod.name, tipo: f.tipo, cantidad, costo: centavos(cantidad * (Number(prod.costPrice) || 0)), devuelto, cajero: this.activeCashier?.name || 'Encargado' }]);
+            this.merma = null;
+            this.broadcastSync('DATA_CHANGED');
+            await this.loadAllData();
+            this.showNotification('Anotado: se ajustó el stock.', 'success');
+        },
+
         textoDiferencia(d) { return d === 0 ? 'Caja justa' : d > 0 ? 'Sobran ' + this.formatCurrency(d) : 'Faltan ' + this.formatCurrency(-d); }
     }
 };

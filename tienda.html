@@ -6,7 +6,17 @@
 <meta name="robots" content="noindex">
 <title>Hacé tu pedido</title>
 <style>
-body{margin:0;font-family:system-ui,sans-serif;background:#0b1120;color:#f1f5f9}
+body{margin:0;font-family:system-ui,sans-serif;background:#0b1120;color:#f1f5f9;--tono:#10b981}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background-color:#0b1120;background-image:var(--dibujos,none),radial-gradient(circle at 50% -10%,var(--tono),transparent 60%);background-size:220px 220px,100% 100%}
+header{text-align:center;padding:18px 12px;border-radius:18px;background:linear-gradient(135deg,var(--tono),#0f172a);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+header h1{font-size:28px}header .gris{color:#f1f5f9}
+#lista{margin-top:6px;padding:0 12px 4px;border-radius:14px;background:rgba(11,17,32,.88)}
+.alias{margin-top:12px;padding:14px;border-radius:14px;border:2px solid #fbbf24;background:#2a2108;text-align:center}
+.alias b{display:block;font-size:24px;margin:6px 0 10px;color:#fde68a;word-break:break-all;user-select:all}
+.alias button{width:100%;padding:12px;border:0;border-radius:10px;background:#fbbf24;color:#1c1302;font-weight:800;font-size:16px}
+.ojo{margin-top:14px;padding:12px;border-radius:12px;border:2px solid #38bdf8;background:#082f49;font-weight:800;text-align:center;animation:titila 1.4s ease-in-out infinite}
+@keyframes titila{50%{opacity:.45;border-color:#f8fafc}}
+@media (prefers-reduced-motion:reduce){.ojo{animation:none}}
 main{max-width:520px;margin:0 auto;padding:16px 14px 40px}
 h1{font-size:22px;margin:4px 0}h2{font-size:15px;color:#34d399;margin:18px 0 4px}
 .gris{color:#94a3b8;font-size:13px}
@@ -20,8 +30,10 @@ input{width:100%;box-sizing:border-box;padding:12px;margin-top:8px;border-radius
 </head>
 <body>
 <main>
+<header>
 <h1 id="local">Cargando…</h1>
 <p class="gris" id="horario"></p>
+</header>
 <div id="tienda" hidden>
 <input id="buscar" type="search" placeholder="Buscá un producto" aria-label="Buscar producto">
 <div id="lista"></div>
@@ -30,10 +42,14 @@ input{width:100%;box-sizing:border-box;padding:12px;margin-top:8px;border-radius
 <input id="nombre" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="name">
 <input id="tel" placeholder="Tu WhatsApp (para avisarte)" aria-label="Tu WhatsApp" inputmode="tel" autocomplete="tel">
 <input id="hora" placeholder="¿A qué hora pasás?" aria-label="Hora en que pasás">
-<p class="gris" id="pago"></p>
+<div class="alias">Pagá por transferencia a este alias
+<b id="alias"></b>
+<button type="button" id="copiar">📋 Copiar alias</button>
+</div>
 <a class="enviar" id="enviar" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
 <p class="gris" id="aviso" role="alert"></p>
-<p class="gris">Después adjuntá el comprobante en el chat. El local confirma el stock y el pago.</p>
+<p class="ojo">📎 Después de enviar el pedido, adjuntá el comprobante de la transferencia en el chat de WhatsApp.</p>
+<p class="gris">El local confirma el stock y el pago.</p>
 </div>
 </div>
 </main>
@@ -43,6 +59,22 @@ const $ = (id) => document.getElementById(id);
 const plata = (n) => '$ ' + Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
 const el = (tag, texto, clase) => { const e = document.createElement(tag); if (texto) e.textContent = texto; if (clase) e.className = clase; return e; };
 const pedido = new Map();
+// El fondo se elige según las categorías y el nombre del local, así sirve también para enlaces ya enviados.
+function tematizar(t) {
+    const texto = (t.n + ' ' + t.c.join(' ')).toLowerCase();
+    const temas = [
+        [/verdur|frut|hortal/, '#15803d', '🍎🥬🍌🥕'],
+        [/carn|vacun|cerdo|pollo|poller|granja/, '#b91c1c', '🥩🍗🥚🔪'],
+        [/panader|panific|factura|confiter|pasteler/, '#b45309', '🥖🥐🍞🧁'],
+        [/gomer|neum|cubierta|lubric|repuesto/, '#475569', '🛞🔧🚗🛢️'],
+        [/./, '#0e7490', '🥤🍬🍫🍪']
+    ];
+    const [, tono, iconos] = temas.find(x => x[0].test(texto));
+    const lugares = [[20, 45], [130, 70], [65, 150], [175, 195]];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" opacity="0.13" font-size="34">${[...iconos.replace(/\uFE0F/g, '')].map((c, i) => `<text x="${lugares[i][0]}" y="${lugares[i][1]}">${c}</text>`).join('')}</svg>`;
+    document.body.style.setProperty('--tono', tono);
+    document.body.style.setProperty('--dibujos', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+}
 const numero = String(Math.floor(1000 + Math.random() * 9000));
 
 (async () => {
@@ -51,7 +83,12 @@ const numero = String(Math.floor(1000 + Math.random() * 9000));
     catch (e) { $('local').textContent = 'Este enlace no funciona'; $('horario').textContent = 'Pedile al local que te lo mande de nuevo.'; return; }
     $('local').textContent = t.n; document.title = t.n + ' — pedí y retirá';
     $('horario').textContent = t.h ? 'Retirás: ' + t.h : 'Pedí y pasá a buscar';
-    $('pago').textContent = 'Pagá por transferencia al alias: ' + t.a;
+    $('alias').textContent = t.a;
+    $('copiar').onclick = async () => {
+        try { await navigator.clipboard.writeText(t.a); $('copiar').textContent = '✅ Alias copiado'; }
+        catch (e) { getSelection().selectAllChildren($('alias')); $('copiar').textContent = 'Mantené apretado el alias y copialo'; }
+    };
+    tematizar(t);
     $('tienda').hidden = false;
 
     const total = () => [...pedido].reduce((s, [id, q]) => s + t.p.find(p => p[0] === id)[2] * q, 0);
