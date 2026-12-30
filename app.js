@@ -110,7 +110,7 @@ createApp({
                 { titulo: "Merma, devoluciones y borrados", texto: "En \"Productos\" tocá \"Merma / devolución\" para anotar vencidos, roturas o lo que te devolvió un cliente: el stock se ajusta solo. Borrar ventas o turnos, y reabrir un turno, pide la clave del dueño. Después tocá \"Bloquear\" en el menú Kiosko. En \"Resumen\" ves lo más vendido y lo que menos sale." },
                 { titulo: "Avisos y Mi Claudia", texto: "\"📌 Avisos\" es tu libretita dentro de la caja. Con la caja activada, tocá \"Asistente Mi Claudia\" y pedile que te avise por WhatsApp." },
                 { titulo: "Menú del dueño", texto: "\"☰ Kiosko\" tiene tu clave: ahí cambiás el nombre, logo, foto y rubros, entrás a Configuración, agregás vendedores y descargás el resumen. Anotá la clave: no se puede recuperar." },
-                { titulo: "Cuidá tus datos", texto: "Todo queda guardado en este equipo. Si pasa una semana sin copia, te aparece el aviso con el botón \"Guardar copia\" (también está en \"Configuración\"). con \"Restaurar una copia\" la recuperás." },
+                { titulo: "Cuidá tus datos", texto: "Todo queda guardado en este equipo. Con la primera venta del día y al cerrar cada turno se descarga sola una copia (queda en \"Descargas\"). También podés usar \"Guardar una copia\" en \"Configuración\", y con \"Restaurar una copia\" la recuperás. Cada tanto pasá una copia a otro lado (WhatsApp, Drive): si se rompe el equipo, las de \"Descargas\" se pierden." },
                 { titulo: "Prueba, activación y ayuda", texto: "Tenés 7 días de prueba. Abajo a la izquierda activás la caja pegando tu código, y \"💬 Ayuda\" te comunica con nosotros por WhatsApp. La caja sigue vendiendo aunque se corte internet." }
             ],
             currentView: 'dashboard',
@@ -981,6 +981,7 @@ createApp({
                 this.clearCart();
                 this.broadcastSync('DATA_CHANGED');
                 await this.loadAllData();
+                await this.copiaAutomatica();
             } catch (err) { console.error("Sale error:", err); this.showNotification("No se pudo guardar la venta.", "error"); }
         },
 
@@ -1382,6 +1383,13 @@ createApp({
                 document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
                 this.showNotification("Copia descargada.", "success");
             } catch (err) { console.error(err); }
+        },
+
+        // Copia sola a Descargas: queda aunque se borren los datos del navegador
+        async copiaAutomatica(siempre = false) {
+            if (DEMO || this.settings.copiaAuto === false) return;
+            const hoy = new Date(this.settings.ultimaCopia || 0).toDateString() === new Date().toDateString();
+            if (siempre || !hoy) await this.exportDatabase();
         },
 
         triggerImportDatabase() { document.getElementById('import-file-input')?.click(); },

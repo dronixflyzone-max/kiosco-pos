@@ -1458,6 +1458,7 @@
                                 </div>
 
                                 <div class="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-700 text-xs font-bold">
+                                    <label class="w-full flex items-center gap-2 px-1 text-slate-700 dark:text-slate-200"><input type="checkbox" :checked="settings.copiaAuto !== false" @change="guardarAjuste('copiaAuto', $event.target.checked)"> Guardar una copia sola cada día</label>
                                     <button title="Guardar una copia de todo" @click="exportDatabase" class="w-full py-2.5 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 rounded-xl border dark:border-slate-600 flex items-center justify-between px-4 text-slate-700 dark:text-slate-200 transition-colors">
                                         <span>Bajar copia de seguridad</span>
                                         <i class="fa-solid fa-download text-emerald-500"></i>
