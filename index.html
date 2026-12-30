@@ -112,6 +112,16 @@
                         <i class="fa-solid fa-file-invoice-dollar w-5 mr-3 text-lg"></i>
                         Gastos
                     </button>
+                    <button title="Proveedores y remitos" @click="changeView('suppliers')" 
+                            :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'suppliers' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
+                        <i class="fa-solid fa-truck w-5 mr-3 text-lg"></i>
+                        Proveedores
+                    </button>
+                    <button title="Turnos y cierre de caja" @click="changeView('shifts')" 
+                            :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'shifts' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
+                        <i class="fa-solid fa-clock w-5 mr-3 text-lg"></i>
+                        Turnos
+                    </button>
 
                     <div class="pt-4 mt-4 border-t border-slate-800">
                         <button title="Datos del local y copias" @click="changeView('settings')" 
@@ -187,6 +197,16 @@
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'expenses' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-file-invoice-dollar w-6 mr-3 text-xl"></i>
                         Gastos
+                    </button>
+                    <button title="Proveedores y remitos" @click="changeView('suppliers')" 
+                            :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'suppliers' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
+                        <i class="fa-solid fa-truck w-6 mr-3 text-xl"></i>
+                        Proveedores
+                    </button>
+                    <button title="Turnos y cierre de caja" @click="changeView('shifts')" 
+                            :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'shifts' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
+                        <i class="fa-solid fa-clock w-6 mr-3 text-xl"></i>
+                        Turnos
                     </button>
                     <button title="Datos del local y copias" @click="changeView('settings')" 
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'settings' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
@@ -314,6 +334,64 @@
                 <button type="button" @click="dueno = null" style="display:block;margin:14px auto 0;padding:8px;opacity:.7">Cerrar</button>
             </div>
         </div>
+        <div v-if="cobroFiado" role="dialog" aria-modal="true" @click.self="cobroFiado = null" style="position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px">
+            <form @submit.prevent="guardarCobroFiado" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="width:100%;max-width:420px;max-height:92vh;overflow-y:auto;border-radius:16px;padding:20px">
+                <h3 style="font-size:19px;font-weight:800">Cobrar deuda de {{ cobroFiado.cliente.name }}</h3>
+                <p style="margin-top:6px">Debe {{ formatCurrency(deudaCliente(cobroFiado.cliente)) }}</p><label style="display:block;margin-top:12px;font-size:13px;font-weight:700">¿Cuánto te paga?<input v-model="cobroFiado.monto" type="number" min="0" step="any" inputmode="decimal" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label><label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Cómo<select v-model="cobroFiado.metodo" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"><option value="Cash">Efectivo</option><option value="Mobile Pay">Transferencia / QR</option></select></label>
+                <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                    <button type="button" @click="cobroFiado = null" style="padding:10px 14px">Cancelar</button>
+                    <button type="submit" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px">Anotar pago</button>
+                </div>
+            </form>
+        </div>
+        <div v-if="proveedorForm" role="dialog" aria-modal="true" @click.self="proveedorForm = null" style="position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px">
+            <form @submit.prevent="guardarProveedor" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="width:100%;max-width:420px;max-height:92vh;overflow-y:auto;border-radius:16px;padding:20px">
+                <h3 style="font-size:19px;font-weight:800">Proveedor</h3>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Nombre<input v-model="proveedorForm.nombre" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label><label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Teléfono<input v-model="proveedorForm.telefono" inputmode="tel" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                    <button type="button" @click="proveedorForm = null" style="padding:10px 14px">Cancelar</button>
+                    <button type="submit" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px">Guardar</button>
+                </div>
+            </form>
+        </div>
+        <div v-if="pagoProv" role="dialog" aria-modal="true" @click.self="pagoProv = null" style="position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px">
+            <form @submit.prevent="guardarPagoProveedor" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="width:100%;max-width:420px;max-height:92vh;overflow-y:auto;border-radius:16px;padding:20px">
+                <h3 style="font-size:19px;font-weight:800">Pagar a {{ pagoProv.proveedor.nombre }}</h3>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">¿Cuánto?<input v-model="pagoProv.monto" type="number" min="0" step="any" inputmode="decimal" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label><label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Cómo<select v-model="pagoProv.metodo" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"><option value="Cash">Efectivo (sale de la caja)</option><option value="Mobile Pay">Transferencia</option></select></label>
+                <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                    <button type="button" @click="pagoProv = null" style="padding:10px 14px">Cancelar</button>
+                    <button type="submit" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px">Anotar pago</button>
+                </div>
+            </form>
+        </div>
+        <div v-if="remito" role="dialog" aria-modal="true" @click.self="remito = null" style="position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px">
+            <form @submit.prevent="guardarRemito" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="width:100%;max-width:420px;max-height:92vh;overflow-y:auto;border-radius:16px;padding:20px">
+                <h3 style="font-size:19px;font-weight:800">Remito de {{ nombreProveedor(remito.proveedorId) }}</h3>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">N° de remito (opcional)<input v-model="remito.numero" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Sumá productos<input v-model="remito.buscar" @keydown.enter.prevent="buscarEnRemito" placeholder="Nombre o código de barras" autocomplete="off" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <button type="button" v-for="p in remitoCoincidencias" :key="p.id" @click="sumarAlRemito(p)" style="display:block;width:100%;text-align:left;padding:8px 10px;font-size:13px;border-bottom:1px solid rgba(100,116,139,.3)">{{ icono(p.category) }} {{ p.name }}</button>
+                <button type="button" @click="nuevoEnRemito" class="text-emerald-500" style="margin-top:6px;font-size:13px;font-weight:800">+ No está: cargarlo acá</button>
+                <div v-for="(i, n) in remito.items" :key="i.productId" style="margin-top:10px;padding:8px;border-radius:10px;border:1px solid rgba(100,116,139,.4)">
+                    <div style="display:flex;justify-content:space-between;gap:8px"><strong style="font-size:13px">{{ i.nuevo ? 'Producto nuevo' : i.name }}</strong><button type="button" @click="remito.items.splice(n, 1)" class="text-red-500" style="font-size:12px;font-weight:700">Quitar</button></div>
+                    <div v-if="i.nuevo">
+                        <label style="display:block;font-size:12px">Nombre<input v-model="i.name" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                        <label style="display:block;font-size:12px">A cuánto lo vendés<input v-model="i.precio" type="number" min="0" step="any" inputmode="decimal" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                        <label style="display:flex;gap:6px;font-size:12px;margin:6px 0"><input type="checkbox" v-model="i.kg"> Se vende por kilo</label>
+                    </div>
+                    <div style="display:flex;gap:8px">
+                        <label style="flex:1;font-size:12px">{{ i.kg ? 'Kilos' : 'Cantidad' }}<input v-model="i.cantidad" type="number" min="0" step="any" inputmode="decimal" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                        <label style="flex:1;font-size:12px">{{ i.kg ? 'Costo por kilo' : 'Costo c/u' }}<input v-model="i.costo" type="number" min="0" step="any" inputmode="decimal" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                    </div>
+                </div>
+                <p style="margin-top:12px;font-weight:800">Total {{ formatCurrency(remitoTotal) }}</p>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">¿Cuánto pagaste ahora?<input v-model="remito.pagado" type="number" min="0" step="any" inputmode="decimal" placeholder="0 si queda a cuenta" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Cómo<select v-model="remito.metodo" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"><option value="Cash">Efectivo (sale de la caja)</option><option value="Mobile Pay">Transferencia</option></select></label>
+                <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                    <button type="button" @click="remito = null" style="padding:10px 14px">Cancelar</button>
+                    <button type="submit" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px">Guardar remito</button>
+                </div>
+            </form>
+        </div>
         <div v-if="peso" role="dialog" aria-modal="true" aria-label="Peso en kilos" @click.self="peso = null" style="position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px">
             <form @submit.prevent="confirmarPeso" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="width:100%;max-width:340px;border-radius:16px;padding:18px">
                 <p style="font-weight:800;font-size:17px">{{ peso.product.name }}</p>
@@ -394,6 +472,8 @@
                         <i v-if="currentView === 'inventory'" class="fa-solid fa-boxes-stacked text-emerald-500"></i>
                         <i v-if="currentView === 'customers'" class="fa-solid fa-users text-emerald-500"></i>
                         <i v-if="currentView === 'expenses'" class="fa-solid fa-file-invoice-dollar text-emerald-500"></i>
+                        <i v-if="currentView === 'suppliers'" class="fa-solid fa-truck text-emerald-500"></i>
+                        <i v-if="currentView === 'shifts'" class="fa-solid fa-clock text-emerald-500"></i>
                         <i v-if="currentView === 'settings'" class="fa-solid fa-sliders text-emerald-500"></i>
                         {{ es(currentView) }}
                     </h1>
@@ -1036,6 +1116,11 @@
                                     <div>{{ fidelidad(c).compras }} compras · {{ formatCurrency(fidelidad(c).total) }}<span v-if="fidelidad(c).ultima"> · última {{ fidelidad(c).ultima }}</span></div>
                                 </div>
 
+                                <div v-if="deudaCliente(c) !== 0" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid #f59e0b">
+                                    <strong style="color:#f59e0b;font-size:14px">{{ deudaCliente(c) > 0 ? 'Debe ' + formatCurrency(deudaCliente(c)) : 'A favor ' + formatCurrency(-deudaCliente(c)) }}</strong>
+                                    <button v-if="deudaCliente(c) > 0" type="button" @click="abrirCobroFiado(c)" style="padding:6px 10px;border-radius:8px;background:#10b981;color:#052e22;font-weight:800;font-size:12px">Cobrar deuda</button>
+                                </div>
+
                                 <div class="mt-4 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                                     <p v-if="c.phone && c.phone !== '-'"><i class="fa-solid fa-phone w-4 text-slate-400"></i>{{ c.phone }}</p>
                                     <p v-if="c.email && c.email !== '-'"><i class="fa-solid fa-envelope w-4 text-slate-400"></i>{{ c.email }}</p>
@@ -1054,6 +1139,58 @@
                     </div>
                 </div>
 
+
+                <div v-if="currentView === 'suppliers'" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl border border-slate-200 dark:border-slate-700" style="padding:16px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                        <h2 style="font-size:18px;font-weight:800">Proveedores y remitos</h2>
+                        <button type="button" @click="abrirProveedor()" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px">+ Proveedor</button>
+                    </div>
+                    <p v-if="!proveedores.length" class="text-slate-400" style="margin-top:12px">Todavía no cargaste proveedores.</p>
+                    <div v-for="p in proveedores" :key="p.id" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:12px;border-radius:12px;border:1px solid rgba(100,116,139,.4)">
+                        <div><strong>{{ p.nombre }}</strong><div class="text-slate-400" style="font-size:12px">{{ p.telefono }}</div>
+                            <div :style="{ fontSize: '13px', fontWeight: 700, color: deudaProveedor(p.id) > 0 ? '#f59e0b' : '#10b981' }">{{ deudaProveedor(p.id) > 0 ? 'Le debés ' + formatCurrency(deudaProveedor(p.id)) : 'Al día' }}</div></div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap">
+                            <button type="button" @click="abrirRemito(p)" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px">Cargar remito</button>
+                            <button v-if="deudaProveedor(p.id) > 0" type="button" @click="abrirPagoProveedor(p)" style="padding:8px 12px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">Pagar</button>
+                            <button type="button" @click="abrirProveedor(p)" style="padding:8px 12px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">Editar</button>
+                        </div>
+                    </div>
+                    <h3 v-if="remitosRecientes.length" style="font-weight:800;margin-top:18px">Últimos remitos</h3>
+                    <div v-for="r in remitosRecientes" :key="r.id" style="margin-top:8px;font-size:13px;border-bottom:1px solid rgba(100,116,139,.3);padding-bottom:6px">
+                        <strong>{{ nombreProveedor(r.proveedorId) }}</strong> · {{ formatDateTime(r.date) }}<span v-if="r.numero"> · N° {{ r.numero }}</span> · <strong>{{ formatCurrency(r.total) }}</strong>
+                        <div class="text-slate-400">{{ r.items.map(i => i.cantidad + (i.kg ? ' kg ' : ' × ') + i.name).join(', ') }}</div>
+                    </div>
+                </div>
+
+                <div v-if="currentView === 'shifts'" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl border border-slate-200 dark:border-slate-700" style="padding:16px">
+                    <h2 style="font-size:18px;font-weight:800">Turnos y cierre de caja</h2>
+                    <form v-if="!turnoAbierto" @submit.prevent="abrirTurno" style="max-width:420px">
+                        <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Turno
+                            <select v-model="turnoForm.nombre" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"><option>Mañana</option><option>Tarde</option><option>Noche</option></select></label>
+                        <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Plata en la caja al empezar<input v-model="turnoForm.inicial" type="number" min="0" step="any" inputmode="decimal" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                        <button type="submit" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:14px">Abrir turno</button>
+                    </form>
+                    <form v-else @submit.prevent="cerrarTurno" style="max-width:420px">
+                        <p style="margin-top:8px;font-weight:700">Turno {{ turnoAbierto.nombre }} · {{ turnoAbierto.cajero }} · desde {{ formatDateTime(turnoAbierto.inicio) }}</p>
+                        <div style="margin-top:10px;font-size:14px;line-height:1.9">
+                            <div>Ventas: <strong>{{ cuentaTurno.cantidad }}</strong> por <strong>{{ formatCurrency(cuentaTurno.total) }}</strong></div>
+                            <div>Efectivo: {{ formatCurrency(cuentaTurno.efectivo) }} · Transferencia/QR: {{ formatCurrency(cuentaTurno.transferencia) }}</div>
+                            <div>Tarjeta: {{ formatCurrency(cuentaTurno.tarjeta) }} · Fiado: {{ formatCurrency(cuentaTurno.fiado) }}</div>
+                            <div v-if="cuentaTurno.cobros">Deudas cobradas en efectivo: {{ formatCurrency(cuentaTurno.cobros) }}</div>
+                            <div v-if="cuentaTurno.proveedores">Pagado a proveedores en efectivo: {{ formatCurrency(cuentaTurno.proveedores) }}</div>
+                        </div>
+                        <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">Otra plata que sacaste (gastos, retiros)<input v-model="cierre.retiros" type="number" min="0" step="any" inputmode="decimal" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                        <p style="margin-top:10px;font-size:18px;font-weight:800">Tiene que haber {{ formatCurrency(cuentaTurno.esperado) }}</p>
+                        <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">¿Cuánto contaste?<input v-model="cierre.contado" type="number" min="0" step="any" inputmode="decimal" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                        <p v-if="cierre.contado !== ''" style="margin-top:8px;font-weight:800">{{ textoDiferencia(Math.round((Number(cierre.contado) - cuentaTurno.esperado) * 100) / 100) }}</p>
+                        <button type="submit" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:14px">Cerrar turno</button>
+                    </form>
+                    <h3 v-if="turnosCerrados.length" style="font-weight:800;margin-top:18px">Turnos anteriores</h3>
+                    <div v-for="t in turnosCerrados" :key="t.id" style="margin-top:8px;font-size:13px;border-bottom:1px solid rgba(100,116,139,.3);padding-bottom:6px">
+                        <strong>{{ t.nombre }}</strong> · {{ t.cajero }} · {{ formatDateTime(t.inicio) }} a {{ formatDateTime(t.fin) }}
+                        <div>Vendido {{ formatCurrency(t.cuenta.total) }} · Contado {{ formatCurrency(t.contado) }} · <strong :style="{ color: t.diferencia < 0 ? '#ef4444' : '#10b981' }">{{ textoDiferencia(t.diferencia) }}</strong></div>
+                    </div>
+                </div>
 
                 <!-- VIEW 6: EXPENSE TRACKER PANEL -->
                 <div v-if="currentView === 'expenses'" class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 space-y-4">
@@ -1283,12 +1420,12 @@
 
                         <!-- Payment selector tabs -->
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <button v-for="method in ['Cash', 'Mobile Pay', 'Card']" :key="method"
+                            <button v-for="method in ['Cash', 'Mobile Pay', 'Card', 'Fiado']" :key="method"
                                     @click="setPaymentMethod(method)"
                                     :class="['py-3 border font-black rounded-xl text-xs flex flex-col items-center justify-center gap-1.5 transition-all', 
                                              paymentMethod === method ? 'bg-emerald-500 border-emerald-500 text-slate-950 shadow-md' : 'border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300']">
                                 <i :class="['text-base', 
-                                           method === 'Cash' ? 'fa-solid fa-money-bill-wave' : 
+                                           method === 'Cash' ? 'fa-solid fa-money-bill-wave' : method === 'Fiado' ? 'fa-solid fa-book' : 
                                            method === 'Card' ? 'fa-solid fa-credit-card' : 
                                            method === 'Mobile Pay' ? 'fa-solid fa-mobile-screen-button' : 
                                            method === 'PayPal' ? 'fa-brands fa-paypal' : 'fa-solid fa-paper-plane']"></i>
@@ -1314,6 +1451,12 @@
                                         {{ cartChangeAmount < 0 ? 'Faltan ' + formatCurrency(Math.abs(cartChangeAmount)) : formatCurrency(cartChangeAmount) }}
                                     </div>
                                 </div>
+                            </div>
+
+                            <!-- Fiado -->
+                            <div v-if="paymentMethod === 'Fiado'" class="p-4 rounded-xl" style="border:1px solid #f59e0b">
+                                <p v-if="selectedCustomer && selectedCustomer.name !== 'Consumidor final'" class="text-sm font-bold">Queda anotado a {{ selectedCustomer.name }}. Hoy debe {{ formatCurrency(deudaCliente(selectedCustomer)) }}.</p>
+                                <p v-else class="text-sm font-bold" style="color:#f59e0b">Cerrá esta ventana y elegí el cliente en la venta.</p>
                             </div>
 
                             <!-- CARD or MOBILE PAY payment panel -->
@@ -1834,6 +1977,7 @@
     <script src="db.js"></script>
     <script src="licencia.js"></script>
     <!-- Core UI app script -->
+    <script src="negocio.js"></script>
     <script src="app.js"></script>
     <script>
         if (DEMO) {

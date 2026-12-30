@@ -52,6 +52,7 @@ function ordenarPorParecido(lista, texto) {
 const { createApp, ref, reactive, onMounted, computed, watch, nextTick } = Vue;
 
 createApp({
+    mixins: [Negocio],
     setup() {
         // Multi-tab sync channel (BroadcastChannel API)
         let syncChannel = null;
@@ -89,6 +90,9 @@ createApp({
                 { titulo: "Muchos productos juntos", texto: "En \"Productos\" podés crear categorías, cargar muchos productos desde una planilla y bajar la lista." },
                 { titulo: "Tus clientes", texto: "En \"Clientes\" guardás sus datos. Suman 1 punto por cada peso, y \"Mis mejores clientes\" te muestra a quién premiar." },
                 { titulo: "Gastos y resumen", texto: "En \"Gastos\" anotá proveedores, alquiler o servicios. En \"Resumen\" ves cuánto vendiste y ganaste por fecha, y lo podés bajar para Excel." },
+                { titulo: "Fiado", texto: "Elegí el cliente en la venta, tocá \"COBRAR\" y después \"Fiado\". En \"Clientes\" ves cuánto debe cada uno y con \"Cobrar deuda\" anotás lo que te paga, todo o una parte." },
+                { titulo: "Proveedores y remitos", texto: "En \"Proveedores\" cargás quién te trae la mercadería. Con \"Cargar remito\" sumás los productos (escribí el nombre o escaneá), la cantidad y el costo: el stock se suma solo y queda lo que le debés." },
+                { titulo: "Turnos y cierre de caja", texto: "En \"Turnos\" abrís el turno (mañana, tarde o noche) con la plata que hay en la caja. Al terminar contás la plata y \"Cerrar turno\" te dice si está justa, sobra o falta. Sirve para kioscos 24 horas." },
                 { titulo: "Avisos y Mi Claudia", texto: "\"📌 Avisos\" es tu libretita dentro de la caja. Con la caja activada, tocá \"Asistente Mi Claudia\" y pedile que te avise por WhatsApp." },
                 { titulo: "Menú del dueño", texto: "\"☰ Kiosko\" tiene tu clave: ahí cambiás el nombre, logo, foto y rubros, entrás a Configuración, agregás vendedores y descargás el resumen. Anotá la clave: no se puede recuperar." },
                 { titulo: "Cuidá tus datos", texto: "Todo queda guardado en este equipo. Si pasa una semana sin copia, te aparece el aviso con el botón \"Guardar copia\" (también está en \"Configuración\"). con \"Restaurar una copia\" la recuperás." },
@@ -874,6 +878,7 @@ createApp({
         async submitCheckout() {
             if (!Licencia.permite()) return;
             if (this.paidAmount < this.cartTotal && this.paymentMethod === 'Cash') { this.showNotification("La plata no alcanza para el total.", "error"); return; }
+            if (this.paymentMethod === 'Fiado' && (!this.selectedCustomer?.id || this.selectedCustomer.name === 'Consumidor final')) { this.showNotification("Para fiar, primero elegí el cliente.", "warning"); return; }
             try {
                 const invoiceNumber = `INV-${Date.now().toString().slice(-6)}`;
                 const saleDate = new Date().toISOString();
@@ -885,7 +890,7 @@ createApp({
                 }
                 const revenue = this.cartTotal;
                 const profit = parseFloat((revenue - this.cartTaxAmount - totalCost).toFixed(2));
-                const saleRecord = { invoiceNumber, date: saleDate, items: saleItems, discount: this.cartDiscountAmount, tax: this.cartTaxAmount, ivaIncluido: true, subtotal: this.cartSubtotal, total: revenue, profit, paidAmount: Number(this.paidAmount), changeAmount: this.cartChangeAmount, paymentMethod: this.paymentMethod, status: 'completed', customerId: this.selectedCustomer ? this.selectedCustomer.id : null, customerName: this.selectedCustomer ? this.selectedCustomer.name : 'Consumidor final', notes: this.checkoutNotes, cashierName: this.activeCashier ? this.activeCashier.name : 'System Terminal' };
+                const saleRecord = { invoiceNumber, date: saleDate, items: saleItems, discount: this.cartDiscountAmount, tax: this.cartTaxAmount, ivaIncluido: true, subtotal: this.cartSubtotal, total: revenue, profit, paidAmount: this.paymentMethod === 'Fiado' ? 0 : Number(this.paidAmount), changeAmount: this.paymentMethod === 'Fiado' ? 0 : this.cartChangeAmount, paymentMethod: this.paymentMethod, status: 'completed', customerId: this.selectedCustomer ? this.selectedCustomer.id : null, customerName: this.selectedCustomer ? this.selectedCustomer.name : 'Consumidor final', notes: this.checkoutNotes, cashierName: this.activeCashier ? this.activeCashier.name : 'System Terminal' };
                 const saleId = await db.sales.add(saleRecord);
                 saleRecord.id = saleId;
                 if (this.selectedCustomer && this.selectedCustomer.name !== "Consumidor final") {
@@ -1223,6 +1228,8 @@ createApp({
         },
 
         async deleteCustomer(id) {
+            const cliente = this.customers.find(c => c.id === id);
+            if (cliente && this.deudaCliente(cliente) !== 0) { this.showNotification("Ese cliente tiene cuenta pendiente: cobrá o anulá antes de borrarlo.", "warning"); return; }
             if (confirm("¿Borrar este cliente?")) {
                 await db.customers.delete(id);
                 this.showNotification("Cliente borrado.", "success");
@@ -1682,7 +1689,7 @@ createApp({
         },
         formatCurrency(val) { const num = Number(val) || 0; return `${this.settings.currency} ${num.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`; },
 
-        es(t) { return ({ dashboard: 'Resumen', register: 'Caja', sales: 'Ventas', inventory: 'Productos', customers: 'Clientes', expenses: 'Gastos', settings: 'Configuración', Cash: 'Efectivo', Card: 'Débito / Crédito', 'Mobile Pay': 'Transferencia / QR', 'Bank Transfer': 'Transferencia', 'Direct Debit': 'Débito automático', completed: 'cobrada', refunded: 'anulada', active: 'a la venta', inactive: 'oculto', Rent: 'Alquiler', Utilities: 'Servicios', Marketing: 'Publicidad', 'Supplier Invoices': 'Proveedores', 'Store Supplies': 'Insumos', Wages: 'Sueldos', Insurance: 'Seguro', General: 'Varios', Manager: 'Encargado', Cashier: 'Vendedor', 'Open POS Register': 'Abrir la caja', 'Open Dashboard': 'Abrir el resumen', 'Open Inventory': 'Abrir productos', 'Open Sales History': 'Abrir ventas', 'Open Checkout': 'Cobrar', 'Toggle Camera Barcode Scanner': 'Leer código con la cámara', 'Toggle Shortcuts Help': 'Ver atajos', 'Close Modal / Cancel': 'Cerrar' })[t] || t; },
+        es(t) { return ({ dashboard: 'Resumen', register: 'Caja', sales: 'Ventas', inventory: 'Productos', customers: 'Clientes', expenses: 'Gastos', settings: 'Configuración', Cash: 'Efectivo', Fiado: 'Fiado', suppliers: 'Proveedores', shifts: 'Turnos', Card: 'Débito / Crédito', 'Mobile Pay': 'Transferencia / QR', 'Bank Transfer': 'Transferencia', 'Direct Debit': 'Débito automático', completed: 'cobrada', refunded: 'anulada', active: 'a la venta', inactive: 'oculto', Rent: 'Alquiler', Utilities: 'Servicios', Marketing: 'Publicidad', 'Supplier Invoices': 'Proveedores', 'Store Supplies': 'Insumos', Wages: 'Sueldos', Insurance: 'Seguro', General: 'Varios', Manager: 'Encargado', Cashier: 'Vendedor', 'Open POS Register': 'Abrir la caja', 'Open Dashboard': 'Abrir el resumen', 'Open Inventory': 'Abrir productos', 'Open Sales History': 'Abrir ventas', 'Open Checkout': 'Cobrar', 'Toggle Camera Barcode Scanner': 'Leer código con la cámara', 'Toggle Shortcuts Help': 'Ver atajos', 'Close Modal / Cancel': 'Cerrar' })[t] || t; },
 
         formatDateTime(isoStr) {
             if (!isoStr) return '';
