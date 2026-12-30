@@ -152,6 +152,7 @@ const Negocio = {
             if (this.cierre.contado === '' || !(Number(this.cierre.contado) >= 0)) { this.showNotification('Contá la plata de la caja y escribí cuánto hay.', 'warning'); return; }
             const t = { ...this.turnoAbierto, fin: new Date().toISOString() };
             const cuenta = this.calcularTurno(t, this.cierre.retiros), contado = centavos(this.cierre.contado);
+            if (cuenta.retiros > 0 && cuenta.esperado < 0) { this.showNotification('Sacaste más plata de la que había en la caja. Revisá el importe.', 'warning'); return; }
             await this.guardarAjuste('turnos', (this.settings.turnos || []).map(x => x.id === t.id ? { ...t, contado, cuenta, diferencia: centavos(contado - cuenta.esperado) } : x));
             this.cierre = { contado: '', retiros: '' };
             this.showNotification('Turno cerrado.', 'success');

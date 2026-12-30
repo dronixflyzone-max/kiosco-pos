@@ -525,4 +525,4 @@ body {
 @media (max-width:359px){ .boton-tema{display:none !important} .barra-izq>button{padding:6px 7px !important} }
 
 /* Botones sin fondo propio: sin esto el navegador los pinta gris claro y el texto no se lee. */
-:where(button) { background-color: transparent; color: inherit; }
+:where(button) { background-color: transparent; color: inherit; border: 0 solid #cbd5e1; }

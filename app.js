@@ -163,6 +163,7 @@ createApp({
             campana: false,
             selectedCustomer: null,
             heldCarts: [],
+            marcados: [], reemplazarLista: false,
 
             paymentMethod: 'Cash',
             paidAmount: null,
@@ -671,6 +672,16 @@ createApp({
             this.saveCartToStorage();
         },
 
+        async borrarMarcados() {
+            if (!Licencia.permite() || !this.marcados.length) return;
+            if (!confirm(`Vas a borrar ${this.marcados.length} productos. No se puede deshacer. ¿Seguir?`)) return;
+            await db.products.bulkDelete([...this.marcados]);
+            this.marcados = [];
+            this.broadcastSync('DATA_CHANGED');
+            await this.loadAllData();
+            this.showNotification('Productos borrados.', 'success');
+        },
+
         async cargarListaRubro(lista) {
             if (!Licencia.permite()) return;
             const hay = new Set(this.products.map(p => sinAcentos(p.name)));
@@ -678,11 +689,16 @@ createApp({
             const marcas = { u: '', kg: 'kg', s: 'servicio' };
             const renglones = lista.items.map(x => { const m = x.match(/^(u|kg|s):(.*)$/); return m ? { name: m[2], tipo: marcas[m[1]] } : { name: x, tipo: lista.tipo }; });
             const nuevos = renglones.filter(r => !hay.has(sinAcentos(r.name)));
-            if (!nuevos.length) { this.showNotification(`La lista de ${lista.nombre} ya está cargada.`, "info"); return; }
-                        if (!confirm(`Se agregan ${nuevos.length} productos de ${lista.nombre}, sin precio. Después poné tus precios y tu stock con el lápiz.`)) return;
+            // Al reemplazar, los que ya están en la lista del rubro quedan con su precio y stock.
+            const delRubro = new Set(renglones.map(r => sinAcentos(r.name)));
+            const sobran = this.reemplazarLista ? this.products.filter(p => !delRubro.has(sinAcentos(p.name))).map(p => p.id) : [];
+            if (!nuevos.length && !sobran.length) { this.showNotification(`La lista de ${lista.nombre} ya está cargada.`, "info"); return; }
+                        if (!confirm((sobran.length ? `Se BORRAN ${sobran.length} productos que no son de ${lista.nombre}. ` : '') + `Se agregan ${nuevos.length} productos sin precio. ¿Seguir?`)) return;
             if (!this.categories.some(c => c.name.toLowerCase() === lista.categoria.toLowerCase())) await db.categories.add({ name: lista.categoria, description: '' });
             const base = Date.now().toString().slice(-6);
             await db.products.bulkAdd(nuevos.map(({ name, tipo }, i) => ({ name, sku: `${lista.id.slice(0, 3).toUpperCase()}-${base}-${i + 1}`, barcode: '', category: lista.categoria, tipo, costPrice: 0, retailPrice: 0, stock: 0, reorderPoint: tipo === 'kg' ? 2 : 0, image: '', status: 'active', description: '' })));
+            if (sobran.length) await db.products.bulkDelete(sobran);
+            this.marcados = []; this.reemplazarLista = false;
             this.broadcastSync('DATA_CHANGED');
             await this.loadAllData();
             this.showNotification(`${lista.nombre}: se agregaron ${nuevos.length}. Ahora poneles precio.`, "success");

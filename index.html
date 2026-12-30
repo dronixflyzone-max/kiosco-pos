@@ -1001,6 +1001,19 @@
                     </div>
 
                     <div id="lector-productos" class="mb-3" v-show="barcodeScannerActive"></div>
+                    <div style="padding:14px;border-radius:14px;border:1px solid rgba(100,116,139,.35)">
+                        <p class="text-slate-900 dark:text-white" style="font-weight:800;font-size:15px">🏪 Tipo de comercio</p>
+                        <p class="text-slate-400" style="font-size:12px;margin:2px 0 10px">Elegí tu rubro y se carga su lista. Después poné tus precios y tu stock con el lápiz.</p>
+                        <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700" class="text-slate-900 dark:text-white"><input type="checkbox" v-model="reemplazarLista" style="width:20px;height:20px">Borrar los que tengo y dejar solo los de este rubro</label>
+                        <select aria-label="Tipo de comercio" @change="$event.target.value && cargarListaRubro(listasRubro.find(l => l.id === $event.target.value)); $event.target.value = ''" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="width:100%;max-width:360px;padding:12px;border-radius:10px;border:1px solid #10b981;font-weight:700;font-size:16px">
+                            <option value="">Elegí tu comercio…</option>
+                            <option v-for="l in listasRubro" :key="l.id" :value="l.id">{{ l.nombre }}</option>
+                        </select>
+                    </div>
+                    <div v-if="products.length" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+                        <label style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:800" class="text-slate-900 dark:text-white"><input type="checkbox" :checked="marcados.length === products.length" @change="marcados = $event.target.checked ? products.map(p => p.id) : []" style="width:22px;height:22px">Seleccionar todos ({{ products.length }})</label>
+                        <button v-if="marcados.length" type="button" @click="borrarMarcados" style="padding:10px 16px;border-radius:10px;background:#dc2626;color:#fff;font-weight:800;font-size:14px">🗑 Borrar seleccionados ({{ marcados.length }})</button>
+                    </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
@@ -1019,6 +1032,7 @@
                                 <tr v-for="p in productosOrdenados" :key="p.id" class="hover:bg-slate-50 dark:hover:bg-slate-700/30" @dblclick="sacarAviso(p)" :style="porReponer(p) ? 'background:rgba(239,68,68,.18);box-shadow:inset 4px 0 0 #ef4444;touch-action:manipulation' : ''">
                                     <td class="py-3 px-4">
                                         <div class="flex items-center space-x-3">
+                                            <input type="checkbox" :value="p.id" v-model="marcados" @dblclick.stop :aria-label="'Seleccionar ' + p.name" style="width:22px;height:22px;flex:none">
                                             <img v-if="p.image" :src="p.image" class="w-10 h-10 rounded object-cover border dark:border-slate-600"><span v-else style="font-size:24px">{{ icono(p.category) }}</span>
                                             <div>
                                                 <p class="font-bold text-slate-950 dark:text-white leading-tight">{{ p.name }}</p>
@@ -1068,14 +1082,6 @@
                         </table>
                     </div>
 
-                    <div style="margin-top:16px;padding:14px;border-radius:14px;border:1px solid rgba(100,116,139,.35)">
-                        <p class="text-slate-900 dark:text-white" style="font-weight:800;font-size:15px">🏪 Tipo de comercio</p>
-                        <p class="text-slate-400" style="font-size:12px;margin:2px 0 10px">Elegí tu rubro y se carga una lista para empezar. Después poné tus precios con el lápiz.</p>
-                        <select aria-label="Tipo de comercio" @change="$event.target.value && cargarListaRubro(listasRubro.find(l => l.id === $event.target.value)); $event.target.value = ''" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="width:100%;max-width:360px;padding:12px;border-radius:10px;border:1px solid #10b981;font-weight:700;font-size:16px">
-                            <option value="">Elegí tu comercio…</option>
-                            <option v-for="l in listasRubro" :key="l.id" :value="l.id">{{ l.nombre }}</option>
-                        </select>
-                    </div>
                 </div>
 
 
@@ -1209,7 +1215,7 @@
                 <div v-if="currentView === 'store'">
                     <div class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl border border-slate-200 dark:border-slate-700" style="padding:16px;margin-bottom:12px">
                         <h2 style="font-size:18px;font-weight:800">Pedidos</h2>
-                        <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">Pegá acá el mensaje del cliente<textarea v-model="pegado" rows="3" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></textarea></label>
+                        <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">Pegá acá el mensaje del cliente<textarea v-model="pegado" rows="3" placeholder="Copiá el pedido que te llegó por WhatsApp y pegalo entero acá" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></textarea></label>
                         <button type="button" @click="cargarPedido" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Cargar pedido</button>
                         <p v-if="!pedidosActivos.length" class="text-slate-400" style="margin-top:12px">No hay pedidos pendientes.</p>
                         <div v-for="p in pedidosActivos" :key="p.id" style="margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(100,116,139,.45)">
@@ -1235,8 +1241,8 @@
                         <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">WhatsApp del local (con código de área)<input v-model="tiendaForm.whatsapp" inputmode="tel" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                         <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">Alias para cobrar<input v-model="tiendaForm.alias" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                         <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">Horario de retiro<input v-model="tiendaForm.horario" placeholder="Lunes a sábado de 8 a 22" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
-                        <p style="margin-top:12px;font-size:13px;font-weight:700">No mostrar estas categorías:</p>
-                        <label v-for="c in categoriasOnline" :key="c" style="display:inline-flex;gap:6px;margin:6px 12px 0 0;font-size:13px"><input type="checkbox" :value="c" v-model="tiendaForm.ocultas">{{ c }}</label>
+                        <p style="margin-top:12px;font-size:13px;font-weight:700">Categorías que se muestran en la tienda (destildá las que no):</p>
+                        <label v-for="c in categoriasOnline" :key="c" style="display:inline-flex;gap:6px;margin:6px 12px 0 0;font-size:13px"><input type="checkbox" :checked="!tiendaForm.ocultas.includes(c)" @change="tiendaForm.ocultas = $event.target.checked ? tiendaForm.ocultas.filter(x => x !== c) : [...tiendaForm.ocultas, c]">{{ c }}</label>
                         <p class="text-slate-400" style="font-size:12px;margin-top:10px">Se publican {{ productosOnline.length }} productos con precio y stock. Alcohol y cigarrillos no se muestran.</p>
                         <button type="submit" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Crear mi tienda</button>
                         <div v-if="tiendaLink">

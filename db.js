@@ -140,7 +140,8 @@ async function seedDemoData() {
 
     // 2. Products
     const productsCount = await db.products.count();
-    if (productsCount === 0) {
+    // Solo la primera vez: si el dueño borró todo, no se vuelven a cargar los de ejemplo.
+    if (productsCount === 0 && !(await db.settings.get('catalogo2'))) {
         const demoProducts = [
             { name: "Gaseosa cola 1,5 L", sku: "BEB-001", barcode: "", category: "Bebidas", costPrice: 1800, retailPrice: 2600, stock: 24, reorderPoint: 10, image: "", status: "active", description: "" },
             { name: "Agua mineral 500 ml", sku: "BEB-002", barcode: "", category: "Bebidas", costPrice: 500, retailPrice: 900, stock: 48, reorderPoint: 10, image: "", status: "active", description: "" },
