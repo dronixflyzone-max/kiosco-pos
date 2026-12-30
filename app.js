@@ -78,14 +78,14 @@ createApp({
             tutorialPaso: visto ? null : 0,
             tutorialPasos: [
                 { titulo: "¡Hola! Así se vende", texto: "Entrá a \"Caja\". Escribí el nombre del producto y tocalo para sumarlo a la venta. Con + y − cambiás la cantidad, y podés sacarlo." },
-                { titulo: "El buscador y la cámara", texto: "Con dos o tres letras ya te sugiere. También podés tocar \"Leer código\" y apuntar la cámara al código de barras. Si el código es nuevo, te pide cargarlo una sola vez." },
+                { titulo: "El buscador y la cámara", texto: "Con dos o tres letras ya te sugiere. También podés tocar el botón verde \"📷 Escáner\" (o usar una pistola lectora). Si el código es nuevo, lo cargás una sola vez y después entra solo." },
                 { titulo: "Descuento y venta en espera", texto: "En la venta podés hacer un descuento en porcentaje o en pesos. Si el cliente se olvidó algo, guardá la venta en espera y retomala después." },
                 { titulo: "Cómo se cobra", texto: "Elegí el cliente (opcional), tocá \"COBRAR\", elegí Efectivo, Transferencia/QR o Débito/Crédito y confirmá. En efectivo te calcula el vuelto. Después podés imprimir el ticket. En el ticket, \"✏️ Editar datos\" cambia el nombre del local, quién atendió, la dirección, el teléfono y el mensaje. El IVA ya está dentro de tus precios: si sos responsable inscripto poné el porcentaje en Configuración (o en cada producto) y el ticket separa cuánto es IVA; si sos monotributista, dejá 0." },
                 { titulo: "Ventas hechas", texto: "En \"Ventas\" ves cada venta con el producto, su código y la foto. El ojo muestra el ticket, la flecha anula la venta y \"Bajar planilla\" la guarda para Excel." },
-                { titulo: "Tus productos", texto: "En \"Productos\" tocá el lápiz para poner tu precio y stock, o \"Cargar producto\" para uno nuevo, con \"Sacar o elegir foto\". El tacho lo borra. Los que vienen cargados son de ejemplo." },
+                { titulo: "Tus productos", texto: "En \"Productos\" tocá el lápiz para poner tu precio y stock, o \"Cargar producto\" para uno nuevo. En la ficha tenés \"Sacar o elegir foto\" y al lado \"📷 Escáner\" para el código. El tacho lo borra. Los que vienen cargados son de ejemplo." },
                 { titulo: "Lo que hay que reponer", texto: "Lo que se está por acabar aparece primero, en rojo. Tocá \"+ Reponer\" y el rojo se va al cargar la mercadería. Doble clic (o doble toque) sobre el producto saca el aviso sin reponer. La campanita también te lo muestra." },
-                { titulo: "Cuando llega mercadería", texto: "Tocá \"Ingresar mercadería\". Podés cargar unidades sueltas o cajas enteras: ponés cuántas cajas y cuántas trae cada una. Al vender se descuenta solo." },
-                { titulo: "Por kilo y servicios", texto: "Al cargar un producto elegí \"Cómo se vende\": por unidad, por kilo o servicio. En \"Productos\", \"Escanear producto\" lee el código con la cámara o con pistola y abre la ficha, donde también sacás la foto. Los de kilo te piden el peso al venderlos (ej.: 0,750). Los servicios no llevan stock. Debajo de la lista de \"Productos\" hay listas para verdulería, carnicería, pollería y gomería." },
+                { titulo: "Cuando llega mercadería", texto: "En \"Productos\" tocá \"📷 Escáner\". Si ya lo cargaste, aparece con su nombre y precio: poné solo cuántas entran. Si algo cambió, lo corregís ahí. La primera vez que cargues por caja, la caja recuerda cuántas trae. También podés usar \"Ingresar mercadería\"." },
+                { titulo: "Por kilo y servicios", texto: "Al cargar un producto elegí \"Cómo se vende\": por unidad, por kilo o servicio. Los de kilo te piden el peso al venderlos (ej.: 0,750). Los servicios no llevan stock. Debajo de la lista de \"Productos\" hay listas para verdulería, carnicería, pollería y gomería." },
                 { titulo: "Muchos productos juntos", texto: "En \"Productos\" podés crear categorías, cargar muchos productos desde una planilla y bajar la lista." },
                 { titulo: "Tus clientes", texto: "En \"Clientes\" guardás sus datos. Suman 1 punto por cada peso, y \"Mis mejores clientes\" te muestra a quién premiar." },
                 { titulo: "Gastos y resumen", texto: "En \"Gastos\" anotá proveedores, alquiler o servicios. En \"Resumen\" ves cuánto vendiste y ganaste por fecha, y lo podés bajar para Excel." },
@@ -954,10 +954,39 @@ createApp({
         abrirIngreso(texto = '', vender = false) {
             const t = texto.trim(), esCodigo = /^\d{8,14}$/.test(t);
             this.ingreso = { id: null, nombre: esCodigo ? '' : t, barcode: esCodigo ? t : '', categoria: 'Varios', modo: 'unidad', cajas: 1, porCaja: '', unidades: '', costo: '', precio: '', vender };
+            if (esCodigo) this.ingresoConCodigo(t);
+        },
+
+        // El código de la unidad o el de la caja entera.
+        buscarPorCodigo(code) {
+            return this.products.find(p => p.barcode === code) || this.products.find(p => p.boxBarcode === code) || null;
+        },
+
+        ingresoConCodigo(code) {
+            const c = String(code || '').trim();
+            if (!c) return;
+            if (!this.ingreso) this.abrirIngreso();
+            const p = this.buscarPorCodigo(c);
+            if (p && esServicio(p)) { this.ingreso = null; this.openEditProduct(p); return; }
+            if (!p) {
+                // Código nuevo: si había otro producto elegido por código, se limpia.
+                if (this.ingreso.porCodigo) Object.assign(this.ingreso, { id: null, nombre: '', precio: '', porCaja: '', porCodigo: false });
+                this.ingreso.barcode = c;
+                return;
+            }
+            this.elegirIngreso(p);
+            Object.assign(this.ingreso, { barcode: c, porCodigo: true });
+            if (p.boxBarcode === c && p.barcode !== c) this.ingreso.modo = 'caja';
+        },
+
+        cambiarDatosIngreso() {
+            const p = this.productoIngreso;
+            this.ingreso = null;
+            if (p) this.openEditProduct(p);
         },
 
         elegirIngreso(p) {
-            Object.assign(this.ingreso, { id: p.id, nombre: p.name, categoria: p.category, precio: p.retailPrice, porCaja: p.unitsPerBox || '', modo: p.unitsPerBox ? 'caja' : this.ingreso.modo });
+            Object.assign(this.ingreso, { id: p.id, nombre: p.name, categoria: p.category, precio: p.retailPrice, porCaja: p.unitsPerBox || '', modo: porKilo(p) ? 'unidad' : p.unitsPerBox ? 'caja' : this.ingreso.modo });
         },
 
         async guardarIngreso() {
@@ -970,7 +999,10 @@ createApp({
             if (!(precio > 0)) { this.showNotification("Poné el precio de venta de cada unidad.", "error"); return; }
             const datos = { stock: res.stock, retailPrice: precio, costPrice: res.costPrice };
             if (f.modo === 'caja') datos.unitsPerBox = Number(f.porCaja);
-            if (f.barcode) datos.barcode = f.barcode;
+            // Recuerda el código: el de la unidad si no tenía, o el de la caja si es otro.
+            if (f.barcode && (!prod || !prod.barcode)) datos.barcode = f.barcode;
+            else if (f.barcode && f.barcode !== prod.barcode && f.modo === 'caja') datos.boxBarcode = f.barcode;
+            if (res.unidades > 100000) { this.showNotification("Revisá la cantidad: es demasiado grande.", "error"); return; }
             try {
                 let id;
                 if (prod) { id = prod.id; await db.products.update(id, datos); }
@@ -1054,22 +1086,33 @@ createApp({
 
         // En "Productos" el código abre la ficha; si la ficha ya está abierta, se anota ahí.
         codigoEnProducto(barcode) {
-            if (this.isProductModalOpen) { this.productForm.barcode = barcode; return; }
-            const product = this.products.find(p => p.barcode === barcode);
-            if (product) { this.openEditProduct(product); this.showNotification(`Ya está cargado: ${product.name}`, "info"); return; }
+            const product = this.buscarPorCodigo(barcode);
+            if (this.isProductModalOpen) {
+                // Cargando uno "nuevo" que ya existe: se pasa a sumar cantidad.
+                if (product && this.productModalMode === 'add') { this.isProductModalOpen = false; this.ingresoConCodigo(barcode); this.showNotification(`Ya lo tenés: ${product.name}`, "info"); }
+                else this.productForm.barcode = barcode;
+                return;
+            }
+            if (product) { this.ingresoConCodigo(barcode); this.showNotification(`${product.name}: poné cuántas entran.`, "info"); return; }
             this.openAddProduct();
             this.productForm.barcode = barcode;
             this.showNotification("Código nuevo: completá nombre, precio y foto.", "info");
         },
 
         addByBarcode(barcode) {
+            if (this.ingreso) { this.ingresoConCodigo(barcode); return; }
             if (this.isProductModalOpen || this.currentView === 'inventory') { this.codigoEnProducto(barcode); return; }
             const product = this.products.find(p => p.barcode === barcode && p.status === 'active');
             if (product) {
-                this.addToCart(product); this.showNotification(`Agregado: ${product.name}`, "success");
+                this.addToCart(product); if (!porKilo(product) && product.retailPrice > 0 && (esServicio(product) || product.stock > 0)) this.showNotification(`Agregado: ${product.name}`, "success");
                 const element = document.getElementById(`prod-card-${product.id}`);
                 if (element) { element.classList.add('pulse-emerald'); setTimeout(() => element.classList.remove('pulse-emerald'), 1000); }
-            } else { this.abrirIngreso('', true); this.ingreso.barcode = barcode; this.showNotification("Código nuevo: cargá el producto una sola vez.", "info"); }
+                return;
+            }
+            const caja = this.buscarPorCodigo(barcode);
+            this.abrirIngreso('', !caja);
+            this.ingresoConCodigo(barcode);
+            this.showNotification(caja ? `Es la caja de ${caja.name}: poné cuántas entran.` : "Código nuevo: cargá el producto una sola vez.", "info");
         },
 
         printReceipt() { window.print(); },
@@ -1689,6 +1732,7 @@ createApp({
     },
 
     watch: {
+        ingreso(v) { if (!v && this.barcodeScannerActive) this.stopBarcodeScanner(); },
         isProductModalOpen(abierta) { if (!abierta && this.barcodeScannerActive) this.stopBarcodeScanner(); },
         currentView() { if (this.barcodeScannerActive) this.stopBarcodeScanner(); },
         reportRange() { if (this.currentView === 'dashboard') this.renderCharts(); },

@@ -204,23 +204,29 @@
             <div v-if="ingreso" role="dialog" aria-modal="true" style="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px">
             <form @submit.prevent="guardarIngreso" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="width:100%;max-width:420px;max-height:92vh;overflow-y:auto;border-radius:16px;padding:20px">
                 <h3 style="font-size:19px;font-weight:800">Ingresar mercadería</h3>
+                <div style="display:flex;gap:8px;margin-top:12px">
+                    <input :value="ingreso.barcode" @change="ingresoConCodigo($event.target.value)" @keydown.enter.prevent="ingresoConCodigo($event.target.value)" placeholder="Código de barras" aria-label="Código de barras" autocomplete="off" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="flex:1;min-width:0;padding:10px;border:1px solid #64748b;border-radius:10px;font-size:16px">
+                    <button type="button" @click="toggleBarcodeScanner('lector-ingreso', ingresoConCodigo)" style="padding:10px 14px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;white-space:nowrap">{{ barcodeScannerActive ? '✖ Parar' : '📷 Escáner' }}</button>
+                </div>
+                <div id="lector-ingreso" v-show="barcodeScannerActive" style="margin-top:6px"></div>
                 <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">¿Qué producto es?
                     <input v-model="ingreso.nombre" @input="ingreso.id = null" placeholder="Ej.: Chicle Topline" autocomplete="off" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                 <button type="button" v-for="p in coincidencias" :key="p.id" @click="elegirIngreso(p)" style="display:block;width:100%;text-align:left;padding:8px 10px;font-size:13px;border-bottom:1px solid rgba(100,116,139,.3)">{{ icono(p.category) }} {{ p.name }} <small style="opacity:.6">(quedan {{ p.stock }})</small></button>
-                <p v-if="ingreso.nombre.trim()" class="text-emerald-500" style="font-size:12px;margin-top:6px">{{ productoIngreso ? 'Ya está cargado: se le suma stock.' : 'Si no lo elegís de la lista, se crea como producto nuevo.' }}</p>
+                <p v-if="ingreso.nombre.trim()" class="text-emerald-500" style="font-size:12px;margin-top:6px">{{ productoIngreso ? '✔ Ya está cargado: poné solo cuántas entran.' : 'Si no lo elegís de la lista, se crea como producto nuevo.' }}</p>
+                <button v-if="productoIngreso" type="button" @click="cambiarDatosIngreso" class="text-emerald-500" style="margin-top:4px;font-size:13px;font-weight:800;text-decoration:underline">✏️ Cambiar nombre, foto u otros datos</button>
                 <label v-if="!productoIngreso" style="display:block;margin-top:12px;font-size:13px;font-weight:700">Rubro
                     <select v-model="ingreso.categoria" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"><option v-for="c in categories" :key="c.id" :value="c.name">{{ c.name }}</option></select></label>
-                <div style="display:flex;gap:8px;margin-top:14px">
+                <div v-if="!productoIngreso || productoIngreso.tipo !== 'kg'" style="display:flex;gap:8px;margin-top:14px">
                     <button type="button" v-for="m in [['unidad','Por unidad'],['caja','Por caja entera']]" :key="m[0]" @click="ingreso.modo = m[0]" :style="{ flex: 1, padding: '10px', borderRadius: '10px', fontWeight: 800, border: '2px solid #10b981', background: ingreso.modo === m[0] ? '#10b981' : 'transparent', color: ingreso.modo === m[0] ? '#052e22' : '#10b981' }">{{ m[1] }}</button>
                 </div>
                 <div v-if="ingreso.modo === 'caja'" style="display:flex;gap:10px">
                     <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Cuántas cajas<input v-model="ingreso.cajas" type="number" min="1" step="1" inputmode="numeric" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                     <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Unidades por caja<input v-model="ingreso.porCaja" type="number" min="1" step="1" inputmode="numeric" placeholder="Ej.: 20" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                 </div>
-                <label v-else style="display:block;margin-top:12px;font-size:13px;font-weight:700">Cuántas unidades<input v-model="ingreso.unidades" type="number" min="0" step="any" inputmode="numeric" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
-                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">{{ ingreso.modo === 'caja' ? 'Cuánto pagaste cada caja' : 'Cuánto te costó cada una' }} (opcional)<input v-model="ingreso.costo" type="number" min="0" step="any" inputmode="decimal" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <label v-else style="display:block;margin-top:12px;font-size:13px;font-weight:700">{{ productoIngreso && productoIngreso.tipo === 'kg' ? 'Cuántos kilos' : 'Cuántas unidades' }}<input v-model="ingreso.unidades" type="number" min="0" step="any" inputmode="numeric" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">{{ ingreso.modo === 'caja' ? 'Cuánto pagaste cada caja' : 'Cuánto te costó cada una' }} (opcional)<input v-model="ingreso.costo" type="number" min="0" step="any" inputmode="decimal" :placeholder="productoIngreso && productoIngreso.costPrice ? 'Antes: ' + formatCurrency(productoIngreso.costPrice * (ingreso.modo === 'caja' ? Number(ingreso.porCaja) || 1 : 1)) : ''" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                 <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">A cuánto vendés cada unidad<input v-model="ingreso.precio" type="number" min="0" step="any" inputmode="decimal" :placeholder="productoIngreso ? 'Hoy: ' + formatCurrency(productoIngreso.retailPrice) : ''" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
-                <p v-if="resumenIngreso.valido" style="margin-top:14px;font-weight:800">Entran {{ resumenIngreso.unidades }} u. y quedan {{ resumenIngreso.stock }}.</p>
+                <p v-if="resumenIngreso.valido" style="margin-top:14px;font-weight:800">Entran {{ resumenIngreso.unidades }} y quedan {{ resumenIngreso.stock }}{{ productoIngreso && productoIngreso.tipo === 'kg' ? ' kg' : ' u.' }}.</p>
                 <label style="display:flex;gap:8px;margin-top:12px;font-size:13px"><input type="checkbox" v-model="ingreso.vender"> Sumar 1 a la venta actual</label>
                 <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
                     <button type="button" @click="ingreso = null" style="padding:10px 14px">Cancelar</button>
@@ -614,11 +620,11 @@
                                 </select>
                             </div>
                             <button @click="toggleBarcodeScanner()"
-                                    :class="['px-3 py-2 text-xs font-bold rounded-xl border transition-all flex items-center gap-1.5', barcodeScannerActive ? 'bg-emerald-500 border-emerald-500 text-white animate-pulse' : 'bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:bg-emerald-500/10 hover:text-emerald-500']"
+                                    class="px-3 py-2 text-xs rounded-xl flex items-center gap-1.5" style="background:#10b981;color:#052e22;font-weight:800;white-space:nowrap"
                                     :title="barcodeScannerActive ? 'Apagar la cámara' : 'Leer código de barras con la cámara'"
-                                    aria-label="Leer código con la cámara">
+                                    aria-label="Escáner de código de barras">
                                 <i class="fa-solid fa-camera"></i>
-                                <span class="hidden sm:inline">{{ barcodeScannerActive ? 'Parar' : 'Leer código' }}</span>
+                                <span>{{ barcodeScannerActive ? 'Parar' : 'Escáner' }}</span>
                             </button>
                         </div>
 
@@ -893,7 +899,7 @@
                                 <i class="fa-solid fa-folder-plus"></i> Nueva categoría
                             </button>
 
-                            <button type="button" @click="toggleBarcodeScanner('lector-productos', codigoEnProducto)" title="Leer el código con la cámara y cargar el producto" class="px-4 py-2 bg-emerald-500 text-slate-950 font-black text-xs rounded-xl">{{ barcodeScannerActive ? '✖ Parar cámara' : '🔳 Escanear producto' }}</button>
+                            <button type="button" @click="toggleBarcodeScanner('lector-productos', codigoEnProducto)" title="Leer el código con la cámara y cargar el producto" class="px-4 py-2 bg-emerald-500 text-slate-950 font-black text-xs rounded-xl">{{ barcodeScannerActive ? '✖ Parar' : '📷 Escáner' }}</button>
 
                             <button type="button" @click="abrirIngreso()" title="Sumar stock por unidad o por caja" class="px-4 py-2 bg-emerald-500 text-slate-950 font-black text-xs rounded-xl">📦 Ingresar mercadería</button>
 
@@ -1519,9 +1525,8 @@
                             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Código de barras</label>
                             <div style="display:flex;gap:6px">
                                 <input type="text" v-model="productForm.barcode" placeholder="Escaneá o escribí" @keydown.enter.prevent style="flex:1;min-width:0" class="px-3 py-2 text-sm border rounded-xl bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                                <button type="button" @click="toggleBarcodeScanner('lector-ficha', codigoEnProducto)" title="Leer con la cámara" aria-label="Leer código con la cámara" class="text-emerald-500" style="padding:0 12px;border-radius:10px;border:1px solid #10b981;font-weight:800">{{ barcodeScannerActive ? '✖' : '📷' }}</button>
                             </div>
-                            <div id="lector-ficha" v-show="barcodeScannerActive" style="margin-top:6px"></div>
+                            
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Categoría *</label>
@@ -1576,8 +1581,10 @@
                                 <img v-if="productForm.image" :src="productForm.image" alt="Foto del producto" @error="handleImageError" style="width:64px;height:64px;object-fit:cover;border-radius:10px">
                                 <span v-else style="font-size:34px">{{ icono(productForm.category) }}</span>
                                 <label class="text-emerald-500" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;cursor:pointer">📷 Sacar o elegir foto<input type="file" accept="image/*" @change="subirFotoProducto" style="display:none"></label>
+                                <button type="button" @click="toggleBarcodeScanner('lector-ficha', codigoEnProducto)" title="Leer el código de barras con la cámara" style="padding:10px 14px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:13px">{{ barcodeScannerActive ? '✖ Parar' : '📷 Escáner' }}</button>
                                 <button v-if="productForm.image" type="button" @click="productForm.image = ''" class="text-red-500" style="font-weight:700;font-size:13px">Quitar</button>
                             </div>
+                            <div id="lector-ficha" v-show="barcodeScannerActive" style="margin-top:6px"></div>
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Descripción</label>
