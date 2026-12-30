@@ -33,7 +33,20 @@ const LISTAS_RUBRO = [
     { id: 'verduleria', nombre: 'Verdulería', categoria: 'Verdulería', tipo: 'kg', items: ['Papa', 'Batata', 'Cebolla', 'Tomate', 'Lechuga', 'Zanahoria', 'Zapallo', 'Zapallito', 'Morrón', 'Berenjena', 'Acelga', 'Manzana', 'Banana', 'Naranja', 'Mandarina', 'Limón', 'Pera', 'Uva'] },
     { id: 'carniceria', nombre: 'Carnicería', categoria: 'Carnicería', tipo: 'kg', items: ['Asado', 'Vacío', 'Matambre', 'Nalga', 'Bola de lomo', 'Cuadrada', 'Peceto', 'Paleta', 'Roast beef', 'Osobuco', 'Carne picada', 'Bife de chorizo', 'Bondiola de cerdo', 'Pechito de cerdo', 'Chorizo', 'Morcilla'] },
     { id: 'polleria', nombre: 'Pollería', categoria: 'Pollería', tipo: 'kg', items: ['Pollo entero', 'Pata muslo', 'Suprema', 'Alitas', 'Menudos', 'Pollo trozado', 'Milanesa de pollo'] },
-    { id: 'gomeria', nombre: 'Gomería', categoria: 'Gomería', tipo: 'servicio', items: ['Parche', 'Emparchado sin cámara', 'Balanceo', 'Alineación', 'Cambio de cubierta', 'Rotación de cubiertas', 'Colocación de válvula', 'Reparación de llanta'] }
+    { id: 'gomeria', nombre: 'Gomería', categoria: 'Gomería', tipo: 'servicio', items: ['Parche', 'Emparchado sin cámara', 'Balanceo', 'Alineación', 'Cambio de cubierta', 'Rotación de cubiertas', 'Colocación de válvula', 'Reparación de llanta'] },
+    { id: 'kiosco', nombre: 'Kiosco', categoria: 'Golosinas', tipo: '', items: ['Alfajor simple', 'Alfajor triple', 'Chocolate', 'Caramelos', 'Chicles', 'Chupetín', 'Turrón', 'Gomitas'] },
+    { id: 'almacen', nombre: 'Almacén / despensa', categoria: 'Almacén', tipo: '', items: ['Fideos', 'Arroz', 'Harina', 'Azúcar', 'Aceite', 'Yerba', 'Café', 'Té', 'Sal', 'Puré de tomate', 'Atún', 'Arvejas', 'Leche', 'Manteca', 'Huevos'] },
+    { id: 'panaderia', nombre: 'Panadería', categoria: 'Panadería', tipo: 'kg', items: ['Pan francés', 'Pan de campo', 'Mignon', 'Figazas', 'Galleta marinera', 'Bizcochos de grasa', 'Masas secas', 'Pan rallado', 'u:Factura', 'u:Medialuna', 'u:Prepizza', 'u:Torta frita', 'u:Budín', 'u:Pan dulce', 'u:Torta'] },
+    { id: 'fiambreria', nombre: 'Fiambrería', categoria: 'Fiambres y quesos', tipo: 'kg', items: ['Jamón cocido', 'Jamón crudo', 'Paleta cocida', 'Salame', 'Mortadela', 'Queso cremoso', 'Queso barra', 'Queso rallado', 'Aceitunas'] },
+    { id: 'rotiseria', nombre: 'Rotisería', categoria: 'Comidas', tipo: '', items: ['Empanada', 'Pizza muzzarella', 'Milanesa al plato', 'Tarta', 'Pollo al spiedo', 'Porción de papas fritas', 'Sándwich de milanesa', 'kg:Ensalada'] },
+    { id: 'dietetica', nombre: 'Dietética', categoria: 'Dietética', tipo: 'kg', items: ['Avena', 'Granola', 'Almendras', 'Nueces', 'Maní', 'Pasas de uva', 'Semillas de chía', 'Semillas de lino', 'Harina integral', 'Lentejas', 'Garbanzos'] },
+    { id: 'heladeria', nombre: 'Heladería', categoria: 'Helados', tipo: '', items: ['Cucurucho', 'Vasito', 'Palito', 'Postre helado', 'kg:Helado por kilo'] },
+    { id: 'libreria', nombre: 'Librería', categoria: 'Librería', tipo: '', items: ['Cuaderno', 'Carpeta', 'Birome', 'Lápiz', 'Goma', 'Regla', 'Resaltador', 'Cartulina', 'Fotocopia'] },
+    { id: 'ferreteria', nombre: 'Ferretería', categoria: 'Ferretería', tipo: '', items: ['Lámpara LED', 'Cinta aisladora', 'Enchufe', 'Pegamento', 'Candado', 'Teflón', 'Pilas', 'kg:Clavos', 'kg:Tornillos'] },
+    { id: 'forrajeria', nombre: 'Forrajería / mascotas', categoria: 'Mascotas', tipo: 'kg', items: ['Alimento para perro', 'Alimento para gato', 'Maíz', 'Alimento para aves', 'u:Piedras sanitarias', 'u:Collar'] },
+    { id: 'perfumeria', nombre: 'Perfumería y limpieza', categoria: 'Limpieza', tipo: '', items: ['Lavandina', 'Detergente', 'Jabón en polvo', 'Suavizante', 'Desodorante de piso', 'Shampoo', 'Jabón de tocador', 'Pasta dental', 'Papel higiénico'] },
+    { id: 'lubricentro', nombre: 'Lubricentro', categoria: 'Lubricentro', tipo: '', items: ['Aceite de motor', 'Filtro de aceite', 'Filtro de aire', 'Filtro de combustible', 'Líquido refrigerante', 's:Cambio de aceite', 's:Cambio de filtros'] },
+    { id: 'peluqueria', nombre: 'Peluquería / barbería', categoria: 'Peluquería', tipo: 'servicio', items: ['Corte de pelo', 'Barba', 'Corte y barba', 'Color', 'Lavado y peinado'] },
 ];
 // Cuántas unidades entran y cómo quedan stock y costo
 function calcularIngreso(producto, f) {
@@ -52,7 +65,7 @@ function ordenarPorParecido(lista, texto) {
 const { createApp, ref, reactive, onMounted, computed, watch, nextTick } = Vue;
 
 createApp({
-    mixins: [Negocio],
+    mixins: [Negocio, Tienda],
     setup() {
         // Multi-tab sync channel (BroadcastChannel API)
         let syncChannel = null;
@@ -93,6 +106,7 @@ createApp({
                 { titulo: "Fiado", texto: "Elegí el cliente en la venta, tocá \"COBRAR\" y después \"Fiado\". En \"Clientes\" ves cuánto debe cada uno y con \"Cobrar deuda\" anotás lo que te paga, todo o una parte." },
                 { titulo: "Proveedores y remitos", texto: "En \"Proveedores\" cargás quién te trae la mercadería. Con \"Cargar remito\" sumás los productos (escribí el nombre o escaneá), la cantidad y el costo: el stock se suma solo y queda lo que le debés." },
                 { titulo: "Turnos y cierre de caja", texto: "En \"Turnos\" abrís el turno (mañana, tarde o noche) con la plata que hay en la caja. Al terminar contás la plata y \"Cerrar turno\" te dice si está justa, sobra o falta. Sirve para kioscos 24 horas." },
+                { titulo: "Pedidos online", texto: "En \"Pedidos online\" poné el WhatsApp del local y tu alias y tocá \"Crear mi tienda\". Mandá el enlace a tus clientes. El pedido te llega por WhatsApp: copiá el mensaje entero, pegalo en \"Cargar pedido\", revisá que entró la plata y al entregar tocá \"Entregado\": recién ahí se descuenta el stock. Si cambiás precios, creá el enlace de nuevo." },
                 { titulo: "Avisos y Mi Claudia", texto: "\"📌 Avisos\" es tu libretita dentro de la caja. Con la caja activada, tocá \"Asistente Mi Claudia\" y pedile que te avise por WhatsApp." },
                 { titulo: "Menú del dueño", texto: "\"☰ Kiosko\" tiene tu clave: ahí cambiás el nombre, logo, foto y rubros, entrás a Configuración, agregás vendedores y descargás el resumen. Anotá la clave: no se puede recuperar." },
                 { titulo: "Cuidá tus datos", texto: "Todo queda guardado en este equipo. Si pasa una semana sin copia, te aparece el aviso con el botón \"Guardar copia\" (también está en \"Configuración\"). con \"Restaurar una copia\" la recuperás." },
@@ -660,13 +674,15 @@ createApp({
         async cargarListaRubro(lista) {
             if (!Licencia.permite()) return;
             const hay = new Set(this.products.map(p => sinAcentos(p.name)));
-            const nuevos = lista.items.filter(n => !hay.has(sinAcentos(n)));
+            // "u:", "kg:" y "s:" cambian cómo se vende ese renglón respecto del resto de la lista.
+            const marcas = { u: '', kg: 'kg', s: 'servicio' };
+            const renglones = lista.items.map(x => { const m = x.match(/^(u|kg|s):(.*)$/); return m ? { name: m[2], tipo: marcas[m[1]] } : { name: x, tipo: lista.tipo }; });
+            const nuevos = renglones.filter(r => !hay.has(sinAcentos(r.name)));
             if (!nuevos.length) { this.showNotification(`La lista de ${lista.nombre} ya está cargada.`, "info"); return; }
-            const queEs = lista.tipo === 'servicio' ? 'servicios' : 'productos por kilo';
-            if (!confirm(`Se agregan ${nuevos.length} ${queEs} de ${lista.nombre}, sin precio. Después poné el tuyo${lista.tipo === 'kg' ? ' y los kilos que tenés' : ''} con el lápiz.`)) return;
+                        if (!confirm(`Se agregan ${nuevos.length} productos de ${lista.nombre}, sin precio. Después poné tus precios y tu stock con el lápiz.`)) return;
             if (!this.categories.some(c => c.name.toLowerCase() === lista.categoria.toLowerCase())) await db.categories.add({ name: lista.categoria, description: '' });
             const base = Date.now().toString().slice(-6);
-            await db.products.bulkAdd(nuevos.map((name, i) => ({ name, sku: `${lista.id.slice(0, 3).toUpperCase()}-${base}-${i + 1}`, barcode: '', category: lista.categoria, tipo: lista.tipo, costPrice: 0, retailPrice: 0, stock: 0, reorderPoint: lista.tipo === 'kg' ? 2 : 0, image: '', status: 'active', description: '' })));
+            await db.products.bulkAdd(nuevos.map(({ name, tipo }, i) => ({ name, sku: `${lista.id.slice(0, 3).toUpperCase()}-${base}-${i + 1}`, barcode: '', category: lista.categoria, tipo, costPrice: 0, retailPrice: 0, stock: 0, reorderPoint: tipo === 'kg' ? 2 : 0, image: '', status: 'active', description: '' })));
             this.broadcastSync('DATA_CHANGED');
             await this.loadAllData();
             this.showNotification(`${lista.nombre}: se agregaron ${nuevos.length}. Ahora poneles precio.`, "success");
@@ -1025,7 +1041,7 @@ createApp({
         },
 
         icono(categoria) {
-            return ({ 'Bebidas': '🥤', 'Golosinas': '🍬', 'Galletitas y snacks': '🍪', 'Almacén': '🛒', 'Lácteos': '🥛', 'Fiambres y pan': '🥖', 'Limpieza': '🧽', 'Higiene': '🧻', 'Verdulería': '🥬', 'Carnicería': '🥩', 'Pollería': '🍗', 'Gomería': '🛞' })[categoria] || '📦';
+            return ({ 'Bebidas': '🥤', 'Golosinas': '🍬', 'Galletitas y snacks': '🍪', 'Almacén': '🛒', 'Lácteos': '🥛', 'Fiambres y pan': '🥖', 'Limpieza': '🧽', 'Higiene': '🧻', 'Verdulería': '🥬', 'Carnicería': '🥩', 'Pollería': '🍗', 'Gomería': '🛞', 'Panadería': '🥐', 'Fiambres y quesos': '🧀', 'Comidas': '🍕', 'Dietética': '🌾', 'Helados': '🍦', 'Librería': '✏️', 'Ferretería': '🔧', 'Mascotas': '🐾', 'Lubricentro': '🛢️', 'Peluquería': '💈' })[categoria] || '📦';
         },
 
         abrirTutorial() { this.tutorialPaso = 0; },
@@ -1689,7 +1705,7 @@ createApp({
         },
         formatCurrency(val) { const num = Number(val) || 0; return `${this.settings.currency} ${num.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`; },
 
-        es(t) { return ({ dashboard: 'Resumen', register: 'Caja', sales: 'Ventas', inventory: 'Productos', customers: 'Clientes', expenses: 'Gastos', settings: 'Configuración', Cash: 'Efectivo', Fiado: 'Fiado', suppliers: 'Proveedores', shifts: 'Turnos', Card: 'Débito / Crédito', 'Mobile Pay': 'Transferencia / QR', 'Bank Transfer': 'Transferencia', 'Direct Debit': 'Débito automático', completed: 'cobrada', refunded: 'anulada', active: 'a la venta', inactive: 'oculto', Rent: 'Alquiler', Utilities: 'Servicios', Marketing: 'Publicidad', 'Supplier Invoices': 'Proveedores', 'Store Supplies': 'Insumos', Wages: 'Sueldos', Insurance: 'Seguro', General: 'Varios', Manager: 'Encargado', Cashier: 'Vendedor', 'Open POS Register': 'Abrir la caja', 'Open Dashboard': 'Abrir el resumen', 'Open Inventory': 'Abrir productos', 'Open Sales History': 'Abrir ventas', 'Open Checkout': 'Cobrar', 'Toggle Camera Barcode Scanner': 'Leer código con la cámara', 'Toggle Shortcuts Help': 'Ver atajos', 'Close Modal / Cancel': 'Cerrar' })[t] || t; },
+        es(t) { return ({ dashboard: 'Resumen', register: 'Caja', sales: 'Ventas', inventory: 'Productos', customers: 'Clientes', expenses: 'Gastos', settings: 'Configuración', Cash: 'Efectivo', Fiado: 'Fiado', suppliers: 'Proveedores', shifts: 'Turnos', store: 'Pedidos online', Card: 'Débito / Crédito', 'Mobile Pay': 'Transferencia / QR', 'Bank Transfer': 'Transferencia', 'Direct Debit': 'Débito automático', completed: 'cobrada', refunded: 'anulada', active: 'a la venta', inactive: 'oculto', Rent: 'Alquiler', Utilities: 'Servicios', Marketing: 'Publicidad', 'Supplier Invoices': 'Proveedores', 'Store Supplies': 'Insumos', Wages: 'Sueldos', Insurance: 'Seguro', General: 'Varios', Manager: 'Encargado', Cashier: 'Vendedor', 'Open POS Register': 'Abrir la caja', 'Open Dashboard': 'Abrir el resumen', 'Open Inventory': 'Abrir productos', 'Open Sales History': 'Abrir ventas', 'Open Checkout': 'Cobrar', 'Toggle Camera Barcode Scanner': 'Leer código con la cámara', 'Toggle Shortcuts Help': 'Ver atajos', 'Close Modal / Cancel': 'Cerrar' })[t] || t; },
 
         formatDateTime(isoStr) {
             if (!isoStr) return '';

@@ -122,6 +122,11 @@
                         <i class="fa-solid fa-clock w-5 mr-3 text-lg"></i>
                         Turnos
                     </button>
+                    <button title="Pedidos de clientes" @click="changeView('store')" 
+                            :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'store' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
+                        <i class="fa-solid fa-store w-5 mr-3 text-lg"></i>
+                        Pedidos online <span v-if="pedidosActivos.length" style="margin-left:6px;background:#ef4444;color:#fff;border-radius:999px;padding:0 7px;font-size:11px">{{ pedidosActivos.length }}</span>
+                    </button>
 
                     <div class="pt-4 mt-4 border-t border-slate-800">
                         <button title="Datos del local y copias" @click="changeView('settings')" 
@@ -207,6 +212,11 @@
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'shifts' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-clock w-6 mr-3 text-xl"></i>
                         Turnos
+                    </button>
+                    <button title="Pedidos de clientes" @click="changeView('store')" 
+                            :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'store' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
+                        <i class="fa-solid fa-store w-6 mr-3 text-xl"></i>
+                        Pedidos online <span v-if="pedidosActivos.length" style="margin-left:6px;background:#ef4444;color:#fff;border-radius:999px;padding:0 7px;font-size:11px">{{ pedidosActivos.length }}</span>
                     </button>
                     <button title="Datos del local y copias" @click="changeView('settings')" 
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'settings' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
@@ -474,6 +484,7 @@
                         <i v-if="currentView === 'expenses'" class="fa-solid fa-file-invoice-dollar text-emerald-500"></i>
                         <i v-if="currentView === 'suppliers'" class="fa-solid fa-truck text-emerald-500"></i>
                         <i v-if="currentView === 'shifts'" class="fa-solid fa-clock text-emerald-500"></i>
+                        <i v-if="currentView === 'store'" class="fa-solid fa-store text-emerald-500"></i>
                         <i v-if="currentView === 'settings'" class="fa-solid fa-sliders text-emerald-500"></i>
                         {{ es(currentView) }}
                     </h1>
@@ -1058,11 +1069,12 @@
                     </div>
 
                     <div style="margin-top:16px;padding:14px;border-radius:14px;border:1px solid rgba(100,116,139,.35)">
-                        <p class="text-slate-900 dark:text-white" style="font-weight:800;font-size:15px">⚖️ Productos por peso y servicios</p>
-                        <p class="text-slate-400" style="font-size:12px;margin:2px 0 10px">Tocá tu rubro y se carga la lista. Después poné tus precios con el lápiz.</p>
-                        <div style="display:flex;flex-wrap:wrap;gap:8px">
-                            <button v-for="l in listasRubro" :key="l.id" type="button" @click="cargarListaRubro(l)" class="text-slate-900 dark:text-white" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">{{ icono(l.categoria) }} {{ l.nombre }}</button>
-                        </div>
+                        <p class="text-slate-900 dark:text-white" style="font-weight:800;font-size:15px">🏪 Tipo de comercio</p>
+                        <p class="text-slate-400" style="font-size:12px;margin:2px 0 10px">Elegí tu rubro y se carga una lista para empezar. Después poné tus precios con el lápiz.</p>
+                        <select aria-label="Tipo de comercio" @change="$event.target.value && cargarListaRubro(listasRubro.find(l => l.id === $event.target.value)); $event.target.value = ''" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="width:100%;max-width:360px;padding:12px;border-radius:10px;border:1px solid #10b981;font-weight:700;font-size:16px">
+                            <option value="">Elegí tu comercio…</option>
+                            <option v-for="l in listasRubro" :key="l.id" :value="l.id">{{ l.nombre }}</option>
+                        </select>
                     </div>
                 </div>
 
@@ -1116,9 +1128,10 @@
                                     <div>{{ fidelidad(c).compras }} compras · {{ formatCurrency(fidelidad(c).total) }}<span v-if="fidelidad(c).ultima"> · última {{ fidelidad(c).ultima }}</span></div>
                                 </div>
 
-                                <div v-if="deudaCliente(c) !== 0" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid #f59e0b">
+                                <div v-if="deudaCliente(c) !== 0" style="margin-top:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid #f59e0b">
                                     <strong style="color:#f59e0b;font-size:14px">{{ deudaCliente(c) > 0 ? 'Debe ' + formatCurrency(deudaCliente(c)) : 'A favor ' + formatCurrency(-deudaCliente(c)) }}</strong>
                                     <button v-if="deudaCliente(c) > 0" type="button" @click="abrirCobroFiado(c)" style="padding:6px 10px;border-radius:8px;background:#10b981;color:#052e22;font-weight:800;font-size:12px">Cobrar deuda</button>
+                                    <button v-if="deudaCliente(c) > 0" type="button" @click="cobrarPorWhatsApp(c)" style="padding:6px 10px;border-radius:8px;border:1px solid #25d366;font-weight:800;font-size:12px">Pedir pago por WhatsApp</button>
                                 </div>
 
                                 <div class="mt-4 space-y-1 text-xs text-slate-600 dark:text-slate-300">
@@ -1153,6 +1166,7 @@
                             <button type="button" @click="abrirRemito(p)" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px">Cargar remito</button>
                             <button v-if="deudaProveedor(p.id) > 0" type="button" @click="abrirPagoProveedor(p)" style="padding:8px 12px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">Pagar</button>
                             <button type="button" @click="abrirProveedor(p)" style="padding:8px 12px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">Editar</button>
+                            <button type="button" @click="borrarProveedor(p)" style="padding:8px 12px;border-radius:10px;border:1px solid #ef4444;color:#ef4444;font-weight:800;font-size:13px">Borrar</button>
                         </div>
                     </div>
                     <h3 v-if="remitosRecientes.length" style="font-weight:800;margin-top:18px">Últimos remitos</h3>
@@ -1190,6 +1204,50 @@
                         <strong>{{ t.nombre }}</strong> · {{ t.cajero }} · {{ formatDateTime(t.inicio) }} a {{ formatDateTime(t.fin) }}
                         <div>Vendido {{ formatCurrency(t.cuenta.total) }} · Contado {{ formatCurrency(t.contado) }} · <strong :style="{ color: t.diferencia < 0 ? '#ef4444' : '#10b981' }">{{ textoDiferencia(t.diferencia) }}</strong></div>
                     </div>
+                </div>
+
+                <div v-if="currentView === 'store'">
+                    <div class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl border border-slate-200 dark:border-slate-700" style="padding:16px;margin-bottom:12px">
+                        <h2 style="font-size:18px;font-weight:800">Pedidos</h2>
+                        <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">Pegá acá el mensaje del cliente<textarea v-model="pegado" rows="3" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></textarea></label>
+                        <button type="button" @click="cargarPedido" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Cargar pedido</button>
+                        <p v-if="!pedidosActivos.length" class="text-slate-400" style="margin-top:12px">No hay pedidos pendientes.</p>
+                        <div v-for="p in pedidosActivos" :key="p.id" style="margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(100,116,139,.45)">
+                            <strong>Pedido {{ p.num }} · {{ p.nombre }}</strong>
+                            <div class="text-slate-400" style="font-size:12px">{{ p.telefono }} <span v-if="p.hora">· pasa {{ p.hora }}</span></div>
+                            <div v-for="i in p.items" :key="i.productId" style="font-size:13px">{{ i.qty }}{{ i.kg ? ' kg' : ' ×' }} {{ i.name }}</div>
+                            <div style="font-weight:800;margin-top:4px">Total {{ formatCurrency(p.total) }}</div>
+                            <div v-if="p.totalCliente !== p.total" style="color:#f59e0b;font-size:12px;font-weight:700">Ojo: el cliente vio {{ formatCurrency(p.totalCliente) }}</div>
+                            <div style="display:flex;flex-wrap:wrap;gap:8px">
+                                <template v-if="p.estado === 'nuevo'">
+                                    <button type="button" @click="verPago" style="padding:10px 14px;border-radius:10px;background:#dc2626;color:#fff;font-weight:800;margin-top:10px">CONFIRMAR PAGO</button>
+                                    <button type="button" @click="estadoPedido(p, 'pagado')" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px">Pago recibido</button>
+                                    <button type="button" @click="estadoPedido(p, 'cancelado')" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px">No entró / cancelar</button>
+                                </template>
+                                <button v-if="p.estado === 'pagado'" type="button" @click="pedidoListo(p)" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Listo, avisar</button>
+                                <button v-if="p.estado === 'listo'" type="button" @click="entregarPedido(p)" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Entregado</button>
+                            </div>
+                        </div>
+                        <div v-for="p in pedidosCerrados" :key="p.id" class="text-slate-400" style="font-size:12px;margin-top:8px">{{ p.num }} · {{ p.nombre }} · {{ formatCurrency(p.total) }} · {{ p.estado }}</div>
+                    </div>
+                    <form class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl border border-slate-200 dark:border-slate-700" style="padding:16px;margin-bottom:12px" @submit.prevent="crearTienda">
+                        <h2 style="font-size:18px;font-weight:800">Mi tienda</h2>
+                        <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">WhatsApp del local (con código de área)<input v-model="tiendaForm.whatsapp" inputmode="tel" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                        <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">Alias para cobrar<input v-model="tiendaForm.alias" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                        <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">Horario de retiro<input v-model="tiendaForm.horario" placeholder="Lunes a sábado de 8 a 22" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                        <p style="margin-top:12px;font-size:13px;font-weight:700">No mostrar estas categorías:</p>
+                        <label v-for="c in categoriasOnline" :key="c" style="display:inline-flex;gap:6px;margin:6px 12px 0 0;font-size:13px"><input type="checkbox" :value="c" v-model="tiendaForm.ocultas">{{ c }}</label>
+                        <p class="text-slate-400" style="font-size:12px;margin-top:10px">Se publican {{ productosOnline.length }} productos con precio y stock. Alcohol y cigarrillos no se muestran.</p>
+                        <button type="submit" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Crear mi tienda</button>
+                        <div v-if="tiendaLink">
+                            <input :value="tiendaLink" readonly @focus="$event.target.select()" aria-label="Enlace de la tienda" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px">
+                            <div style="display:flex;flex-wrap:wrap;gap:8px">
+                                <button type="button" @click="copiarTienda" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px">Copiar enlace</button>
+                                <button type="button" @click="compartirTienda" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px">Enviar por WhatsApp</button>
+                                <a :href="tiendaLink" target="_blank" rel="noopener" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px">Ver como cliente</a>
+                            </div>
+                        </div>
+                    </form>
                 </div>
 
                 <!-- VIEW 6: EXPENSE TRACKER PANEL -->
@@ -1239,39 +1297,11 @@
 
                 <!-- VIEW 7: SYSTEM SETTINGS -->
                 <div v-if="currentView === 'settings'" class="space-y-6">
-                    <!-- Ingreso con Google -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <!-- Automated Google Profile SSO Card -->
-                        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 space-y-4">
-                            <div>
-                                <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                                    <i class="fa-brands fa-google text-red-500"></i>
-                                    Ingreso con Google
-                                </h3>
-                                <p class="text-xs text-slate-500 mt-1">Opcional, para identificar al vendedor.</p>
-                            </div>
-                            
-                            <!-- Google Sign-in script placement -->
-                            <div class="py-3 flex items-center justify-between border-t border-b border-slate-100 dark:border-slate-700">
-                                <div id="google-signin-button"></div>
-                                <div v-if="activeCashier.role === 'Google User'" class="text-right text-xs">
-                                    <p class="font-bold text-slate-900 dark:text-white">Sesión iniciada</p>
-                                    <p class="text-slate-400">{{ activeCashier.email }}</p>
-                                </div>
-                                <div v-else class="text-xs text-slate-400">No hay una cuenta de Google conectada.</div>
-                            </div>
-                            <div class="text-[10px] text-slate-400 italic">
-                                * Se configura con el ID de cliente de Google, en Configuración.
-                            </div>
-                        </div>
-
-                    </div>
-
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         <!-- Left settings form -->
                         <div class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 space-y-6">
                             <div>
-                                <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Store & System Configurations</h3>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Datos del local</h3>
                                 <p class="text-xs text-slate-500 mt-1">Nombre, contacto, impuesto y ticket.</p>
                             </div>
 
@@ -1303,10 +1333,6 @@
                                 <div>
                                     <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Avisar cuando queden</label>
                                     <input type="number" v-model="settings.lowStockAlert" class="w-full px-3 py-2 text-sm border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white">
-                                </div>
-                                <div class="sm:col-span-2">
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">ID de cliente de Google (opcional)</label>
-                                    <input type="text" v-model="settings.googleClientId" placeholder="e.g. xxxxxxxx.apps.googleusercontent.com" class="w-full px-3 py-2 text-xs border rounded-lg bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-950 dark:text-white font-mono">
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Texto arriba del ticket</label>
@@ -1977,7 +2003,9 @@
     <script src="db.js"></script>
     <script src="licencia.js"></script>
     <!-- Core UI app script -->
+    <script src="tienda-comun.js"></script>
     <script src="negocio.js"></script>
+    <script src="tienda.js"></script>
     <script src="app.js"></script>
     <script>
         if (DEMO) {

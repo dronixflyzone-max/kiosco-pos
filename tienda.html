@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hacé tu pedido</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0b1120;color:#f1f5f9}
+main{max-width:520px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:22px;margin:4px 0}h2{font-size:15px;color:#34d399;margin:18px 0 4px}
+.gris{color:#94a3b8;font-size:13px}
+input{width:100%;box-sizing:border-box;padding:12px;margin-top:8px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#f1f5f9;font-size:16px}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1e293b}
+.mas{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.mas button{width:36px;height:36px;border-radius:10px;border:1px solid #10b981;background:#0f172a;color:#f1f5f9;font-size:18px;font-weight:700}
+.enviar{display:block;text-align:center;margin-top:14px;padding:14px;border-radius:12px;background:#10b981;color:#052e22;font-weight:800;text-decoration:none}
+.caja{margin-top:20px;padding:14px;border-radius:14px;background:#111c33;border:1px solid #334155}
+</style>
+</head>
+<body>
+<main>
+<h1 id="local">Cargando…</h1>
+<p class="gris" id="horario"></p>
+<div id="tienda" hidden>
+<input id="buscar" type="search" placeholder="Buscá un producto" aria-label="Buscar producto">
+<div id="lista"></div>
+<div class="caja">
+<strong id="total"></strong>
+<input id="nombre" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="name">
+<input id="tel" placeholder="Tu WhatsApp (para avisarte)" aria-label="Tu WhatsApp" inputmode="tel" autocomplete="tel">
+<input id="hora" placeholder="¿A qué hora pasás?" aria-label="Hora en que pasás">
+<p class="gris" id="pago"></p>
+<a class="enviar" id="enviar" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
+<p class="gris" id="aviso" role="alert"></p>
+<p class="gris">Después adjuntá el comprobante en el chat. El local confirma el stock y el pago.</p>
+</div>
+</div>
+</main>
+<script src="tienda-comun.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const plata = (n) => '$ ' + Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+const el = (tag, texto, clase) => { const e = document.createElement(tag); if (texto) e.textContent = texto; if (clase) e.className = clase; return e; };
+const pedido = new Map();
+const numero = String(Math.floor(1000 + Math.random() * 9000));
+
+(async () => {
+    let t;
+    try { t = await desempaquetar(location.hash.slice(3)); if (!Array.isArray(t.p)) throw 0; }
+    catch (e) { $('local').textContent = 'Este enlace no funciona'; $('horario').textContent = 'Pedile al local que te lo mande de nuevo.'; return; }
+    $('local').textContent = t.n; document.title = t.n + ' — pedí y retirá';
+    $('horario').textContent = t.h ? 'Retirás: ' + t.h : 'Pedí y pasá a buscar';
+    $('pago').textContent = 'Pagá por transferencia al alias: ' + t.a;
+    $('tienda').hidden = false;
+
+    const total = () => [...pedido].reduce((s, [id, q]) => s + t.p.find(p => p[0] === id)[2] * q, 0);
+    function actualizar() {
+        const x = Math.round(total() * 100) / 100;
+        $('total').textContent = 'Total ' + plata(x);
+        const lineas = [...pedido].map(([id, q]) => { const p = t.p.find(a => a[0] === id); return `- ${q}${p[4] ? ' kg' : ' x'} ${p[1]}`; });
+        const codigo = codigoPedido({ o: numero, n: $('nombre').value.trim(), t: $('tel').value.trim(), h: $('hora').value.trim(), x, it: [...pedido] });
+        const msg = [`Pedido ${numero} — ${t.n}`, `Nombre: ${$('nombre').value.trim()}`, `Paso: ${$('hora').value.trim()}`, ...lineas, `Total: ${plata(x)}`, `Alias: ${t.a}`, '', 'No borres esta línea:', codigo].join('\n');
+        $('enviar').href = `https://wa.me/${String(t.w).replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
+    }
+    function dibujar() {
+        const q = $('buscar').value.trim().toLowerCase();
+        const lista = $('lista'); lista.textContent = '';
+        t.c.forEach((cat, i) => {
+            const prods = t.p.filter(p => p[3] === i && p[1].toLowerCase().includes(q));
+            if (!prods.length) return;
+            lista.append(el('h2', cat));
+            for (const [id, nombre, precio, , kg] of prods) {
+                const fila = el('div', '', 'fila'), datos = el('div'), mas = el('div', '', 'mas');
+                datos.append(el('div', nombre), el('div', plata(precio) + (kg ? ' el kilo' : ''), 'gris'));
+                const cant = el('span', String(pedido.get(id) || 0) + (kg ? ' kg' : ''));
+                const cambiar = (d) => () => { const n = Math.min(50, Math.max(0, Math.round(((pedido.get(id) || 0) + d) * 100) / 100)); n ? pedido.set(id, n) : pedido.delete(id); cant.textContent = n + (kg ? ' kg' : ''); actualizar(); };
+                const menos = el('button', '−'), sumar = el('button', '+');
+                menos.type = sumar.type = 'button';
+                menos.setAttribute('aria-label', 'Quitar ' + nombre); sumar.setAttribute('aria-label', 'Agregar ' + nombre);
+                menos.onclick = cambiar(kg ? -0.25 : -1); sumar.onclick = cambiar(kg ? 0.25 : 1);
+                mas.append(menos, cant, sumar); fila.append(datos, mas); lista.append(fila);
+            }
+        });
+    }
+    $('buscar').oninput = dibujar;
+    for (const id of ['nombre', 'tel', 'hora']) $(id).oninput = actualizar;
+    $('enviar').onclick = (e) => {
+        const falta = !pedido.size ? 'Elegí al menos un producto.' : !$('nombre').value.trim() ? 'Escribí tu nombre.' : '';
+        $('aviso').textContent = falta;
+        if (falta) e.preventDefault();
+    };
+    dibujar(); actualizar();
+})();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
    Navigations: network-first with index.html fallback.
    Skips Google SSO and Googleusercontent. */
 
-const CACHE_VERSION = "mi-kiosco-v47";
+const CACHE_VERSION = "mi-kiosco-v48";
 const SHELL = [
   "./",
   "./index.html",
@@ -13,6 +13,9 @@ const SHELL = [
   "./db.js",
   "./licencia.js",
   "./negocio.js",
+  "./tienda-comun.js",
+  "./tienda.js",
+  "./tienda.html",
   "./app.js",
   "./manifest.json",
   "./404.html",
@@ -67,12 +70,16 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request.url, { cache: 'no-cache' })
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_VERSION).then((c) => c.put("./index.html", copy));
+          // Solo la caja se guarda como index; la tienda y privacidad no deben pisarla.
+          if (res.ok) {
+            const copy = res.clone();
+            const clave = /\/(index\.html)?$/.test(url.pathname) ? "./index.html" : url.origin + url.pathname;
+            caches.open(CACHE_VERSION).then((c) => c.put(clave, copy));
+          }
           return res;
         })
         .catch(() =>
-          caches.match("./index.html").then((r) => r || caches.match("./"))
+          caches.match(url.origin + url.pathname).then((p) => p || caches.match("./index.html")).then((r) => r || caches.match("./"))
         )
     );
     return;

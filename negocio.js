@@ -70,6 +70,12 @@ const Negocio = {
             await this.guardarAjuste('proveedores', f.id ? this.proveedores.map(p => p.id === f.id ? fila : p) : [...this.proveedores, fila]);
             this.proveedorForm = null;
         },
+        async borrarProveedor(p) {
+            if (!Licencia.permite()) return;
+            if (this.deudaProveedor(p.id) > 0) { this.showNotification('Le debés plata a ese proveedor: anotá el pago antes de borrarlo.', 'warning'); return; }
+            if (!confirm(`¿Borrar a ${p.nombre}? Sus remitos quedan guardados.`)) return;
+            await this.guardarAjuste('proveedores', this.proveedores.filter(x => x.id !== p.id));
+        },
         abrirRemito(proveedor) { this.remito = { proveedorId: proveedor.id, numero: '', buscar: '', items: [], pagado: '', metodo: 'Cash' }; },
         sumarAlRemito(p) {
             if (!this.remito.items.some(i => i.productId === p.id)) this.remito.items.push({ productId: p.id, name: p.name, cantidad: '', costo: p.costPrice || '', kg: p.tipo === 'kg' });

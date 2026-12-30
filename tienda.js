@@ -1,0 +1,100 @@
+// Pedidos online (sin servidor) y cobro de fiado por WhatsApp.
+const NO_ONLINE = /cigarr|tabaco|cerveza|\bvino|fernet|vodka|whisky|aperitivo|sidra/i;
+
+const Tienda = {
+    data() {
+        return { tiendaForm: { whatsapp: '', alias: '', horario: '', ocultas: [] }, tiendaLink: '', pegado: '' };
+    },
+    computed: {
+        productosOnline() {
+            const ocultas = new Set(this.tiendaForm.ocultas);
+            return this.products.filter(p => p.status !== 'inactive' && Number(p.retailPrice) > 0 && (p.tipo === 'servicio' || Number(p.stock) > 0)
+                && !ocultas.has(p.category) && !NO_ONLINE.test(p.name + ' ' + p.category));
+        },
+        categoriasOnline() { return [...new Set(this.products.map(p => p.category))].filter(c => c && !NO_ONLINE.test(c)); },
+        pedidosActivos() { return (this.settings.pedidos || []).filter(p => !['entregado', 'cancelado'].includes(p.estado)); },
+        pedidosCerrados() { return (this.settings.pedidos || []).filter(p => ['entregado', 'cancelado'].includes(p.estado)).reverse().slice(0, 20); }
+    },
+    watch: {
+        currentView(v) {
+            if (v !== 'store') return;
+            this.tiendaForm = { whatsapp: '', alias: '', horario: '', ocultas: [], ...(this.settings.tienda || {}) };
+            this.tiendaLink = '';
+        }
+    },
+    methods: {
+        async crearTienda() {
+            if (!Licencia.permite()) return;
+            const f = this.tiendaForm;
+            if (numeroWa(f.whatsapp).length < 12 || !f.alias.trim()) { this.showNotification('Poné el WhatsApp del local (con código de área) y el alias.', 'warning'); return; }
+            await this.guardarAjuste('tienda', f);
+            const lista = this.productosOnline;
+            if (!lista.length) { this.showNotification('No hay productos con precio y stock para publicar.', 'warning'); return; }
+            const cats = [...new Set(lista.map(p => p.category))];
+            const datos = { n: this.settings.storeName, w: numeroWa(f.whatsapp), a: f.alias.trim(), h: f.horario.trim(), c: cats,
+                p: lista.map(p => [p.id, p.name, Number(p.retailPrice), cats.indexOf(p.category), p.tipo === 'kg' ? 1 : 0]) };
+            this.tiendaLink = new URL('tienda.html', location.href).href.split('#')[0] + '#d=' + await empaquetar(datos);
+            this.showNotification(`Tienda lista con ${lista.length} productos.`, 'success');
+        },
+        async copiarTienda() {
+            try { await navigator.clipboard.writeText(this.tiendaLink); this.showNotification('Enlace copiado.', 'success'); }
+            catch (e) { this.showNotification('No se pudo copiar: mantené apretado el enlace.', 'warning'); }
+        },
+        compartirTienda() { window.open('https://wa.me/?text=' + encodeURIComponent(`Hacé tu pedido en ${this.settings.storeName} y pasá a buscarlo: ${this.tiendaLink}`), '_blank'); },
+
+        async cargarPedido() {
+            if (!Licencia.permite()) return;
+            const p = leerCodigoPedido(this.pegado);
+            if (!p) { this.showNotification('Pegá el mensaje completo que te mandó el cliente.', 'warning'); return; }
+            const pedidos = this.settings.pedidos || [];
+            const codigo = codigoPedido(p);
+            if (pedidos.some(x => x.codigo === codigo)) { this.showNotification('Ese pedido ya está cargado.', 'warning'); return; }
+            const items = [];
+            for (const [id, qty] of p.it) {
+                const prod = this.products.find(x => x.id === id);
+                if (!prod || !(Number(qty) > 0) || Number(qty) > 1000) { this.showNotification('El pedido tiene un producto que ya no está. Armalo a mano en la caja.', 'warning'); return; }
+                items.push({ productId: id, name: prod.name, qty: Number(qty), price: Number(prod.retailPrice), kg: prod.tipo === 'kg' });
+            }
+            const total = Math.round(items.reduce((t, i) => t + i.price * i.qty, 0) * 100) / 100;
+            await this.guardarAjuste('pedidos', [...pedidos, { id: Date.now(), num: String(p.o || '').slice(0, 6), nombre: String(p.n || 'Cliente').slice(0, 60), telefono: String(p.t || '').slice(0, 30), hora: String(p.h || '').slice(0, 20),
+                items, total, totalCliente: Number(p.x) || 0, codigo, estado: 'nuevo', date: new Date().toISOString() }]);
+            this.pegado = '';
+        },
+        async estadoPedido(pedido, estado) {
+            await this.guardarAjuste('pedidos', (this.settings.pedidos || []).map(p => p.id === pedido.id ? { ...p, estado } : p));
+        },
+        verPago() { window.open('https://www.mercadopago.com.ar/activities', '_blank'); },
+        async pedidoListo(pedido) {
+            const n = numeroWa(pedido.telefono);
+            if (n) window.open(`https://wa.me/${n}?text=` + encodeURIComponent(`¡Hola ${pedido.nombre}! Tu pedido ${pedido.num} de ${this.settings.storeName} ya está listo para retirar.`), '_blank');
+            await this.estadoPedido(pedido, 'listo');
+        },
+        // La venta se registra recién al entregar; no se toca el carrito que haya abierto en la caja.
+        async entregarPedido(pedido) {
+            if (!Licencia.permite()) return;
+            const lineas = [];
+            for (const i of pedido.items) {
+                const prod = this.products.find(p => p.id === i.productId);
+                if (!prod || (prod.tipo !== 'servicio' && Number(prod.stock) < i.qty)) { this.showNotification(`No alcanza el stock de ${i.name}.`, 'warning'); return; }
+                lineas.push({ ...this.lineaDeVenta(prod, i.qty), retailPrice: i.price });
+            }
+            const antes = { cart: this.cart, desc: this.cartDiscount, tipo: this.cartDiscountType, cliente: this.selectedCustomer, metodo: this.paymentMethod, pago: this.paidAmount, notas: this.checkoutNotes };
+            const ventas = this.sales.length;
+            this.cart = lineas; this.cartDiscount = 0; this.paymentMethod = 'Mobile Pay'; this.paidAmount = pedido.total;
+            this.checkoutNotes = `Pedido online ${pedido.num} · ${pedido.nombre} ${pedido.telefono}`.trim();
+            await this.submitCheckout();
+            const ok = this.sales.length > ventas;
+            this.cart = antes.cart; this.cartDiscount = antes.desc; this.cartDiscountType = antes.tipo; this.selectedCustomer = antes.cliente;
+            this.paymentMethod = antes.metodo; this.paidAmount = antes.pago; this.checkoutNotes = antes.notas;
+            this.saveCartToStorage();
+            if (ok) await this.estadoPedido(pedido, 'entregado');
+        },
+
+        cobrarPorWhatsApp(c) {
+            const alias = this.settings.tienda?.alias;
+            if (!alias) { this.showNotification('Primero poné tu alias en "Pedidos online" → Mi tienda.', 'warning'); this.changeView('store'); return; }
+            const texto = `¡Hola ${c.name}! Tu cuenta en ${this.settings.storeName} es de ${this.formatCurrency(this.deudaCliente(c))}. Podés transferir al alias ${alias} y mandarnos el comprobante. ¡Gracias!`;
+            window.open(`https://wa.me/${numeroWa(c.phone === '-' ? '' : c.phone)}?text=` + encodeURIComponent(texto), '_blank');
+        }
+    }
+};
