@@ -91,7 +91,11 @@
         const lista = el('select', '', TONOS.map(t => Object.assign(el('option', '', t.nombre), { value: t.id, selected: t.id === tono.id })));
         lista.setAttribute('aria-label', 'Sonido del aviso');
         lista.onchange = () => { tono = TONOS.find(t => t.id === lista.value); try { localStorage.setItem('equipo_tono', tono.id); } catch (e) { /* sin memoria */ } sonar(); };
+        const hoy = new Date().toDateString();
+        const pagados = datos.pedidos.filter(p => ['confirmado', 'entregado'].includes(p.estado) && new Date(p.fecha).toDateString() === hoy);
         $('pedidos').replaceChildren(
+            el('div', 'tarjeta', el('div', 'suave', '💰 Ventas online de hoy'), el('div', 'grande', plata(pagados.reduce((t, p) => t + p.total, 0))),
+                el('div', 'suave', pagados.length === 1 ? '1 pedido pagado' : `${pagados.length} pedidos pagados`)),
             el('div', 'acciones', audio ? el('span', 'suave', '🔔 Sonido activado. Dejá esta pantalla abierta.') : boton('🔔 Activar el sonido', activarSonido, 'si'), lista),
             el('h2', '', `Pendientes (${abiertos.length})`),
             ...(abiertos.length ? abiertos.map(p => tarjetaPedido(p, puedeTocar)) : [el('p', 'suave', 'No hay pedidos pendientes.')]),

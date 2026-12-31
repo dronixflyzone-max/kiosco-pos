@@ -349,7 +349,8 @@ const Licencia = (() => {
     const codigo = () => estado().tipo === 'activa' ? leer().codigo : '';
 
     const puesto = () => leer().puesto || '';
+    const refrescar = async () => { await anotar(); pintar(); };
     const usados = () => leer().usados || 0;
 
-    return { permite, estado, abrir, codigo, equipoId, puesto, usados, PUESTOS, SERVIDOR };
+    return { permite, estado, abrir, codigo, equipoId, puesto, usados, refrescar, PUESTOS, SERVIDOR };
 })();

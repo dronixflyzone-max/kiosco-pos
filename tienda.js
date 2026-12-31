@@ -167,7 +167,10 @@ const Tienda = {
         },
         // Los totales del día, para ver desde Caja online o Monitoreo.
         async subirResumen() {
-            if (Licencia.puesto() !== 'caja' || Licencia.usados() < 2) return;
+            if (Licencia.puesto() !== 'caja' || !Licencia.codigo()) return;
+            // Los otros equipos se pueden sumar con la caja ya abierta: se vuelve a preguntar.
+            if (Licencia.usados() < 2) await Licencia.refrescar();
+            if (Licencia.usados() < 2) return;
             const d = this.diaDeHoy, t = this.turnoAbierto;
             await fetch(Licencia.SERVIDOR + '/caja/resumen', { method: 'POST', body: new URLSearchParams({ codigo: Licencia.codigo(), equipo: Licencia.equipoId(), datos: JSON.stringify({
                 local: this.settings.storeName, dia: new Date().toDateString(), alias: this.settings.tienda?.alias || '',
