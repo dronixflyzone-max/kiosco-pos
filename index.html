@@ -578,6 +578,7 @@
                             <span class="text-slate-500 dark:text-slate-400" style="font-size:12px;font-weight:800">{{ x.titulo }}</span>
                             <strong class="text-slate-900 dark:text-white" style="font-size:20px">{{ x.valor }}</strong>
                             <span class="text-slate-500 dark:text-slate-400" style="font-size:12px">{{ x.detalle }}</span>
+                            <span v-for="(l, n) in x.lineas" :key="n" class="text-slate-900 dark:text-white" style="font-size:12px;font-weight:700">🕒 {{ l }}</span>
                             <button type="button" @click="changeView(x.vista)" style="margin-top:auto;padding:8px;border-radius:10px;border:1px solid #10b981;color:#10b981;font-weight:800;font-size:12px">{{ x.boton }}</button>
                         </div>
                     </div>
@@ -1286,12 +1287,20 @@
                 <div v-if="currentView === 'store'">
                     <div class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl border border-slate-200 dark:border-slate-700" style="padding:16px;margin-bottom:12px">
                         <h2 style="font-size:18px;font-weight:800">Pedidos</h2>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">
+                            <label style="font-size:13px;font-weight:700">🔔 Sonido del aviso
+                                <select :value="settings.tonoPedido || 'bip'" @change="cambiarTono($event.target.value)" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="margin-left:6px;padding:8px;border:1px solid #64748b;border-radius:10px;font-size:16px">
+                                    <option v-for="t in TONOS" :key="t.id" :value="t.id">{{ t.nombre }}</option>
+                                </select>
+                            </label>
+                            <button type="button" @click="sonarPedido" style="padding:8px 12px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px">▶ Probar</button>
+                        </div>
                         <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">Pegá acá el mensaje del cliente<textarea v-model="pegado" rows="3" placeholder="Copiá el pedido que te llegó por WhatsApp y pegalo entero acá" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></textarea></label>
                         <button type="button" @click="cargarPedido" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Cargar pedido</button>
                         <p v-if="!pedidosActivos.length" class="text-slate-400" style="margin-top:12px">No hay pedidos pendientes.</p>
                         <div v-for="p in pedidosActivos" :key="p.id" style="margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(100,116,139,.45)">
                             <strong>Pedido {{ p.num }} · {{ p.nombre }}</strong> <span v-if="p.web && p.estado === 'nuevo'" style="font-size:11px;font-weight:800;color:#f59e0b">SIN CONFIRMAR EL PAGO</span>
-                            <div class="text-slate-400" style="font-size:12px">{{ p.telefono }} <span v-if="p.hora">· pasa {{ p.hora }}</span></div>
+                            <div class="text-slate-400" style="font-size:12px">{{ p.telefono }} <span v-if="p.hora">· pasa {{ p.hora }}</span> · entró {{ cuandoEntro(p) }}</div>
                             <div v-for="i in p.items" :key="i.productId" style="font-size:13px">{{ i.qty }}{{ i.kg ? ' kg' : ' ×' }} {{ i.name }}</div>
                             <div style="font-weight:800;margin-top:4px">Total {{ formatCurrency(p.total) }}</div>
                             <div v-if="p.totalCliente !== p.total" style="color:#f59e0b;font-size:12px;font-weight:700">Ojo: el cliente vio {{ formatCurrency(p.totalCliente) }}</div>

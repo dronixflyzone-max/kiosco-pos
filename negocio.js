@@ -50,7 +50,8 @@ const Negocio = {
                 { titulo: '🚚 Debés a proveedores', valor: this.formatCurrency(acreedores.reduce((t, p) => t + this.deudaProveedor(p.id), 0)),
                   detalle: acreedores.length ? cuantos(acreedores.length, 'proveedor', 'proveedores') : 'Estás al día', boton: 'Ver y pagar', vista: 'suppliers' },
                 { titulo: '🛒 Pedidos online', valor: String(this.pedidosActivos.length),
-                  detalle: this.pedidosActivos.length ? 'Esperando que los atiendas' : 'No hay pedidos pendientes', boton: 'Ver pedidos', vista: 'store' }
+                  detalle: this.pedidosActivos.length ? 'Esperando que los atiendas' : 'No hay pedidos pendientes', boton: 'Ver pedidos', vista: 'store',
+                  lineas: this.pedidosActivos.slice(-3).reverse().map(p => `${this.cuandoEntro(p)} · ${p.nombre} · ${this.formatCurrency(p.total)}`) }
             ];
         },
         remitoTotal() { return this.remito ? sumar(this.remito.items, i => i.cantidad * i.costo) : 0; },
@@ -61,6 +62,12 @@ const Negocio = {
     },
 
     methods: {
+        // Hora en que el pedido llegó a esta caja (si fue otro día, también la fecha).
+        cuandoEntro(p) {
+            const d = new Date(p.recibido || p.date);
+            const hora = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+            return d.toDateString() === new Date().toDateString() ? hora : `${d.getDate()}/${d.getMonth() + 1} ${hora}`;
+        },
         async guardarAjuste(key, valor) {
             const limpio = sinProxy(valor);
             await db.settings.put({ key, value: limpio });

@@ -2,9 +2,18 @@
 // Dos formas: por enlace (sin servidor) y tienda automática (solo cajas activadas).
 const NO_ONLINE = /cigarr|tabaco|cerveza|\bvino|fernet|vodka|whisky|aperitivo|sidra/i;
 
+// Sonidos del aviso de pedido: [frecuencia, cuándo empieza, cuánto dura], en segundos.
+const TONOS = [
+    { id: 'bip', nombre: 'Doble bip', onda: 'sine', notas: [[880, 0, 0.18], [880, 0.25, 0.18]] },
+    { id: 'campanita', nombre: 'Campanita', onda: 'sine', notas: [[1319, 0, 0.5], [1047, 0.3, 0.8]] },
+    { id: 'timbre', nombre: 'Timbre', onda: 'triangle', notas: [[659, 0, 0.6], [523, 0.55, 1]] },
+    { id: 'registradora', nombre: 'Caja registradora', onda: 'square', notas: [[1568, 0, 0.08], [2093, 0.1, 0.08], [2637, 0.2, 0.5]] },
+    { id: 'alarma', nombre: 'Alarma fuerte', onda: 'square', notas: [0, 1, 2, 3, 4, 5].map(i => [i % 2 ? 660 : 990, i * 0.3, 0.28]) }
+];
+
 const Tienda = {
     data() {
-        return { tiendaForm: { whatsapp: '', alias: '', horario: '', ocultas: [] }, tiendaLink: '', pegado: '', puedeWeb: false, errorWeb: '' };
+        return { tiendaForm: { whatsapp: '', alias: '', horario: '', ocultas: [] }, tiendaLink: '', pegado: '', puedeWeb: false, errorWeb: '', TONOS };
     },
     computed: {
         productosOnline() { return this.productosPublicables(this.tiendaForm.ocultas); },
@@ -106,7 +115,7 @@ const Tienda = {
                 if (!r || !r.pedidos.length) return;
                 const ya = new Set((this.settings.pedidos || []).map(p => p.web));
                 const nuevos = r.pedidos.filter(p => !ya.has(p.id)).map(p => ({ id: 'web' + p.id, web: p.id, num: p.num, nombre: p.nombre, telefono: p.telefono, hora: p.hora,
-                    items: p.items, total: p.total, totalCliente: p.total, estado: 'nuevo', date: p.fecha }));
+                    items: p.items, total: p.total, totalCliente: p.total, estado: 'nuevo', date: p.fecha, recibido: new Date().toISOString() }));
                 // Primero se guardan los pedidos y recién después se avanza la marca, para no perder ninguno.
                 await this.guardarAjuste('pedidos', [...(this.settings.pedidos || []), ...nuevos]);
                 await this.guardarAjuste('tiendaWeb', { ...this.tiendaWeb, ultimo: r.pedidos[r.pedidos.length - 1].id });
@@ -114,16 +123,22 @@ const Tienda = {
             } finally { this._consultando = false; }
         },
         sonarPedido() {
+            const tono = TONOS.find(t => t.id === this.settings.tonoPedido) || TONOS[0];
             try {
                 const audio = new (window.AudioContext || window.webkitAudioContext)();
-                [0, 0.25].forEach(t => {
-                    const tono = audio.createOscillator(), volumen = audio.createGain();
-                    tono.frequency.value = 880; volumen.gain.value = 0.2;
-                    tono.connect(volumen).connect(audio.destination);
-                    tono.start(audio.currentTime + t); tono.stop(audio.currentTime + t + 0.15);
+                tono.notas.forEach(([hz, inicio, dura]) => {
+                    const osc = audio.createOscillator(), volumen = audio.createGain(), t = audio.currentTime + inicio;
+                    osc.type = tono.onda; osc.frequency.value = hz;
+                    volumen.gain.setValueAtTime(0.3, t); volumen.gain.exponentialRampToValueAtTime(0.01, t + dura);
+                    osc.connect(volumen).connect(audio.destination);
+                    osc.start(t); osc.stop(t + dura);
                 });
-                setTimeout(() => audio.close(), 900);
+                setTimeout(() => audio.close(), Math.max(...tono.notas.map(([, i, d]) => i + d)) * 1000 + 300);
             } catch (e) { /* sin sonido */ }
+        },
+        async cambiarTono(id) {
+            await this.guardarAjuste('tonoPedido', id);
+            this.sonarPedido();
         },
         async copiarEnlace(enlace) {
             try { await navigator.clipboard.writeText(enlace); this.showNotification('Enlace copiado.', 'success'); }
