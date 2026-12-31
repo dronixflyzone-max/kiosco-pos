@@ -122,6 +122,7 @@
         return el('div', `tarjeta pedido-${p.estado}`,
             el('div', 'fila', el('strong', '', `${p.num} · ${p.nombre}`), el('strong', '', plata(p.total))),
             el('div', 'suave', `Entró ${hora(p.fecha)}${p.hora ? ' · retira ' + p.hora : ''} · ${etiqueta}${p.por ? ` · ${p.estado === 'cancelado' ? 'canceló' : 'confirmó'} ${Licencia.PUESTOS[p.por] || p.por}` : ''}`),
+            datos.resumen?.turnoDePedido?.[p.num] ? el('div', '', `🕒 Turno ${datos.resumen.turnoDePedido[p.num]}`) : null,
             p.items.map(i => el('div', '', `${i.qty}${i.kg ? ' kg' : ' ×'} ${i.name}`)),
             acciones.length ? el('div', 'acciones', acciones) : null);
     }

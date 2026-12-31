@@ -182,6 +182,16 @@ const Tienda = {
                 return { nombre: t.nombre, abierto: !t.fin, cantidad: ventas.length, total: Math.round(ventas.reduce((s, v) => s + (Number(v.total) || 0), 0) * 100) / 100 };
             });
         },
+        // En qué turno quedó anotada la venta de cada pedido online: { número: 'Noche' }.
+        turnosDePedidos() {
+            const turnos = this.settings.turnos || [], ahora = new Date().toISOString(), mapa = {};
+            for (const v of this.sales) {
+                const m = v.status === 'completed' && /^Pedido online (\S+) ·/.exec(v.notes || '');
+                const t = m && turnos.find(t => this.esDelTurno(v, t, t.fin || ahora));
+                if (t) mapa[m[1]] = t.nombre;
+            }
+            return Object.fromEntries(Object.entries(mapa).slice(-100));
+        },
         // Los totales del día, para ver desde Caja online o Monitoreo.
         async subirResumen() {
             if (Licencia.puesto() !== 'caja' || !Licencia.codigo()) return;
@@ -194,6 +204,7 @@ const Tienda = {
                 filas: d.filas.map(f => ({ nombre: f.nombre, local: f.local, online: f.online, total: f.total })),
                 totalLocal: d.local, totalOnline: d.online, total: d.total, cobrosFiado: d.cobrosFiado,
                 turnosOnline: this.onlinePorTurno(),
+                turnoDePedido: this.turnosDePedidos(),
                 turno: t ? { nombre: t.nombre, esperado: this.calcularTurno(t, 0).esperado } : null,
                 reponer: this.stockBajo.slice(0, 40).map(p => ({ nombre: p.name, stock: p.stock }))
             }) }) }).catch(() => {});

@@ -1428,6 +1428,7 @@
                             <div class="text-slate-400" style="font-size:12px">{{ p.telefono }} <span v-if="p.hora">· pasa {{ p.hora }}</span> · entró {{ cuandoEntro(p) }}</div>
                             <div v-for="i in p.items" :key="i.productId" style="font-size:13px">{{ i.qty }}{{ i.kg ? ' kg' : ' ×' }} {{ i.name }}</div>
                             <div style="font-weight:800;margin-top:4px">Total {{ formatCurrency(p.total) }}</div>
+                            <div v-if="turnosDePedidos()[p.num]" style="font-size:12px;font-weight:800">🕒 Turno {{ turnosDePedidos()[p.num] }}</div>
                             <div v-if="p.totalCliente !== p.total" style="color:#f59e0b;font-size:12px;font-weight:700">Ojo: el cliente vio {{ formatCurrency(p.totalCliente) }}</div>
                             <div v-if="p.estado === 'nuevo'">
                                 <button type="button" @click="confirmarPedido(p)" style="padding:12px 14px;border-radius:10px;font-weight:800;font-size:14px;margin-top:10px;width:100%;background:#10b981;color:#052e22">✅ Entró la plata: confirmar y avisar</button>
@@ -1438,7 +1439,7 @@
                                 <button type="button" @click="entregarPedido(p)" style="padding:12px 14px;border-radius:10px;font-weight:800;font-size:14px;margin-top:10px;width:100%;background:#10b981;color:#052e22">📦 Entregado</button>
                             </div>
                         </div>
-                        <div v-for="p in pedidosCerrados" :key="p.id" class="text-slate-400" style="font-size:12px;margin-top:8px">{{ p.num }} · {{ p.nombre }} · {{ formatCurrency(p.total) }} · {{ p.estado }}<span v-if="p.por"> · {{ p.estado === 'cancelado' ? 'canceló' : 'confirmó' }} {{ nombrePuesto(p.por) }}</span></div>
+                        <div v-for="p in pedidosCerrados" :key="p.id" class="text-slate-400" style="font-size:12px;margin-top:8px">{{ p.num }} · {{ p.nombre }} · {{ formatCurrency(p.total) }} · {{ p.estado }}<strong v-if="turnosDePedidos()[p.num]"> · 🕒 Turno {{ turnosDePedidos()[p.num] }}</strong><span v-if="p.por"> · {{ p.estado === 'cancelado' ? 'canceló' : 'confirmó' }} {{ nombrePuesto(p.por) }}</span></div>
                     </div>
                     <form class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl border border-slate-200 dark:border-slate-700" style="padding:16px;margin-bottom:12px" @submit.prevent="crearTienda">
                         <h2 style="font-size:18px;font-weight:800">Mi tienda</h2>
