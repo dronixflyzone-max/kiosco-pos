@@ -572,6 +572,16 @@
                         </div>
                     </div>
 
+                    <!-- Lo de hoy: no depende del período elegido -->
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px">
+                        <div v-for="x in pendientes" :key="x.vista" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" style="border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px">
+                            <span class="text-slate-500 dark:text-slate-400" style="font-size:12px;font-weight:800">{{ x.titulo }}</span>
+                            <strong class="text-slate-900 dark:text-white" style="font-size:20px">{{ x.valor }}</strong>
+                            <span class="text-slate-500 dark:text-slate-400" style="font-size:12px">{{ x.detalle }}</span>
+                            <button type="button" @click="changeView(x.vista)" style="margin-top:auto;padding:8px;border-radius:10px;border:1px solid #10b981;color:#10b981;font-weight:800;font-size:12px">{{ x.boton }}</button>
+                        </div>
+                    </div>
+
                     <!-- Metric KPI Cards -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <!-- Revenue Card -->

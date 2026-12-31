@@ -37,6 +37,22 @@ const Negocio = {
             return { perdido: sumar(lista.filter(m => m.tipo !== 'Devolución de cliente'), m => m.costo), devuelto: sumar(lista, m => m.devuelto), cantidad: lista.length };
         },
         totalFiado() { return sumar(this.customers, c => Math.max(0, this.deudaCliente(c))); },
+        // Lo que el dueño tiene que mirar hoy, arriba del Resumen.
+        pendientes() {
+            const deben = this.customers.filter(c => this.deudaCliente(c) > 0);
+            const acreedores = this.proveedores.filter(p => this.deudaProveedor(p.id) > 0);
+            const cuantos = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+            return [
+                { titulo: '💵 En la caja debería haber', valor: this.turnoAbierto ? this.formatCurrency(this.calcularTurno(this.turnoAbierto, 0).esperado) : '—',
+                  detalle: this.turnoAbierto ? 'Turno ' + this.turnoAbierto.nombre + ' abierto' : 'No hay turno abierto', boton: this.turnoAbierto ? 'Cerrar turno' : 'Abrir turno', vista: 'shifts' },
+                { titulo: '🤝 Te deben de fiado', valor: this.formatCurrency(this.totalFiado),
+                  detalle: deben.length ? deben.slice(0, 3).map(c => c.name).join(', ') + (deben.length > 3 ? ' y ' + (deben.length - 3) + ' más' : '') : 'Nadie te debe', boton: 'Cobrar', vista: 'customers' },
+                { titulo: '🚚 Debés a proveedores', valor: this.formatCurrency(acreedores.reduce((t, p) => t + this.deudaProveedor(p.id), 0)),
+                  detalle: acreedores.length ? cuantos(acreedores.length, 'proveedor', 'proveedores') : 'Estás al día', boton: 'Ver y pagar', vista: 'suppliers' },
+                { titulo: '🛒 Pedidos online', valor: String(this.pedidosActivos.length),
+                  detalle: this.pedidosActivos.length ? 'Esperando que los atiendas' : 'No hay pedidos pendientes', boton: 'Ver pedidos', vista: 'store' }
+            ];
+        },
         remitoTotal() { return this.remito ? sumar(this.remito.items, i => i.cantidad * i.costo) : 0; },
         remitoCoincidencias() {
             const t = this.remito?.buscar?.trim();
