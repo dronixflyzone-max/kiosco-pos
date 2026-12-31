@@ -110,6 +110,7 @@ createApp({
                 { titulo: "Pedidos online", texto: "En \"Pedidos online\" poné el WhatsApp del local y tu alias y tocá \"Crear mi tienda\". Mandá el enlace a tus clientes. El pedido te llega por WhatsApp: copiá el mensaje entero, pegalo en \"Cargar pedido\". Los pedidos online se pagan antes, por transferencia: cuando veas la plata tocá \"Entró la plata: confirmar y avisar\" (ahí se registra la venta y se descuenta el stock). Cuando lo retira, tocá \"Entregado\". Para devolver uno ya pagado, anulá la venta en \"Ventas\". Si cambiás precios, creá el enlace de nuevo. Con la caja activada podés tocar \"Activar tienda automática\": enlace fijo, precios y stock al día, y los pedidos entran solos. No entregues solo por la foto del comprobante: mirá que la plata esté en tu cuenta. Arriba de los pedidos elegís el sonido del aviso y lo probás con \"Probar\". En \"Ventas\" los pedidos de la tienda salen marcados como ONLINE y podés ver solo esos." },
                 { titulo: "Varios equipos", texto: "Tu paquete incluye hasta 3 equipos con el mismo código. La Caja 1 cobra y maneja productos, stock y tienda. La Caja online suena con cada pedido y confirma, cancela o entrega. Monitoreo solo mira las ventas del día, la caja y lo que hay que reponer. El puesto se cambia abajo a la izquierda, en \"✓ Activada\"; ahí también podés desactivar el equipo. Si usás un solo equipo, hace todo." },
                 { titulo: "Merma, devoluciones y borrados", texto: "En \"Productos\" tocá \"Merma / devolución\" para anotar vencidos, roturas o lo que te devolvió un cliente: el stock se ajusta solo. Borrar ventas o turnos, y reabrir un turno, pide la clave del dueño. Después tocá \"Bloquear\" en el menú Kiosko. En \"Resumen\" ves lo más vendido y lo que menos sale." },
+                { titulo: "Cierres", texto: "En \"Cierres\" ves cada caja cerrada, buscando por fecha y turno: la cuenta, los productos vendidos y cada venta. Arriba de cada día está la suma de todos sus turnos, y podés bajarlo para Excel. Al cerrar un turno, \"Ventas\" vuelve a empezar de cero." },
                 { titulo: "Avisos y Mi Claudia", texto: "\"📌 Avisos\" es tu libretita dentro de la caja. Con la caja activada, tocá \"Asistente Mi Claudia\" y pedile que te avise por WhatsApp." },
                 { titulo: "Menú del dueño", texto: "\"☰ Kiosko\" tiene tu clave: ahí cambiás el nombre, logo, foto y rubros, entrás a Configuración, agregás vendedores y descargás el resumen. Anotá la clave: no se puede recuperar." },
                 { titulo: "Cuidá tus datos", texto: "Todo queda guardado en este equipo. Con la primera venta del día y al cerrar cada turno se descarga sola una copia (queda en \"Descargas\"). También podés usar \"Guardar una copia\" en \"Configuración\", y con \"Restaurar una copia\" la recuperás. Cada tanto pasá una copia a otro lado (WhatsApp, Drive): si se rompe el equipo, las de \"Descargas\" se pierden." },
@@ -1698,8 +1699,8 @@ createApp({
 
         // Planilla del Resumen (período elegido). Separador ";" y coma decimal: así la abre Excel en castellano.
         // Con un turno cerrado, la planilla es solo de esa caja.
-        descargarResumen(turno) {
-            const caja = turno?.fin ? turno : null, enCaja = x => x.date >= caja.inicio && x.date <= caja.fin;
+        descargarResumen(pedido) {
+            const caja = pedido?.fin ? [pedido] : pedido?.turnos ? [...pedido.turnos].reverse() : null, enCaja = x => caja.some(t => x.date >= t.inicio && x.date <= t.fin);
             const ventas = caja ? this.sales.filter(enCaja) : this.getFilteredSalesForReports();
             const gastos = caja ? this.expenses.filter(enCaja) : this.getFilteredExpensesForReports();
             const cobradas = ventas.filter(v => v.status === 'completed');
@@ -1708,11 +1709,11 @@ createApp({
             const num = n => String(Math.round((Number(n) || 0) * 100) / 100).replace('.', ',');
             const txt = t => { let s = String(t ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
             const fecha = d => new Date(d).toLocaleDateString('es-AR'), hora = d => new Date(d).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
-            const periodo = caja ? `Caja ${caja.nombre} del ${fecha(caja.inicio)} ${hora(caja.inicio)} al ${fecha(caja.fin)} ${hora(caja.fin)}` : { '7days': 'Últimos 7 días', '30days': 'Últimos 30 días', thisMonth: 'Este mes', custom: `${this.customStartDate || 'inicio'} a ${this.customEndDate || 'hoy'}` }[this.reportRange] || '';
+            const periodo = caja ? (pedido.turnos ? `Cierre del día ${pedido.texto}` : `Caja ${pedido.nombre} del ${fecha(pedido.inicio)} ${hora(pedido.inicio)} al ${fecha(pedido.fin)} ${hora(pedido.fin)}`) : { '7days': 'Últimos 7 días', '30days': 'Últimos 30 días', thisMonth: 'Este mes', custom: `${this.customStartDate || 'inicio'} a ${this.customEndDate || 'hoy'}` }[this.reportRange] || '';
             const filas = [
                 [txt('Resumen'), txt(periodo)], [txt('Ventas'), num(m.netSales)], [txt('Ganancia'), num(m.netProfit)],
                 [txt('Tickets'), m.transactionCount], [txt('Gastos'), num(m.totalExpenses)], [],
-                ...this.filasDeCuentas(ventas, num, txt, caja && [caja]),
+                ...this.filasDeCuentas(ventas, num, txt, caja),
                 ['Fecha', 'Hora', 'Ticket', 'Producto', 'Cantidad', 'Precio unitario', 'Importe', 'Forma de pago', 'Cliente', 'Estado'].map(txt)
             ];
             ventas.forEach(v => (v.items || []).forEach(i => filas.push([txt(fecha(v.date)), txt(hora(v.date)), txt(v.invoiceNumber), txt(i.name), num(i.qty), num(i.price), num(i.total), txt(this.es(v.paymentMethod)), txt(v.customerName), txt(this.es(v.status))])));
@@ -1722,10 +1723,10 @@ createApp({
             }
             const url = URL.createObjectURL(new Blob(['\ufeff' + filas.map(f => f.join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
             const a = document.createElement('a');
-            a.href = url; a.download = `${caja ? 'caja' : 'resumen_kiosco'}_${new Date().toLocaleDateString('sv')}${caja ? '_' + hora(caja.fin).replace(':', '-') : ''}.csv`;
+            a.href = url; a.download = !caja ? `resumen_kiosco_${new Date().toLocaleDateString('sv')}.csv` : pedido.turnos ? `cierre_del_dia_${pedido.fecha}.csv` : `caja_${new Date(pedido.fin).toLocaleDateString('sv')}_${hora(pedido.fin).replace(':', '-')}.csv`;
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-            this.showNotification(caja ? "Planilla de la caja descargada." : "Resumen descargado.", "success");
+            this.showNotification(caja ? "Planilla del cierre descargada." : "Resumen descargado.", "success");
         },
 
         // ── CHARTS ──
@@ -1813,7 +1814,7 @@ createApp({
         },
         formatCurrency(val) { const num = Number(val) || 0; return `${this.settings.currency} ${num.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`; },
 
-        es(t) { return ({ dashboard: 'Resumen', register: 'Caja', sales: 'Ventas', inventory: 'Productos', customers: 'Clientes', expenses: 'Gastos', settings: 'Configuración', Cash: 'Efectivo', Fiado: 'Fiado', suppliers: 'Proveedores', shifts: 'Turnos', store: 'Pedidos online', Card: 'Débito / Crédito', 'Mobile Pay': 'Transferencia / QR', 'Bank Transfer': 'Transferencia', 'Direct Debit': 'Débito automático', completed: 'cobrada', refunded: 'anulada', active: 'a la venta', inactive: 'oculto', Rent: 'Alquiler', Utilities: 'Servicios', Marketing: 'Publicidad', 'Supplier Invoices': 'Proveedores', 'Store Supplies': 'Insumos', Wages: 'Sueldos', Insurance: 'Seguro', General: 'Varios', Manager: 'Encargado', Cashier: 'Vendedor', 'Open POS Register': 'Abrir la caja', 'Open Dashboard': 'Abrir el resumen', 'Open Inventory': 'Abrir productos', 'Open Sales History': 'Abrir ventas', 'Open Checkout': 'Cobrar', 'Toggle Camera Barcode Scanner': 'Leer código con la cámara', 'Toggle Shortcuts Help': 'Ver atajos', 'Close Modal / Cancel': 'Cerrar' })[t] || t; },
+        es(t) { return ({ dashboard: 'Resumen', register: 'Caja', sales: 'Ventas', inventory: 'Productos', customers: 'Clientes', expenses: 'Gastos', settings: 'Configuración', Cash: 'Efectivo', Fiado: 'Fiado', suppliers: 'Proveedores', closures: 'Cierres', shifts: 'Turnos', store: 'Pedidos online', Card: 'Débito / Crédito', 'Mobile Pay': 'Transferencia / QR', 'Bank Transfer': 'Transferencia', 'Direct Debit': 'Débito automático', completed: 'cobrada', refunded: 'anulada', active: 'a la venta', inactive: 'oculto', Rent: 'Alquiler', Utilities: 'Servicios', Marketing: 'Publicidad', 'Supplier Invoices': 'Proveedores', 'Store Supplies': 'Insumos', Wages: 'Sueldos', Insurance: 'Seguro', General: 'Varios', Manager: 'Encargado', Cashier: 'Vendedor', 'Open POS Register': 'Abrir la caja', 'Open Dashboard': 'Abrir el resumen', 'Open Inventory': 'Abrir productos', 'Open Sales History': 'Abrir ventas', 'Open Checkout': 'Cobrar', 'Toggle Camera Barcode Scanner': 'Leer código con la cámara', 'Toggle Shortcuts Help': 'Ver atajos', 'Close Modal / Cancel': 'Cerrar' })[t] || t; },
 
         formatDateTime(isoStr) {
             if (!isoStr) return '';

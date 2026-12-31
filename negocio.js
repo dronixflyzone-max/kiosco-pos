@@ -19,6 +19,10 @@ const Negocio = {
             merma: null,          // { productId, tipo, cantidad, devuelto }
             ventasMarcadas: [],
             soloOnline: false,
+            verVentasViejas: false,
+            cierreFecha: '',
+            cierreNombre: '',
+            cierreAbierto: null,
             cierre: { contado: '', retiros: '' }
         };
     },
@@ -29,7 +33,31 @@ const Negocio = {
         turnoAbierto() { return (this.settings.turnos || []).find(t => !t.fin) || null; },
         turnosCerrados() { return (this.settings.turnos || []).filter(t => t.fin).reverse().slice(0, 30); },
         cuentaTurno() { return this.turnoAbierto ? this.calcularTurno(this.turnoAbierto, this.cierre.retiros) : null; },
-        ventasVisibles() { return this.soloOnline ? this.sales.filter(s => this.pedidoOnline(s)) : this.sales; },
+        // Ventas arranca en cero después de cada cierre; las anteriores quedan en Cierres.
+        ultimoCierre() { return (this.settings.turnos || []).reduce((u, t) => t.fin && t.fin > u ? t.fin : u, ''); },
+        ventasVisibles() {
+            const lista = this.verVentasViejas ? this.sales : this.sales.filter(s => s.date > this.ultimoCierre);
+            return this.soloOnline ? lista.filter(s => this.pedidoOnline(s)) : lista;
+        },
+        // Un grupo por día (el día en que se abrió el turno), con la suma de todos sus turnos.
+        diasCerrados() {
+            const dias = new Map();
+            for (const t of (this.settings.turnos || []).filter(t => t.fin).sort((a, b) => b.inicio.localeCompare(a.inicio))) {
+                const fecha = new Date(t.inicio).toLocaleDateString('sv');
+                if (!dias.has(fecha)) dias.set(fecha, []);
+                dias.get(fecha).push(t);
+            }
+            const todos = this.settings.turnos || [];
+            const fuera = v => v.status === 'completed' && !todos.some(t => v.date >= t.inicio && v.date <= (t.fin || '9999'));
+            return [...dias].filter(([fecha]) => !this.cierreFecha || fecha === this.cierreFecha).map(([fecha, turnos]) => {
+                const suma = f => sumar(turnos, f), sueltas = this.sales.filter(v => fuera(v) && new Date(v.date).toLocaleDateString('sv') === fecha);
+                return { fecha, turnos, texto: new Date(fecha + 'T12:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+                    lista: turnos.filter(t => !this.cierreNombre || t.nombre === this.cierreNombre),
+                    total: suma(t => t.cuenta.total), cantidad: suma(t => t.cuenta.cantidad), efectivo: suma(t => t.cuenta.efectivo), transferencia: suma(t => t.cuenta.transferencia),
+                    tarjeta: suma(t => t.cuenta.tarjeta), fiado: suma(t => t.cuenta.fiado), diferencia: suma(t => t.diferencia),
+                    productos: this.productosDe(turnos), fueraCantidad: sueltas.length, fueraTotal: sumar(sueltas, v => v.total) };
+            }).filter(d => d.lista.length).slice(0, 31);
+        },
         onlinePeriodo() {
             const lista = this.getFilteredSalesForReports().filter(s => s.status === 'completed' && this.pedidoOnline(s));
             return { cantidad: lista.length, total: sumar(lista, s => s.total) };
@@ -267,6 +295,17 @@ const Negocio = {
             this.showNotification('Anotado: se ajustó el stock.', 'success');
         },
 
+        ventasDe(turnos) { return this.sales.filter(v => v.status === 'completed' && turnos.some(t => v.date >= t.inicio && v.date <= t.fin)); },
+        productosDe(turnos) {
+            const m = new Map();
+            for (const v of this.ventasDe(turnos)) for (const i of v.items || []) {
+                const p = m.get(i.productId ?? i.name) || { name: i.name, kg: i.tipo === 'kg', cant: 0, total: 0 };
+                p.cant = Math.round((p.cant + Number(i.qty)) * 1000) / 1000; p.total = centavos(p.total + (Number(i.total) || 0));
+                m.set(i.productId ?? i.name, p);
+            }
+            return [...m.values()].sort((a, b) => b.total - a.total);
+        },
+        verCierre(id) { this.cierreAbierto = this.cierreAbierto === id ? null : id; },
         textoDiferencia(d) { return d === 0 ? 'Caja justa' : d > 0 ? 'Sobran ' + this.formatCurrency(d) : 'Faltan ' + this.formatCurrency(-d); }
     }
 };

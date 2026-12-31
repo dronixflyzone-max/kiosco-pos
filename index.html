@@ -122,6 +122,11 @@
                         <i class="fa-solid fa-clock w-5 mr-3 text-lg"></i>
                         Turnos
                     </button>
+                    <button title="Cajas cerradas y cierre del día" @click="changeView('closures')" 
+                            :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'closures' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
+                        <i class="fa-solid fa-clipboard-check w-6 mr-3 text-lg"></i>
+                        Cierres
+                    </button>
                     <button title="Pedidos de clientes" @click="changeView('store')" 
                             :class="['flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150', currentView === 'store' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-store w-5 mr-3 text-lg"></i>
@@ -212,6 +217,11 @@
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'shifts' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
                         <i class="fa-solid fa-clock w-6 mr-3 text-xl"></i>
                         Turnos
+                    </button>
+                    <button title="Cajas cerradas y cierre del día" @click="changeView('closures')" 
+                            :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'closures' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
+                        <i class="fa-solid fa-clipboard-check w-6 mr-3 text-xl"></i>
+                        Cierres
                     </button>
                     <button title="Pedidos de clientes" @click="changeView('store')" 
                             :class="['flex items-center w-full px-4 py-3 text-base font-medium rounded-lg transition-colors', currentView === 'store' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white']">
@@ -504,6 +514,7 @@
                         <i v-if="currentView === 'suppliers'" class="fa-solid fa-truck text-emerald-500"></i>
                         <i v-if="currentView === 'shifts'" class="fa-solid fa-clock text-emerald-500"></i>
                         <i v-if="currentView === 'store'" class="fa-solid fa-store text-emerald-500"></i>
+                        <i v-if="currentView === 'closures'" class="fa-solid fa-clipboard-check text-emerald-500"></i>
                         <i v-if="currentView === 'settings'" class="fa-solid fa-sliders text-emerald-500"></i>
                         {{ es(currentView) }}
                     </h1>
@@ -976,7 +987,8 @@
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-700">
                         <div>
                             <h2 class="text-lg font-bold text-slate-900 dark:text-white">Ventas hechas</h2>
-                            <p class="text-xs text-slate-500">Mirá ventas anteriores, reimprimí el ticket o anulá una venta.</p>
+                            <p class="text-xs text-slate-500">Las ventas desde el último cierre. Reimprimí el ticket o anulá una venta.</p>
+                            <label v-if="ultimoCierre" class="text-slate-900 dark:text-white" style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;font-weight:800"><input type="checkbox" v-model="verVentasViejas" @change="ventasMarcadas = []" style="width:22px;height:22px">Ver también las ya cerradas</label>
                         </div>
                         <div class="flex items-center gap-2">
                             <button title="Bajar las ventas en una planilla" @click="exportSalesCSV" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-slate-200 dark:border-slate-600">
@@ -1041,8 +1053,8 @@
                                         </button>
                                     </td>
                                 </tr>
-                                <tr v-if="sales.length === 0">
-                                    <td colspan="10" class="py-10 text-center text-slate-400">Todavía no hay ventas.</td>
+                                <tr v-if="ventasVisibles.length === 0">
+                                    <td colspan="10" class="py-10 text-center text-slate-400">{{ ultimoCierre && !verVentasViejas ? 'Todavía no hay ventas desde el último cierre. Las anteriores están en Cierres.' : 'Todavía no hay ventas.' }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -1303,6 +1315,61 @@
                         <div>Vendido {{ formatCurrency(t.cuenta.total) }} · Contado {{ formatCurrency(t.contado) }} · <strong :style="{ color: t.diferencia < 0 ? '#ef4444' : '#10b981' }">{{ textoDiferencia(t.diferencia) }}</strong></div>
                         <button type="button" @click="reabrirTurno(t)" style="padding:8px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:6px;margin-right:8px">🔒 Reabrir</button>
                         <button type="button" @click="borrarTurno(t)" style="padding:8px 14px;border-radius:10px;border:1px solid #ef4444;color:#ef4444;font-weight:800;font-size:13px;margin-top:6px">🔒 Borrar</button>
+                    </div>
+                </div>
+
+                <div v-if="currentView === 'closures'" class="text-slate-900 dark:text-white">
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700" style="padding:16px">
+                        <h2 style="font-size:18px;font-weight:800">Cierres de caja y del día</h2>
+                        <p style="font-size:13px;opacity:.75">Acá quedan guardadas las cajas cerradas. Cada día suma todos sus turnos. Tocá un turno para ver cómo quedó.</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:10px;font-size:13px;font-weight:700">
+                            <label>Fecha<input type="date" v-model="cierreFecha" class="bg-slate-50 dark:bg-slate-700" style="display:block;padding:8px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
+                            <label>Turno<select v-model="cierreNombre" class="bg-slate-50 dark:bg-slate-700" style="display:block;padding:9px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"><option value="">Todos</option><option>Mañana</option><option>Tarde</option><option>Noche</option></select></label>
+                            <button v-if="cierreFecha || cierreNombre" type="button" @click="cierreFecha = ''; cierreNombre = ''" style="padding:9px 14px;border-radius:10px;border:1px solid #10b981">Ver todo</button>
+                        </div>
+                        <p v-if="turnoAbierto" style="margin-top:10px;font-size:13px;font-weight:700;color:#f59e0b">Hay un turno abierto ({{ turnoAbierto.nombre }}). Aparece acá cuando lo cierres.</p>
+                        <p v-if="!diasCerrados.length" style="margin-top:14px">{{ cierreFecha || cierreNombre ? 'No hay cierres con esa búsqueda.' : 'Todavía no hay cajas cerradas. Se cierran desde Turnos.' }}</p>
+                    </div>
+
+                    <div v-for="d in diasCerrados" :key="d.fecha" class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700" style="padding:16px;margin-top:12px">
+                        <div style="border:2px solid #10b981;border-radius:14px;padding:12px">
+                            <div style="font-size:12px;font-weight:800;color:#10b981">CIERRE DEL DÍA · suma de {{ d.turnos.length }} {{ d.turnos.length === 1 ? 'turno' : 'turnos' }}</div>
+                            <div style="font-weight:800;text-transform:capitalize">{{ d.texto }}</div>
+                            <div style="font-size:26px;font-weight:900">{{ formatCurrency(d.total) }}<span style="font-size:13px;font-weight:700;opacity:.7"> en {{ d.cantidad }} {{ d.cantidad === 1 ? 'venta' : 'ventas' }}</span></div>
+                            <div style="font-size:13px">Efectivo {{ formatCurrency(d.efectivo) }} · Transferencia {{ formatCurrency(d.transferencia) }} · Tarjeta {{ formatCurrency(d.tarjeta) }} · Fiado {{ formatCurrency(d.fiado) }}</div>
+                            <div style="font-weight:800" :style="{ color: d.diferencia < 0 ? '#ef4444' : '#10b981' }">{{ textoDiferencia(d.diferencia) }}</div>
+                            <p v-if="d.fueraCantidad" style="font-size:13px;font-weight:700;color:#f59e0b">Ojo: {{ d.fueraCantidad }} {{ d.fueraCantidad === 1 ? 'venta' : 'ventas' }} sin turno abierto ({{ formatCurrency(d.fueraTotal) }}), no sumadas acá.</p>
+                            <details style="margin-top:6px;font-size:13px"><summary style="font-weight:800;cursor:pointer">Productos vendidos en el día ({{ d.productos.length }})</summary>
+                                <div v-for="p in d.productos" :key="p.name" style="display:flex;justify-content:space-between;gap:10px"><span>{{ p.cant }} {{ p.kg ? 'kg' : '×' }} {{ p.name }}</span><strong>{{ formatCurrency(p.total) }}</strong></div>
+                            </details>
+                            <button type="button" @click="descargarResumen(d)" style="margin-top:8px;padding:8px 14px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:13px">⬇ Excel del día</button>
+                        </div>
+
+                        <div v-for="t in d.lista" :key="t.id" style="margin-top:10px;border:1px solid rgba(100,116,139,.45);border-radius:12px;overflow:hidden">
+                            <button type="button" @click="verCierre(t.id)" :aria-expanded="cierreAbierto === t.id" style="display:flex;width:100%;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:12px;text-align:left;font-size:14px">
+                                <span><strong>{{ cierreAbierto === t.id ? '▾' : '▸' }} {{ t.nombre }}</strong> · {{ formatDateTime(t.inicio) }} a {{ formatDateTime(t.fin) }} · {{ t.cajero }}</span>
+                                <span><strong>{{ formatCurrency(t.cuenta.total) }}</strong> · <strong :style="{ color: t.diferencia < 0 ? '#ef4444' : '#10b981' }">{{ textoDiferencia(t.diferencia) }}</strong></span>
+                            </button>
+                            <div v-if="cierreAbierto === t.id" style="padding:0 12px 12px;font-size:13px;line-height:1.8">
+                                <p style="font-weight:800">Plata en el cajón</p>
+                                <div style="display:flex;justify-content:space-between"><span>Al empezar</span><strong>{{ formatCurrency(t.cuenta.inicial) }}</strong></div>
+                                <div style="display:flex;justify-content:space-between"><span>+ Ventas en efectivo</span><strong>{{ formatCurrency(t.cuenta.efectivo) }}</strong></div>
+                                <div style="display:flex;justify-content:space-between"><span>+ Fiado cobrado en efectivo</span><strong>{{ formatCurrency(t.cuenta.cobros) }}</strong></div>
+                                <div style="display:flex;justify-content:space-between"><span>− Proveedores</span><strong>{{ formatCurrency(t.cuenta.proveedores) }}</strong></div>
+                                <div style="display:flex;justify-content:space-between"><span>− Devoluciones</span><strong>{{ formatCurrency(t.cuenta.devoluciones) }}</strong></div>
+                                <div style="display:flex;justify-content:space-between"><span>− Retiros</span><strong>{{ formatCurrency(t.cuenta.retiros) }}</strong></div>
+                                <div style="display:flex;justify-content:space-between;border-top:2px solid #10b981"><span>Tenía que haber</span><strong>{{ formatCurrency(t.cuenta.esperado) }}</strong></div>
+                                <div style="display:flex;justify-content:space-between"><span>Contado</span><strong>{{ formatCurrency(t.contado) }}</strong></div>
+                                <p style="font-weight:800;margin-top:8px">Productos vendidos en este turno</p>
+                                <div v-for="p in productosDe([t])" :key="p.name" style="display:flex;justify-content:space-between;gap:10px"><span>{{ p.cant }} {{ p.kg ? 'kg' : '×' }} {{ p.name }}</span><strong>{{ formatCurrency(p.total) }}</strong></div>
+                                <p style="font-weight:800;margin-top:8px">Ventas</p>
+                                <div v-for="v in ventasDe([t])" :key="v.id" style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(100,116,139,.3)">
+                                    <span>{{ formatDateTime(v.date) }} · {{ v.invoiceNumber }} · {{ es(v.paymentMethod) }}</span>
+                                    <span><strong>{{ formatCurrency(v.total) }}</strong> <button type="button" @click="openReceipt(v)" style="color:#10b981;font-weight:800;margin-left:6px">Ticket</button></span>
+                                </div>
+                                <button type="button" @click="descargarResumen(t)" style="margin-top:10px;padding:8px 14px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:13px">⬇ Excel de este turno</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
