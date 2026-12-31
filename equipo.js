@@ -103,13 +103,26 @@
             ...cerrados.map(p => tarjetaPedido(p, false)));
     }
 
+    // Los pedidos online vienen del servidor: se ven aunque la Caja 1 esté cerrada.
+    function onlineDeHoy() {
+        const hoy = new Date().toDateString();
+        const pagados = datos.pedidos.filter(p => ['confirmado', 'entregado'].includes(p.estado) && new Date(p.fecha).toDateString() === hoy);
+        return { total: pagados.reduce((t, p) => t + p.total, 0), pagados: pagados.length, pendientes: datos.pedidos.filter(p => p.estado === 'nuevo').length };
+    }
+    function tarjetaOnline() {
+        const o = onlineDeHoy();
+        return el('div', 'tarjeta', el('div', 'suave', '🌐 Caja online: vendido hoy'), el('div', 'grande', plata(o.total)),
+            el('div', 'suave', `Pedidos pagados: ${o.pagados} · Esperando pago: ${o.pendientes}`));
+    }
+
     function pintarMonitor() {
         const r = datos.resumen;
-        if (!r) { $('monitor').replaceChildren(el('p', 'suave', 'La Caja 1 todavía no mandó datos. Abrila con internet y esperá un minuto.')); return; }
+        if (!r) { $('monitor').replaceChildren(tarjetaOnline(), el('p', 'suave', 'La Caja 1 todavía no mandó datos. Abrila con internet y esperá un minuto.')); return; }
         const minutos = Math.round((Date.now() - new Date(datos.actualizado)) / 60000);
         const esHoy = r.dia === new Date().toDateString();
         const fila = (nombre, a, b, c, tag = 'td') => el('tr', '', [nombre, a, b, c].map(x => el(tag, '', x)));
         $('monitor').replaceChildren(
+            tarjetaOnline(),
             el('div', minutos > 5 ? 'alerta' : 'suave', minutos > 5 ? `⚠️ Datos de ${hora(datos.actualizado)}: la Caja 1 está apagada, cerrada o sin internet.` : `Caja 1 actualizada a las ${hora(datos.actualizado)}.`),
             el('div', 'tarjeta', el('div', 'suave', esHoy ? 'Vendido hoy' : 'Vendido el último día que abrió'), el('div', 'grande', plata(r.total)),
                 el('table', '', fila('', 'Local', 'Online', 'Total', 'th'), (r.filas || []).map(f => fila(f.nombre, plata(f.local), plata(f.online), plata(f.total))),
