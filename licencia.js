@@ -141,6 +141,7 @@ const Licencia = (() => {
         const como = tipo === 'prueba' || tipo === 'vencida' ? tipo : 'activada';
         // Quien nunca estuvo en prueba avisada no hace falta que avise que activó.
         if (como === 'activada' && !d.aviso) return;
+        if (como === 'prueba' && !d.contacto?.completo) return;
         const marca = new Date().toDateString() + como + (d.contacto ? d.contacto.whatsapp + d.contacto.nombre : '');
         if (d.aviso === marca) return;
         try {
@@ -149,34 +150,58 @@ const Licencia = (() => {
         } catch (e) { /* sin internet: se intenta otro día */ }
     }
 
-    // Pregunta una sola vez, sin tapar la caja y sin obligar.
+    // En la prueba hay que decir quién es: sin eso no se puede usar la caja. El código activa sin pasar por acá.
+    let registro;
+    const faltaRegistro = () => !ejemplo && estado().tipo === 'prueba' && !leer().contacto?.completo;
+
     function pedirContacto() {
-        const d = leer();
-        if (d.preguntado || estado().tipo !== 'prueba') return;
-        const tarjeta = crear('form', 'position:fixed;left:8px;right:8px;bottom:52px;margin:0 auto;max-width:340px;z-index:80;background:#1e293b;color:#f8fafc;border:1px solid #10b981;border-radius:16px;padding:16px;font-family:sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)');
-        tarjeta.append(crear('strong', 'font-size:15px', '¿Te ayudamos con la prueba?'),
-            crear('p', 'margin:6px 0 0;font-size:13px;line-height:1.4', 'Si dejás tus datos, te escribimos por WhatsApp. Es opcional.'));
-        const campos = [['nombre', 'Nombre de tu comercio', 80], ['rubro', 'Rubro (kiosco, verdulería…)', 40], ['whatsapp', 'Tu WhatsApp', 30]].map(([nombre, texto, largo]) => {
-            const i = crear('input', 'display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:#f8fafc;font-size:16px');
-            i.name = nombre; i.placeholder = texto; i.maxLength = largo; i.setAttribute('aria-label', texto);
-            if (nombre === 'whatsapp') i.inputMode = 'tel';
+        if (registro || !faltaRegistro()) return;
+        registro = crear('div', 'position:fixed;inset:0;z-index:10001;background:#0f172a;display:flex;overflow-y:auto;padding:12px');
+        registro.setAttribute('role', 'dialog');
+        registro.setAttribute('aria-modal', 'true');
+        const tarjeta = crear('form', 'margin:auto;width:100%;max-width:360px;box-sizing:border-box;background:#1e293b;color:#f8fafc;border:1px solid #10b981;border-radius:16px;padding:20px;font-family:sans-serif');
+        tarjeta.append(crear('strong', 'font-size:19px', 'Empezá tus 7 días gratis'),
+            crear('p', 'margin:6px 0 0;font-size:13px;line-height:1.4', 'Contanos quién sos. Te podemos escribir por WhatsApp para ayudarte.'));
+        const estilo = 'display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:11px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:#f8fafc;font-size:16px';
+        const campo = (nombre, texto, largo) => {
+            const i = crear('input', estilo);
+            i.name = nombre; i.placeholder = texto; i.maxLength = largo; i.required = true; i.setAttribute('aria-label', texto);
             tarjeta.append(i);
             return i;
+        };
+        const persona = campo('persona', 'Tu nombre y apellido', 40);
+        const comercio = campo('comercio', 'Nombre de tu comercio', 38);
+        const rubro = campo('rubro', 'Rubro (kiosco, verdulería…)', 24);
+        const cajas = crear('select', estilo);
+        cajas.required = true;
+        cajas.setAttribute('aria-label', 'Cuántas cajas tiene tu comercio');
+        [['', '¿Cuántas cajas tenés?'], ['1 caja', '1 caja'], ['2 cajas', '2 cajas'], ['3 cajas', '3 cajas'], ['4 o más cajas', '4 o más']].forEach(([valor, texto]) => {
+            const o = crear('option', '', texto); o.value = valor; cajas.append(o);
         });
+        tarjeta.append(cajas);
+        const whatsapp = campo('whatsapp', 'Tu WhatsApp con código de área', 20);
+        whatsapp.inputMode = 'tel';
+        const error = crear('p', 'color:#f87171;font-weight:700;font-size:13px;margin:8px 0 0');
+        error.setAttribute('role', 'alert');
         const enlace = crear('a', 'display:inline-block;margin-top:8px;font-size:12px;color:#94a3b8', 'Qué hacemos con tus datos');
         enlace.href = 'privacy.html'; enlace.target = '_blank';
-        const si = crear('button', VERDE, 'Quiero ayuda');
-        const no = crear('button', BORDE, 'Ahora no');
-        no.type = 'button';
-        const listo = contacto => { guardar({ ...leer(), preguntado: true, ...(contacto ? { contacto } : {}) }); tarjeta.remove(); avisar(); };
-        no.onclick = () => listo();
+        const si = crear('button', VERDE, 'Empezar la prueba');
+        const codigo = crear('button', BORDE, 'Ya tengo un código');
+        codigo.type = 'button';
+        const sacar = () => { registro.remove(); registro = null; };
+        codigo.onclick = () => { sacar(); abrir(); };
         tarjeta.onsubmit = ev => {
             ev.preventDefault();
-            const contacto = Object.fromEntries(campos.map(i => [i.name, i.value.trim()]));
-            listo(contacto.whatsapp ? contacto : null);
+            const numero = whatsapp.value.replace(/\D/g, '');
+            if ([persona, comercio, rubro].some(i => i.value.trim().length < 2)) { error.textContent = 'Completá todos los datos.'; return; }
+            if (numero.length < 10 || numero.length > 13 || /^(\d)\1+$/.test(numero)) { error.textContent = 'Revisá el WhatsApp: poné el código de área y el número.'; return; }
+            guardar({ ...leer(), contacto: { nombre: `${comercio.value.trim()} (${persona.value.trim()})`, rubro: `${rubro.value.trim()} · ${cajas.value}`, whatsapp: numero, completo: '1' } });
+            sacar();
+            avisar();
         };
-        tarjeta.append(enlace, si, no);
-        document.body.append(tarjeta);
+        tarjeta.append(error, enlace, si, codigo);
+        registro.append(tarjeta);
+        document.body.append(registro);
     }
 
     // ── Pantalla ──
@@ -195,10 +220,11 @@ const Licencia = (() => {
         ayuda.style.display = s.tipo === 'activa' ? 'none' : 'block';
     }
 
-    function cerrar() { if (panel) { panel.remove(); panel = null; } }
+    function quitarPanel() { if (panel) { panel.remove(); panel = null; } }
+    function cerrar() { quitarPanel(); pedirContacto(); }
 
     function abrir() {
-        cerrar();
+        quitarPanel();
         const s = estado(), d = leer();
         panel = crear('div', 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:12px');
         panel.setAttribute('role', 'dialog');
@@ -329,8 +355,7 @@ const Licencia = (() => {
             pintar();
             irAlPuesto();
             revisar().then(() => { if (['elegir', 'sin-lugar'].includes(estado().tipo)) abrir(); avisar(); });
-            // Después de que haya podido mirar la caja y el tutorial.
-            setTimeout(pedirContacto, 60000);
+            pedirContacto();
         });
         window.addEventListener('online', () => revisar().then(avisar));
         document.addEventListener('visibilitychange', () => { if (!document.hidden) revisar().then(avisar); });
