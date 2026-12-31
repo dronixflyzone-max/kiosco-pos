@@ -51,6 +51,9 @@ const Negocio = {
             const deben = this.customers.filter(c => this.deudaCliente(c) > 0);
             const acreedores = this.proveedores.filter(p => this.deudaProveedor(p.id) > 0);
             const cuantos = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+            const hoy = new Date().toDateString();
+            const ventasOnline = this.sales.filter(v => v.status === 'completed' && this.pedidoOnline(v) && new Date(v.date).toDateString() === hoy)
+                .sort((x, y) => new Date(y.date) - new Date(x.date));
             return [
                 { titulo: '💵 En la caja debería haber', valor: this.turnoAbierto ? this.formatCurrency(this.calcularTurno(this.turnoAbierto, 0).esperado) : '—',
                   detalle: this.turnoAbierto ? 'Turno ' + this.turnoAbierto.nombre + ' abierto' : 'No hay turno abierto', boton: this.turnoAbierto ? 'Cerrar turno' : 'Abrir turno', vista: 'shifts' },
@@ -58,9 +61,9 @@ const Negocio = {
                   detalle: deben.length ? deben.slice(0, 3).map(c => c.name).join(', ') + (deben.length > 3 ? ' y ' + (deben.length - 3) + ' más' : '') : 'Nadie te debe', boton: 'Cobrar', vista: 'customers' },
                 { titulo: '🚚 Debés a proveedores', valor: this.formatCurrency(acreedores.reduce((t, p) => t + this.deudaProveedor(p.id), 0)),
                   detalle: acreedores.length ? cuantos(acreedores.length, 'proveedor', 'proveedores') : 'Estás al día', boton: 'Ver y pagar', vista: 'suppliers' },
-                { titulo: '🛒 Pedidos online', valor: String(this.pedidosActivos.length),
-                  detalle: this.pedidosActivos.length ? 'Esperando que los atiendas' : 'No hay pedidos pendientes', boton: 'Ver pedidos', vista: 'store',
-                  lineas: this.pedidosActivos.slice(-3).reverse().map(p => `${this.cuandoEntro(p)} · ${p.nombre} · ${this.formatCurrency(p.total)}`) }
+                { titulo: '🛒 Vendido online hoy', valor: this.formatCurrency(sumar(ventasOnline, v => v.total)),
+                  detalle: ventasOnline.length ? cuantos(ventasOnline.length, 'pedido vendido', 'pedidos vendidos') : 'Todavía no se vendió nada por la tienda', boton: 'Ver ventas', vista: 'sales',
+                  lineas: ventasOnline.slice(0, 3).map(v => `${this.cuandoEntro(v)} · ${this.pedidoOnline(v).cliente.replace(/\s+\+?[\d\s()-]{6,}$/, '')} · ${this.formatCurrency(v.total)}`) }
             ];
         },
         remitoTotal() { return this.remito ? sumar(this.remito.items, i => i.cantidad * i.costo) : 0; },
