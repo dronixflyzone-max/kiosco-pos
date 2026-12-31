@@ -96,7 +96,7 @@ createApp({
                 { titulo: "Descuento y venta en espera", texto: "En la venta podés hacer un descuento en porcentaje o en pesos. Si el cliente se olvidó algo, guardá la venta en espera y retomala después." },
                 { titulo: "Cómo se cobra", texto: "Elegí el cliente (opcional), tocá \"COBRAR\", elegí Efectivo, Transferencia/QR o Débito/Crédito y confirmá. En efectivo te calcula el vuelto. Después podés imprimir el ticket. En el ticket, \"✏️ Editar datos\" cambia el nombre del local, quién atendió, la dirección, el teléfono y el mensaje. El IVA ya está dentro de tus precios: si sos responsable inscripto poné el porcentaje en Configuración (o en cada producto) y el ticket separa cuánto es IVA; si sos monotributista, dejá 0." },
                 { titulo: "Ventas hechas", texto: "En \"Ventas\" ves cada venta con el producto, su código y la foto. El ojo muestra el ticket, la flecha anula la venta y \"Bajar planilla\" la guarda para Excel." },
-                { titulo: "Tus productos", texto: "En \"Productos\" tocá el lápiz para poner tu precio y stock, o \"Cargar producto\" para uno nuevo. En la ficha tenés \"Sacar o elegir foto\" y al lado \"📷 Escáner\" para el código. El tacho lo borra. Los que vienen cargados son de ejemplo." },
+                { titulo: "Tus productos", texto: "En \"Productos\" tocá el lápiz para poner tu precio y stock, o \"Cargar producto\" para uno nuevo. En la ficha tenés \"📷 Sacar foto\" (abre la cámara), \"Elegir de fotos\" y \"📷 Escáner\" para el código. Si en la caja escaneás un código nuevo, ahí mismo le sacás la foto y queda cargado con ella. El tacho lo borra. Los que vienen cargados son de ejemplo." },
                 { titulo: "Lo que hay que reponer", texto: "Lo que se está por acabar aparece primero, en rojo. Tocá \"+ Reponer\" y el rojo se va al cargar la mercadería. Doble clic (o doble toque) sobre el producto saca el aviso sin reponer. La campanita también te lo muestra." },
                 { titulo: "Cuando llega mercadería", texto: "En \"Productos\" tocá \"📷 Escáner\". Si ya lo cargaste, aparece con su nombre y precio: poné solo cuántas entran. Si algo cambió, lo corregís ahí. La primera vez que cargues por caja, la caja recuerda cuántas trae. También podés usar \"Ingresar mercadería\"." },
                 { titulo: "Por kilo y servicios", texto: "Al cargar un producto elegí \"Cómo se vende\": por unidad, por kilo o servicio. Los de kilo te piden el peso al venderlos (ej.: 0,750). Los servicios no llevan stock. Debajo de la lista de \"Productos\" hay listas para verdulería, carnicería, pollería y gomería." },
@@ -1037,7 +1037,7 @@ createApp({
 
         abrirIngreso(texto = '', vender = false) {
             const t = texto.trim(), esCodigo = /^\d{8,14}$/.test(t);
-            this.ingreso = { id: null, nombre: esCodigo ? '' : t, barcode: esCodigo ? t : '', categoria: 'Varios', modo: 'unidad', cajas: 1, porCaja: '', unidades: '', costo: '', precio: '', vender };
+            this.ingreso = { id: null, nombre: esCodigo ? '' : t, barcode: esCodigo ? t : '', categoria: 'Varios', modo: 'unidad', cajas: 1, porCaja: '', unidades: '', costo: '', precio: '', foto: '', vender };
             if (esCodigo) this.ingresoConCodigo(t);
         },
 
@@ -1054,7 +1054,7 @@ createApp({
             if (p && esServicio(p)) { this.ingreso = null; this.openEditProduct(p); return; }
             if (!p) {
                 // Código nuevo: si había otro producto elegido por código, se limpia.
-                if (this.ingreso.porCodigo) Object.assign(this.ingreso, { id: null, nombre: '', precio: '', porCaja: '', porCodigo: false });
+                if (this.ingreso.porCodigo) Object.assign(this.ingreso, { id: null, nombre: '', precio: '', porCaja: '', foto: '', porCodigo: false });
                 this.ingreso.barcode = c;
                 return;
             }
@@ -1070,7 +1070,7 @@ createApp({
         },
 
         elegirIngreso(p) {
-            Object.assign(this.ingreso, { id: p.id, nombre: p.name, categoria: p.category, precio: p.retailPrice, porCaja: p.unitsPerBox || '', modo: porKilo(p) ? 'unidad' : p.unitsPerBox ? 'caja' : this.ingreso.modo });
+            Object.assign(this.ingreso, { id: p.id, nombre: p.name, categoria: p.category, precio: p.retailPrice, foto: '', porCaja: p.unitsPerBox || '', modo: porKilo(p) ? 'unidad' : p.unitsPerBox ? 'caja' : this.ingreso.modo });
         },
 
         async guardarIngreso() {
@@ -1083,6 +1083,7 @@ createApp({
             if (!(precio > 0)) { this.showNotification("Poné el precio de venta de cada unidad.", "error"); return; }
             const datos = { stock: res.stock, retailPrice: precio, costPrice: res.costPrice };
             if (f.modo === 'caja') datos.unitsPerBox = Number(f.porCaja);
+            if (f.foto) datos.image = f.foto;
             // Recuerda el código: el de la unidad si no tenía, o el de la caja si es otro.
             if (f.barcode && (!prod || !prod.barcode)) datos.barcode = f.barcode;
             else if (f.barcode && f.barcode !== prod.barcode && f.modo === 'caja') datos.boxBarcode = f.barcode;
@@ -1091,7 +1092,7 @@ createApp({
                 let id;
                 if (prod) { id = prod.id; await db.products.update(id, datos); }
                 else {
-                    id = await db.products.add({ barcode: '', ...datos, name: nombre, sku: `NUE-${Date.now().toString().slice(-6)}`, category: f.categoria, reorderPoint: 5, image: '', status: 'active', description: '' });
+                    id = await db.products.add({ barcode: '', ...datos, name: nombre, sku: `NUE-${Date.now().toString().slice(-6)}`, category: f.categoria, reorderPoint: 5, image: f.foto || '', status: 'active', description: '' });
                 }
                 const vender = f.vender;
                 this.ingreso = null;
@@ -1436,16 +1437,27 @@ createApp({
         productoDe(item) { return this.products.find(p => p.id === item.productId) || {}; },
 
         async subirFotoProducto(event) {
+            const foto = await this.leerFotoProducto(event);
+            if (foto) this.productForm.image = foto;
+        },
+
+        async subirFotoIngreso(event) {
+            const foto = await this.leerFotoProducto(event);
+            if (foto && this.ingreso) this.ingreso.foto = foto;
+        },
+
+        // Recorta al centro y achica, para que la foto ocupe poco.
+        async leerFotoProducto(event) {
             const file = event.target.files[0];
             event.target.value = '';
-            if (!file) return;
+            if (!file) return '';
             try {
                 const img = await createImageBitmap(file);
                 const lado = Math.min(img.width, img.height), c = document.createElement('canvas');
                 c.width = c.height = 256;
                 c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256);
-                this.productForm.image = c.toDataURL('image/jpeg', 0.8);
-            } catch (e) { console.error(e); this.showNotification("No se pudo usar esa imagen.", "error"); }
+                return c.toDataURL('image/jpeg', 0.8);
+            } catch (e) { console.error(e); this.showNotification("No se pudo usar esa imagen.", "error"); return ''; }
         },
 
         // La foto se achica antes de guardarla, así sirve cualquiera sacada con el celular.

@@ -258,6 +258,11 @@
                 <button type="button" v-for="p in coincidencias" :key="p.id" @click="elegirIngreso(p)" style="display:block;width:100%;text-align:left;padding:8px 10px;font-size:13px;border-bottom:1px solid rgba(100,116,139,.3)">{{ icono(p.category) }} {{ p.name }} <small style="opacity:.6">(quedan {{ p.stock }})</small></button>
                 <p v-if="ingreso.nombre.trim()" class="text-emerald-500" style="font-size:12px;margin-top:6px">{{ productoIngreso ? '✔ Ya está cargado: poné solo cuántas entran.' : 'Si no lo elegís de la lista, se crea como producto nuevo.' }}</p>
                 <button v-if="productoIngreso" type="button" @click="cambiarDatosIngreso" class="text-emerald-500" style="margin-top:4px;font-size:13px;font-weight:800;text-decoration:underline">✏️ Cambiar nombre, foto u otros datos</button>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px">
+                    <img v-if="ingreso.foto || (productoIngreso && productoIngreso.image)" :src="ingreso.foto || productoIngreso.image" alt="Foto del producto" @error="handleImageError" style="width:56px;height:56px;object-fit:cover;border-radius:10px">
+                    <label class="text-emerald-500" @click="stopBarcodeScanner" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;cursor:pointer">📷 Sacar foto<input type="file" accept="image/*" capture="environment" @change="subirFotoIngreso" style="display:none"></label>
+                    <label class="text-emerald-500" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;cursor:pointer">🖼️ Elegir de fotos<input type="file" accept="image/*" @change="subirFotoIngreso" style="display:none"></label>
+                </div>
                 <label v-if="!productoIngreso" style="display:block;margin-top:12px;font-size:13px;font-weight:700">Rubro
                     <select v-model="ingreso.categoria" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"><option v-for="c in categories" :key="c.id" :value="c.name">{{ c.name }}</option></select></label>
                 <div v-if="!productoIngreso || productoIngreso.tipo !== 'kg'" style="display:flex;gap:8px;margin-top:14px">
@@ -1812,7 +1817,8 @@
                             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                                 <img v-if="productForm.image" :src="productForm.image" alt="Foto del producto" @error="handleImageError" style="width:64px;height:64px;object-fit:cover;border-radius:10px">
                                 <span v-else style="font-size:34px">{{ icono(productForm.category) }}</span>
-                                <label class="text-emerald-500" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;cursor:pointer">📷 Sacar o elegir foto<input type="file" accept="image/*" @change="subirFotoProducto" style="display:none"></label>
+                                <label class="text-emerald-500" @click="stopBarcodeScanner" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;cursor:pointer">📷 Sacar foto<input type="file" accept="image/*" capture="environment" @change="subirFotoProducto" style="display:none"></label>
+                                <label class="text-emerald-500" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;cursor:pointer">🖼️ Elegir de fotos<input type="file" accept="image/*" @change="subirFotoProducto" style="display:none"></label>
                                 <button type="button" @click="toggleBarcodeScanner('lector-ficha', codigoEnProducto)" title="Leer el código de barras con la cámara" style="padding:10px 14px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:13px">{{ barcodeScannerActive ? '✖ Parar' : '📷 Escáner' }}</button>
                                 <button v-if="productForm.image" type="button" @click="productForm.image = ''" class="text-red-500" style="font-weight:700;font-size:13px">Quitar</button>
                             </div>
