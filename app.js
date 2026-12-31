@@ -1681,12 +1681,12 @@ createApp({
         },
 
         // Totales ya sumados para la planilla: por forma de cobro y por turno cerrado.
-        filasDeCuentas(ventas, num, txt) {
+        filasDeCuentas(ventas, num, txt, cerrados) {
             const c = this.porFormaDeCobro(ventas);
             const filas = [['Forma de cobro', 'Local', 'Online', 'Total'].map(txt),
                 ...c.filas.map(f => [txt(f.nombre.replace(/^\S+ /, '')), num(f.local), num(f.online), num(f.total)]),
                 [txt('Total vendido'), num(c.local), num(c.online), num(c.total)], []];
-            const turnos = (this.settings.turnos || []).filter(t => t.fin && this.getFilteredSalesForReports([{ date: t.fin }]).length);
+            const turnos = cerrados || (this.settings.turnos || []).filter(t => t.fin && this.getFilteredSalesForReports([{ date: t.fin }]).length);
             if (turnos.length) {
                 filas.push(['Cierre', 'Turno', 'Al empezar', 'Ventas en efectivo', 'Fiado cobrado', 'Proveedores', 'Devoluciones', 'Retiros', 'Tenía que haber', 'Contado', 'Diferencia'].map(txt));
                 turnos.forEach(t => filas.push([txt(new Date(t.fin).toLocaleDateString('es-AR')), txt(t.nombre),
@@ -1697,16 +1697,22 @@ createApp({
         },
 
         // Planilla del Resumen (período elegido). Separador ";" y coma decimal: así la abre Excel en castellano.
-        descargarResumen() {
-            const ventas = this.getFilteredSalesForReports(), gastos = this.getFilteredExpensesForReports(), m = this.dashboardMetrics;
+        // Con un turno cerrado, la planilla es solo de esa caja.
+        descargarResumen(turno) {
+            const caja = turno?.fin ? turno : null, enCaja = x => x.date >= caja.inicio && x.date <= caja.fin;
+            const ventas = caja ? this.sales.filter(enCaja) : this.getFilteredSalesForReports();
+            const gastos = caja ? this.expenses.filter(enCaja) : this.getFilteredExpensesForReports();
+            const cobradas = ventas.filter(v => v.status === 'completed');
+            const suma = (lista, campo) => lista.reduce((t, x) => t + (Number(x[campo]) || 0), 0);
+            const m = caja ? { netSales: suma(cobradas, 'total'), netProfit: suma(cobradas, 'profit') - suma(gastos, 'amount'), transactionCount: cobradas.length, totalExpenses: suma(gastos, 'amount') } : this.dashboardMetrics;
             const num = n => String(Math.round((Number(n) || 0) * 100) / 100).replace('.', ',');
             const txt = t => { let s = String(t ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
             const fecha = d => new Date(d).toLocaleDateString('es-AR'), hora = d => new Date(d).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
-            const periodo = { '7days': 'Últimos 7 días', '30days': 'Últimos 30 días', thisMonth: 'Este mes', custom: `${this.customStartDate || 'inicio'} a ${this.customEndDate || 'hoy'}` }[this.reportRange] || '';
+            const periodo = caja ? `Caja ${caja.nombre} del ${fecha(caja.inicio)} ${hora(caja.inicio)} al ${fecha(caja.fin)} ${hora(caja.fin)}` : { '7days': 'Últimos 7 días', '30days': 'Últimos 30 días', thisMonth: 'Este mes', custom: `${this.customStartDate || 'inicio'} a ${this.customEndDate || 'hoy'}` }[this.reportRange] || '';
             const filas = [
                 [txt('Resumen'), txt(periodo)], [txt('Ventas'), num(m.netSales)], [txt('Ganancia'), num(m.netProfit)],
                 [txt('Tickets'), m.transactionCount], [txt('Gastos'), num(m.totalExpenses)], [],
-                ...this.filasDeCuentas(ventas, num, txt),
+                ...this.filasDeCuentas(ventas, num, txt, caja && [caja]),
                 ['Fecha', 'Hora', 'Ticket', 'Producto', 'Cantidad', 'Precio unitario', 'Importe', 'Forma de pago', 'Cliente', 'Estado'].map(txt)
             ];
             ventas.forEach(v => (v.items || []).forEach(i => filas.push([txt(fecha(v.date)), txt(hora(v.date)), txt(v.invoiceNumber), txt(i.name), num(i.qty), num(i.price), num(i.total), txt(this.es(v.paymentMethod)), txt(v.customerName), txt(this.es(v.status))])));
@@ -1716,10 +1722,10 @@ createApp({
             }
             const url = URL.createObjectURL(new Blob(['\ufeff' + filas.map(f => f.join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
             const a = document.createElement('a');
-            a.href = url; a.download = `resumen_kiosco_${new Date().toLocaleDateString('sv')}.csv`;
+            a.href = url; a.download = `${caja ? 'caja' : 'resumen_kiosco'}_${new Date().toLocaleDateString('sv')}${caja ? '_' + hora(caja.fin).replace(':', '-') : ''}.csv`;
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-            this.showNotification("Resumen descargado.", "success");
+            this.showNotification(caja ? "Planilla de la caja descargada." : "Resumen descargado.", "success");
         },
 
         // ── CHARTS ──

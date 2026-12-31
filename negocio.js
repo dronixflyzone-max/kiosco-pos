@@ -212,6 +212,8 @@ const Negocio = {
             await this.guardarAjuste('turnos', (this.settings.turnos || []).map(x => x.id === t.id ? { ...t, contado, cuenta, diferencia: centavos(contado - cuenta.esperado) } : x));
             this.cierre = { contado: '', retiros: '' };
             this.showNotification('Turno cerrado.', 'success');
+            const cerrado = this.settings.turnos.find(x => x.id === t.id);
+            if (!DEMO && this.settings.copiaAuto !== false) this.descargarResumen(cerrado);
             await this.copiaAutomatica(true);
         },
         // Las ventas de la tienda se reconocen por la nota que se les pone al entregar (sirve también para las ya hechas)
