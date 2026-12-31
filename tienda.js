@@ -80,7 +80,7 @@ const Tienda = {
             const codigo = Licencia.codigo();
             if (!codigo) return null;
             try {
-                const r = await fetch(`${Licencia.SERVIDOR}/tienda/${ruta}`, { method: 'POST', body: new URLSearchParams({ codigo, ...datos }) });
+                const r = await fetch(`${Licencia.SERVIDOR}/tienda/${ruta}`, { method: 'POST', body: new URLSearchParams({ codigo, equipo: Licencia.equipoId(), ...datos }) });
                 return r.ok ? await r.json() : null;
             } catch (e) { return null; }
         },
@@ -107,20 +107,75 @@ const Tienda = {
             this.showNotification('Tienda pausada: los clientes ya no pueden pedir.', 'success');
         },
         async traerPedidos() {
-            if (!this.tiendaWeb.online || this._consultando) return;
+            // Solo la Caja 1 recibe pedidos y anota ventas.
+            if (!['', 'caja'].includes(Licencia.puesto())) return;
+            this.subirResumen();
+            const abiertos = (this.settings.pedidos || []).some(p => p.web && !['entregado', 'cancelado'].includes(p.estado));
+            if (!(this.tiendaWeb.online || abiertos) || this._consultando) return;
             this._consultando = true;
             try {
                 if (this._pendiente) await this.publicarTienda(this._pendiente);
                 const r = await this.servidorTienda('pedidos', { desde: this.tiendaWeb.ultimo || 0 });
-                if (!r || !r.pedidos.length) return;
+                if (!r) return;
                 const ya = new Set((this.settings.pedidos || []).map(p => p.web));
                 const nuevos = r.pedidos.filter(p => !ya.has(p.id)).map(p => ({ id: 'web' + p.id, web: p.id, num: p.num, nombre: p.nombre, telefono: p.telefono, hora: p.hora,
                     items: p.items, total: p.total, totalCliente: p.total, estado: 'nuevo', date: p.fecha, recibido: new Date().toISOString() }));
                 // Primero se guardan los pedidos y recién después se avanza la marca, para no perder ninguno.
-                await this.guardarAjuste('pedidos', [...(this.settings.pedidos || []), ...nuevos]);
-                await this.guardarAjuste('tiendaWeb', { ...this.tiendaWeb, ultimo: r.pedidos[r.pedidos.length - 1].id });
-                if (nuevos.length) { this.sonarPedido(); this.showNotification(`🛒 Entró un pedido online de ${nuevos[nuevos.length - 1].nombre}.`, 'success'); }
+                if (r.pedidos.length) {
+                    await this.guardarAjuste('pedidos', [...(this.settings.pedidos || []), ...nuevos]);
+                    await this.guardarAjuste('tiendaWeb', { ...this.tiendaWeb, ultimo: r.pedidos[r.pedidos.length - 1].id });
+                }
+                if (nuevos.length && !(r.estados || {})[nuevos[nuevos.length - 1].web]) { this.sonarPedido(); this.showNotification(`🛒 Entró un pedido online de ${nuevos[nuevos.length - 1].nombre}.`, 'success'); }
+                if (r.estados) await this.sincronizarPedidos(r.estados);
             } finally { this._consultando = false; }
+        },
+        // Pone la caja al día con lo que se confirmó, canceló o entregó desde otro puesto.
+        async sincronizarPedidos(estados) {
+            const desde = Date.now() - 29 * 86400000;
+            for (const id of (this.settings.pedidos || []).filter(p => p.web && new Date(p.date).getTime() > desde).map(p => p.id)) {
+                // No se mete en el medio de un cobro del mostrador.
+                if (this._registrando || this.isCheckoutModalOpen || Licencia.estado().bloqueada) return;
+                const p = this.settings.pedidos.find(x => x.id === id);
+                const [enServidor, anotada] = estados[p.web] || ['nuevo', false];
+                const pagado = ['confirmado', 'entregado'].includes(enServidor);
+                if (p.cobrado) {
+                    if (enServidor === 'nuevo') await this.avisarEstado(p, 'confirmado');
+                    if (!anotada) await this.servidorTienda('registrado', { id: p.web });
+                    if (p.estado === 'entregado' && enServidor !== 'entregado') await this.avisarEstado(p, 'entregado');
+                    else if (enServidor === 'entregado' && p.estado !== 'entregado') await this.estadoPedido(p, 'entregado');
+                } else if (enServidor === 'cancelado') {
+                    if (p.estado !== 'cancelado') await this.estadoPedido(p, 'cancelado');
+                } else if (pagado && anotada) {
+                    // La venta ya la anotó otra Caja 1 (se mudó de equipo): no se anota de nuevo.
+                    await this.estadoPedido(p, enServidor, { cobrado: true });
+                } else if (pagado) {
+                    this._registrando = true;
+                    try {
+                        if (this.hayStock(p) && await this.registrarVentaOnline(p)) {
+                            // Fue automático: que no le tape la pantalla al que está cobrando.
+                            this.isReceiptModalOpen = false;
+                            await this.estadoPedido(p, enServidor, { cobrado: true });
+                            await this.servidorTienda('registrado', { id: p.web });
+                            this.showNotification(`Pedido ${p.num} confirmado desde otro equipo: venta anotada.`, 'success');
+                        }
+                    } finally { this._registrando = false; }
+                } else if (p.estado === 'cancelado') await this.avisarEstado(p, 'cancelado');
+            }
+        },
+        async avisarEstado(pedido, estado) {
+            return pedido.web ? this.servidorTienda('estado', { id: pedido.web, estado }) : null;
+        },
+        // Los totales del día, para ver desde Caja online o Monitoreo.
+        async subirResumen() {
+            if (Licencia.puesto() !== 'caja' || Licencia.usados() < 2) return;
+            const d = this.diaDeHoy, t = this.turnoAbierto;
+            await fetch(Licencia.SERVIDOR + '/caja/resumen', { method: 'POST', body: new URLSearchParams({ codigo: Licencia.codigo(), equipo: Licencia.equipoId(), datos: JSON.stringify({
+                local: this.settings.storeName, dia: new Date().toDateString(), alias: this.settings.tienda?.alias || '',
+                filas: d.filas.map(f => ({ nombre: f.nombre, local: f.local, online: f.online, total: f.total })),
+                totalLocal: d.local, totalOnline: d.online, total: d.total, cobrosFiado: d.cobrosFiado,
+                turno: t ? { nombre: t.nombre, esperado: this.calcularTurno(t, 0).esperado } : null,
+                reponer: this.stockBajo.slice(0, 40).map(p => ({ nombre: p.name, stock: p.stock }))
+            }) }) }).catch(() => {});
         },
         sonarPedido() {
             const tono = TONOS.find(t => t.id === this.settings.tonoPedido) || TONOS[0];
@@ -182,11 +237,19 @@ const Tienda = {
                 // WhatsApp se abre antes de esperar: si no, el navegador lo bloquea.
                 const n = numeroWa(pedido.telefono);
                 if (n) window.open(`https://wa.me/${n}?text=` + encodeURIComponent(`¡Hola ${pedido.nombre}! Recibimos tu pago. Tu pedido ${pedido.num} de ${this.settings.storeName} está confirmado. Te esperamos.`), '_blank');
-                if (await this.registrarVentaOnline(pedido)) await this.estadoPedido(pedido, 'confirmado', { cobrado: true });
+                const r = await this.avisarEstado(pedido, 'confirmado');
+                if (r && r.estado === 'cancelado') { await this.estadoPedido(pedido, 'cancelado'); this.showNotification('Ese pedido ya se canceló desde otro equipo: no mandes el mensaje.', 'warning'); return; }
+                if (await this.registrarVentaOnline(pedido)) {
+                    await this.estadoPedido(pedido, 'confirmado', { cobrado: true });
+                    if (pedido.web) await this.servidorTienda('registrado', { id: pedido.web });
+                }
             } finally { this._registrando = false; }
         },
         async cancelarPedido(pedido) {
-            if (confirm(`¿Cancelar el pedido ${pedido.num} de ${pedido.nombre}?`)) await this.estadoPedido(pedido, 'cancelado');
+            if (!confirm(`¿Cancelar el pedido ${pedido.num} de ${pedido.nombre}?`)) return;
+            const r = await this.avisarEstado(pedido, 'cancelado');
+            if (r && !r.aplicado && r.estado !== 'cancelado') { this.showNotification('Ese pedido ya se confirmó desde otro equipo.', 'warning'); return; }
+            await this.estadoPedido(pedido, 'cancelado');
         },
         async entregarPedido(pedido) {
             if (!Licencia.permite() || this._registrando) return;
@@ -195,6 +258,7 @@ const Tienda = {
                 // Pedidos confirmados antes de este cambio: todavía no tienen la venta registrada.
                 if (!pedido.cobrado && !(this.hayStock(pedido) && await this.registrarVentaOnline(pedido))) return;
                 await this.estadoPedido(pedido, 'entregado', { cobrado: true });
+                await this.avisarEstado(pedido, 'entregado');
             } finally { this._registrando = false; }
         },
         hayStock(pedido) {

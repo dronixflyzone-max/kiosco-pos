@@ -22,12 +22,73 @@ const Licencia = (() => {
         return limpio.split(/[^A-Za-z0-9_-]+/).find(p => /^[A-HJKMNP-Z2-9]{10}$/.test(p) && /[2-9]/.test(p) && /[A-Z]/.test(p)) || limpio;
     }
 
+    // Puestos del paquete: cada equipo que usa el código hace una cosa.
+    const PUESTOS = { caja: 'Caja 1', online: 'Caja online', monitor: 'Monitoreo' };
+    const enPantallaDePuesto = () => /equipo\.html$/.test(location.pathname);
+
+    function equipoId() {
+        let d = leer();
+        if (!d.equipo) {
+            d = { ...d, equipo: [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('') };
+            guardar(d);
+        }
+        return d.equipo;
+    }
+
+    // Anota este equipo en el servidor. Si no se puede consultar, queda como estaba.
+    async function anotar(puesto = '', forzar = false) {
+        const codigo = leer().codigo;
+        if (!codigo || ejemplo) return null;
+        try {
+            const r = await fetch(SERVIDOR + '/caja/equipo', { method: 'POST', body: new URLSearchParams({ codigo, equipo: equipoId(), puesto, ...(forzar ? { forzar: '1' } : {}) }) });
+            const j = await r.json();
+            if (typeof j.puesto !== 'string') return null;
+            if (leer().codigo === codigo) guardar({ ...leer(), puesto: j.puesto, hayCaja: j.hayCaja, usados: j.usados, cupos: j.cupos, sinLugar: j.error === 'sin-lugar' });
+            return j;
+        } catch (e) { return null; }
+    }
+
+    // Cada puesto tiene su pantalla.
+    function irAlPuesto() {
+        const p = leer().puesto;
+        if (ejemplo || !p) return;
+        if (p === 'caja' && enPantallaDePuesto()) location.replace('./');
+        if (p !== 'caja' && !enPantallaDePuesto()) location.replace('equipo.html');
+    }
+
+    // Saca el código de este equipo y libera su lugar. Productos y ventas quedan como estaban.
+    async function desactivar() {
+        if (!confirm('¿Desactivar este equipo? Se libera su lugar y vas a tener que pegar el código de nuevo. Tus productos y ventas no se borran.')) return;
+        const codigo = leer().codigo;
+        try {
+            const r = await fetch(SERVIDOR + '/caja/equipo/salir', { method: 'POST', body: new URLSearchParams({ codigo, equipo: equipoId() }) });
+            // 404 sin respuesta del servidor nuevo, o código revocado: no hay lugar que liberar.
+            if (!r.ok && r.status !== 404) throw new Error();
+        } catch (e) { alert('No pude liberarlo. Revisá tu internet y probá de nuevo.'); return; }
+        const { activa, revisado, motivo, puesto, hayCaja, usados, cupos, sinLugar, codigo: _, ...resto } = leer();
+        guardar(resto);
+        location.replace('./');
+    }
+
+    async function cambiarPuesto(puesto) {
+        let j = await anotar(puesto);
+        if (j && j.error === 'hay-caja') {
+            if (!confirm('Ya hay una Caja 1. ¿Pasar la Caja 1 a ESTE equipo? El otro queda como Caja online. Los productos y el stock no se pasan solos: usá la copia de seguridad.')) return;
+            j = await anotar(puesto, true);
+        }
+        if (!j) { alert('No pude guardarlo. Revisá tu internet y probá de nuevo.'); return; }
+        cerrar(); pintar(); irAlPuesto();
+        if (estado().bloqueada) abrir();
+    }
+
     function estado() {
         if (ejemplo) return { bloqueada: false, tipo: 'ejemplo' };
         const d = leer(), ahora = Date.now();
         if (d.codigo) {
             if (d.activa === false) return { bloqueada: true, tipo: 'pausada', motivo: d.motivo || 'Tu cuenta está pausada.' };
             if (ahora - (d.revisado || 0) > DIAS_SIN_INTERNET * DIA) return { bloqueada: true, tipo: 'sin-revisar', motivo: 'Conectate a internet para verificar tu cuenta.' };
+            if (d.sinLugar) return { bloqueada: true, tipo: 'sin-lugar', motivo: `Tu paquete ya usa sus ${d.cupos} equipos. Liberá uno o pedí un lugar más.` };
+            if (d.puesto === '' && d.hayCaja) return { bloqueada: true, tipo: 'elegir', motivo: 'Elegí qué va a hacer este equipo.' };
             return { bloqueada: false, tipo: 'activa' };
         }
         const quedan = DIAS_PRUEBA - Math.floor((ahora - d.inicio) / DIA);
@@ -52,7 +113,9 @@ const Licencia = (() => {
         const r = await consultar(codigo);
         const d = leer();
         if (r && d.codigo === codigo) guardar({ ...d, activa: r.activa, motivo: r.motivo, revisado: Date.now() });
+        if (r && r.activa) await anotar();
         pintar();
+        irAlPuesto();
     }
 
     async function activar(texto) {
@@ -62,19 +125,18 @@ const Licencia = (() => {
         if (!r) return 'No pude verificarlo. Revisá tu internet y probá de nuevo.';
         if (!r.existe) return 'Ese código no es válido.';
         if (!r.activa) return 'Tu cuenta está pausada. Escribinos para reactivarla.';
-        guardar({ ...leer(), codigo, activa: true, revisado: Date.now() });
+        guardar({ ...leer(), codigo, activa: true, revisado: Date.now(), puesto: undefined, sinLugar: false });
+        await anotar();
         pintar();
+        irAlPuesto();
         return '';
     }
 
     // Aviso de la prueba: una vez por día, para poder ayudar antes de que venza.
     async function avisar() {
         if (ejemplo) return;
-        let d = leer();
-        if (!d.equipo) {
-            d = { ...d, equipo: [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('') };
-            guardar(d);
-        }
+        equipoId();
+        const d = leer();
         const tipo = estado().tipo;
         const como = tipo === 'prueba' || tipo === 'vencida' ? tipo : 'activada';
         // Quien nunca estuvo en prueba avisada no hace falta que avise que activó.
@@ -127,7 +189,8 @@ const Licencia = (() => {
     function pintar() {
         if (!chip) return;
         const s = estado();
-        chip.textContent = s.tipo === 'activa' ? '✓ Activada' : s.tipo === 'prueba' ? `Prueba: vence el ${s.vence} · Activar` : '🔒 Activar la caja';
+        const d = leer(), puesto = d.usados > 1 && PUESTOS[d.puesto];
+        chip.textContent = s.tipo === 'activa' ? '✓ Activada' + (puesto ? ' · ' + puesto : '') : s.tipo === 'prueba' ? `Prueba: vence el ${s.vence} · Activar` : '🔒 Activar la caja';
         chip.style.background = s.bloqueada ? '#b91c1c' : s.tipo === 'activa' ? '#065f46' : '#92400e';
         ayuda.style.display = s.tipo === 'activa' ? 'none' : 'block';
     }
@@ -141,8 +204,8 @@ const Licencia = (() => {
         panel.setAttribute('role', 'dialog');
         panel.setAttribute('aria-modal', 'true');
         const caja = crear('div', 'width:100%;max-width:360px;max-height:92vh;overflow-y:auto;background:#1e293b;color:#f8fafc;border-radius:16px;padding:20px;font-family:sans-serif');
-        const titulo = s.bloqueada ? '🔒 Caja en pausa' : s.tipo === 'activa' ? 'Caja activada' : 'Activá tu caja';
-        const texto = s.bloqueada ? `${s.motivo} Podés ver y descargar tus datos, pero no cargar ventas ni productos.`
+        const titulo = s.tipo === 'elegir' ? 'Elegí el puesto' : s.tipo === 'sin-lugar' ? 'No quedan lugares' : s.bloqueada ? '🔒 Caja en pausa' : s.tipo === 'activa' ? 'Caja activada' : 'Activá tu caja';
+        const texto = s.tipo === 'elegir' || s.tipo === 'sin-lugar' ? s.motivo : s.bloqueada ? `${s.motivo} Podés ver y descargar tus datos, pero no cargar ventas ni productos.`
             : s.tipo === 'activa' ? 'Tu cuenta está al día.'
             : `Tu prueba vence el ${s.vence}. Cuando actives, seguís con todo lo que cargaste.`;
         caja.append(crear('h3', 'margin:0;font-size:19px;font-weight:800', titulo), crear('p', 'margin:8px 0 0;font-size:14px;line-height:1.45', texto));
@@ -153,6 +216,24 @@ const Licencia = (() => {
             cal.target = '_blank';
             cal.rel = 'noopener noreferrer';
             caja.append(cal);
+        }
+
+        if (d.codigo && d.activa !== false && ['activa', 'elegir', 'sin-lugar'].includes(s.tipo) && d.hayCaja !== undefined) {
+            caja.append(crear('p', 'margin:14px 0 0;font-size:14px;font-weight:800', d.puesto ? `Este equipo es: ${PUESTOS[d.puesto]}` : '¿Qué va a hacer este equipo?'),
+                crear('p', 'margin:4px 0 0;font-size:12px;color:#94a3b8', `${d.usados || 0} de ${d.cupos} equipos usados`));
+            const opciones = { caja: 'Caja 1: cobra y maneja el stock', online: 'Caja online: atiende los pedidos', monitor: 'Monitoreo: solo mira' };
+            if (s.tipo !== 'sin-lugar') Object.entries(opciones).filter(([p]) => p !== d.puesto).forEach(([p, texto]) => {
+                const b = crear('button', BORDE, texto);
+                b.type = 'button';
+                b.onclick = () => { b.disabled = true; cambiarPuesto(p); };
+                caja.append(b);
+            });
+            if (s.tipo === 'sin-lugar') {
+                const mas = crear('a', VERDE, 'Pedir un lugar más');
+                mas.href = 'https://wa.me/5491158558647?text=' + encodeURIComponent('Hola! Quiero sumar un equipo a mi paquete de la caja.');
+                mas.target = '_blank'; mas.rel = 'noopener noreferrer';
+                caja.append(mas);
+            }
         }
 
         const form = crear('form', 'margin-top:12px');
@@ -184,7 +265,7 @@ const Licencia = (() => {
         form.append(input, ver, error, enviar);
         caja.append(form);
 
-        if (s.tipo !== 'activa') {
+        if (!['activa', 'elegir', 'sin-lugar'].includes(s.tipo)) {
             const wa = crear('a', BORDE + ';border-color:#25d366;color:#4ade80', '💬 Te ayudamos a dejarla lista');
             wa.href = AYUDA;
             wa.target = '_blank';
@@ -201,6 +282,12 @@ const Licencia = (() => {
             otra.type = 'button';
             otra.onclick = async () => { otra.disabled = true; await revisar(); abrir(); };
             caja.append(otra);
+        }
+        if (d.codigo) {
+            const salir = crear('button', BORDE + ';color:#fca5a5', 'Desactivar este equipo');
+            salir.type = 'button';
+            salir.onclick = desactivar;
+            caja.append(salir);
         }
         const fin = crear('button', BORDE, 'Cerrar');
         fin.type = 'button';
@@ -240,7 +327,8 @@ const Licencia = (() => {
             barra.append(chip, ayuda);
             document.body.append(barra);
             pintar();
-            revisar().then(avisar);
+            irAlPuesto();
+            revisar().then(() => { if (['elegir', 'sin-lugar'].includes(estado().tipo)) abrir(); avisar(); });
             // Después de que haya podido mirar la caja y el tutorial.
             setTimeout(pedirContacto, 60000);
         });
@@ -260,5 +348,8 @@ const Licencia = (() => {
     // El código solo se entrega con la cuenta activa (lo usa la tienda automática).
     const codigo = () => estado().tipo === 'activa' ? leer().codigo : '';
 
-    return { permite, estado, abrir, codigo, SERVIDOR };
+    const puesto = () => leer().puesto || '';
+    const usados = () => leer().usados || 0;
+
+    return { permite, estado, abrir, codigo, equipoId, puesto, usados, PUESTOS, SERVIDOR };
 })();

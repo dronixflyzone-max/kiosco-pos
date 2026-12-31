@@ -1,0 +1,140 @@
+// Pantalla de los puestos "Caja online" (atiende pedidos) y "Monitoreo" (solo mira).
+// No guarda productos ni ventas: todo lo que muestra lo sube la Caja 1 o entra por la tienda.
+(() => {
+    const $ = id => document.getElementById(id);
+    const el = (tag, clase, ...hijos) => { const e = document.createElement(tag); if (clase) e.className = clase; e.append(...hijos.flat().filter(h => h !== null && h !== undefined && h !== false)); return e; };
+    const boton = (texto, alTocar, clase = '') => { const b = el('button', clase, texto); b.type = 'button'; b.onclick = alTocar; return b; };
+    const plata = n => '$ ' + (Number(n) || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+    const hora = f => { const d = new Date(f), h = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }); return d.toDateString() === new Date().toDateString() ? h : `${d.getDate()}/${d.getMonth() + 1} ${h}`; };
+
+    let datos = null, vistos = null, audio = null, ocupado = false, consultando = false;
+    let tono = TONOS[0];
+    try { tono = TONOS.find(t => t.id === localStorage.getItem('equipo_tono')) || TONOS[0]; } catch (e) { /* sin memoria */ }
+
+    async function pedir(ruta, extra) {
+        const codigo = Licencia.codigo();
+        if (!codigo) return null;
+        try {
+            const r = await fetch(Licencia.SERVIDOR + ruta, { method: 'POST', body: new URLSearchParams({ codigo, equipo: Licencia.equipoId(), ...extra }) });
+            return r.ok ? await r.json() : null;
+        } catch (e) { return null; }
+    }
+
+    function sonar() {
+        if (!audio) return;
+        tono.notas.forEach(([hz, inicio, dura]) => {
+            const osc = audio.createOscillator(), volumen = audio.createGain(), t = audio.currentTime + inicio;
+            osc.type = tono.onda; osc.frequency.value = hz;
+            volumen.gain.setValueAtTime(0.3, t); volumen.gain.exponentialRampToValueAtTime(0.01, t + dura);
+            osc.connect(volumen).connect(audio.destination);
+            osc.start(t); osc.stop(t + dura);
+        });
+    }
+
+    // El navegador solo deja sonar y mantener la pantalla prendida después de un toque.
+    async function activarSonido() {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        await audio.resume();
+        try { await navigator.wakeLock?.request('screen'); } catch (e) { /* el equipo no lo permite */ }
+        sonar(); pintar();
+    }
+
+    async function consultar() {
+        if (consultando) return;
+        consultando = true;
+        try {
+            const r = await pedir('/caja/monitor');
+            if (!r) { $('estado').textContent = Licencia.codigo() ? 'Sin conexión: se muestra lo último que llegó.' : 'Tocá el botón de abajo para activar este equipo.'; return; }
+            datos = r;
+            const nuevos = r.pedidos.filter(p => p.estado === 'nuevo').map(p => p.id);
+            if (vistos && nuevos.some(id => !vistos.has(id))) sonar();
+            vistos = new Set([...(vistos || []), ...nuevos]);
+            pintar();
+        } finally { consultando = false; }
+    }
+
+    async function cambiar(pedido, estado) {
+        if (ocupado) return;
+        if (estado === 'cancelado' && !confirm(`¿Cancelar el pedido ${pedido.num} de ${pedido.nombre}?`)) return;
+        ocupado = true; pintar();
+        // WhatsApp se abre antes de esperar: si no, el navegador lo bloquea.
+        const ventana = estado === 'confirmado' && numeroWa(pedido.telefono) ? window.open('', '_blank') : null;
+        try {
+            const r = await pedir('/tienda/estado', { id: pedido.id, estado });
+            const avisar = r && r.aplicado && ventana;
+            if (avisar) ventana.location = `https://wa.me/${numeroWa(pedido.telefono)}?text=` + encodeURIComponent(`¡Hola ${pedido.nombre}! Recibimos tu pago. Tu pedido ${pedido.num} de ${datos.local} está confirmado. Te esperamos.`);
+            else if (ventana) ventana.close();
+            if (!r) alert('No se pudo guardar. Revisá tu internet y probá de nuevo.');
+            else if (!r.aplicado) alert(`Ese pedido ya estaba ${r.estado} desde otro equipo.`);
+        } finally { ocupado = false; await consultar(); pintar(); }
+    }
+
+    function tarjetaPedido(p, puedeTocar) {
+        const acciones = !puedeTocar ? [] : p.estado === 'nuevo'
+            ? [boton('✅ Entró la plata: confirmar y avisar', () => cambiar(p, 'confirmado'), 'si'),
+               Object.assign(el('a', 'boton', 'Ver mi cuenta'), { href: 'https://www.mercadopago.com.ar/activities', target: '_blank', rel: 'noopener noreferrer' }),
+               boton('No pagó: cancelar', () => cambiar(p, 'cancelado'))]
+            : p.estado === 'confirmado' ? [boton('📦 Entregado', () => cambiar(p, 'entregado'), 'si')] : [];
+        acciones.forEach(a => { a.disabled = ocupado; });
+        const etiqueta = { nuevo: 'ESPERANDO PAGO', confirmado: 'PAGADO', entregado: 'ENTREGADO', cancelado: 'CANCELADO' }[p.estado];
+        return el('div', 'tarjeta',
+            el('div', 'fila', el('strong', '', `${p.num} · ${p.nombre}`), el('strong', '', plata(p.total))),
+            el('div', 'suave', `Entró ${hora(p.fecha)}${p.hora ? ' · retira ' + p.hora : ''} · ${etiqueta}`),
+            p.items.map(i => el('div', '', `${i.qty}${i.kg ? ' kg' : ' ×'} ${i.name}`)),
+            acciones.length ? el('div', 'acciones', acciones) : null);
+    }
+
+    function pintarPedidos() {
+        const puedeTocar = datos.puesto === 'online';
+        const abiertos = datos.pedidos.filter(p => ['nuevo', 'confirmado'].includes(p.estado)).reverse();
+        const cerrados = datos.pedidos.filter(p => !['nuevo', 'confirmado'].includes(p.estado)).slice(0, 15);
+        const lista = el('select', '', TONOS.map(t => Object.assign(el('option', '', t.nombre), { value: t.id, selected: t.id === tono.id })));
+        lista.setAttribute('aria-label', 'Sonido del aviso');
+        lista.onchange = () => { tono = TONOS.find(t => t.id === lista.value); try { localStorage.setItem('equipo_tono', tono.id); } catch (e) { /* sin memoria */ } sonar(); };
+        $('pedidos').replaceChildren(
+            el('div', 'acciones', audio ? el('span', 'suave', '🔔 Sonido activado. Dejá esta pantalla abierta.') : boton('🔔 Activar el sonido', activarSonido, 'si'), lista),
+            el('h2', '', `Pendientes (${abiertos.length})`),
+            ...(abiertos.length ? abiertos.map(p => tarjetaPedido(p, puedeTocar)) : [el('p', 'suave', 'No hay pedidos pendientes.')]),
+            cerrados.length ? el('h2', '', 'Terminados') : '',
+            ...cerrados.map(p => tarjetaPedido(p, false)));
+    }
+
+    function pintarMonitor() {
+        const r = datos.resumen;
+        if (!r) { $('monitor').replaceChildren(el('p', 'suave', 'La Caja 1 todavía no mandó datos. Abrila con internet y esperá un minuto.')); return; }
+        const minutos = Math.round((Date.now() - new Date(datos.actualizado)) / 60000);
+        const esHoy = r.dia === new Date().toDateString();
+        const fila = (nombre, a, b, c, tag = 'td') => el('tr', '', [nombre, a, b, c].map(x => el(tag, '', x)));
+        $('monitor').replaceChildren(
+            el('div', minutos > 5 ? 'alerta' : 'suave', minutos > 5 ? `⚠️ Datos de ${hora(datos.actualizado)}: la Caja 1 está apagada, cerrada o sin internet.` : `Caja 1 actualizada a las ${hora(datos.actualizado)}.`),
+            el('div', 'tarjeta', el('div', 'suave', esHoy ? 'Vendido hoy' : 'Vendido el último día que abrió'), el('div', 'grande', plata(r.total)),
+                el('table', '', fila('', 'Local', 'Online', 'Total', 'th'), (r.filas || []).map(f => fila(f.nombre, plata(f.local), plata(f.online), plata(f.total))),
+                    fila('Total', plata(r.totalLocal), plata(r.totalOnline), plata(r.total), 'th')),
+                r.cobrosFiado ? el('div', 'suave', `Fiado cobrado hoy: ${plata(r.cobrosFiado)}`) : null),
+            el('div', 'tarjeta', el('div', 'suave', '💵 En la caja debería haber'), el('div', 'grande', r.turno ? plata(r.turno.esperado) : '—'),
+                el('div', 'suave', r.turno ? `Turno ${r.turno.nombre} abierto` : 'No hay turno abierto')),
+            el('div', 'tarjeta', el('strong', '', `Por reponer (${(r.reponer || []).length})`),
+                (r.reponer || []).map(p => el('div', 'fila', el('span', '', p.nombre), el('span', '', String(p.stock))))));
+    }
+
+    function pintar() {
+        if (!datos) return;
+        $('titulo').textContent = `${datos.local || 'Mi Kiosco'} · ${Licencia.PUESTOS[datos.puesto]}`;
+        $('estado').textContent = 'Se actualiza solo cada 20 segundos.';
+        pintarPedidos(); pintarMonitor();
+    }
+
+    function ver(monitor) {
+        $('monitor').hidden = !monitor; $('pedidos').hidden = monitor;
+        $('verMonitor').classList.toggle('activo', monitor); $('verPedidos').classList.toggle('activo', !monitor);
+    }
+    $('verPedidos').onclick = () => ver(false);
+    $('verMonitor').onclick = () => ver(true);
+    // El puesto de Monitoreo arranca en su pantalla.
+    if (Licencia.puesto() === 'monitor') ver(true);
+
+    setInterval(consultar, 20000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) consultar(); });
+    window.addEventListener('load', consultar);
+    setTimeout(consultar, 3000);
+})();

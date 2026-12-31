@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mi Kiosco — pedidos y monitoreo</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/favicon.ico">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 0 12px 80px; background: #0f172a; color: #f8fafc; font: 16px/1.4 system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; }
+  header { padding: 14px 0 8px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 18px 0 8px; }
+  .suave { color: #94a3b8; font-size: 13px; }
+  .alerta { color: #fbbf24; font-weight: 700; }
+  nav { display: flex; gap: 8px; margin: 8px 0 12px; }
+  button, .boton, select { font: 700 15px system-ui, sans-serif; border-radius: 10px; border: 1px solid #475569; background: transparent; color: #f8fafc; padding: 11px 14px; cursor: pointer; text-decoration: none; }
+  select { background: #0f172a; }
+  nav button { flex: 1; }
+  button.activo, button.si { background: #10b981; border-color: #10b981; color: #052e22; }
+  button:disabled { opacity: .5; }
+  .tarjeta { background: #1e293b; border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  .fila { display: flex; justify-content: space-between; gap: 10px; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .grande { font-size: 30px; font-weight: 800; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { padding: 6px 2px; text-align: right; border-bottom: 1px solid #334155; }
+  td:first-child, th:first-child { text-align: left; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1 id="titulo">Pedidos y monitoreo</h1><div class="suave" id="estado" role="status">Conectando…</div></header>
+  <nav>
+    <button id="verPedidos" class="activo">🛒 Pedidos</button>
+    <button id="verMonitor">📊 Monitoreo</button>
+  </nav>
+  <section id="pedidos"></section>
+  <section id="monitor" hidden></section>
+</main>
+<script src="licencia.js"></script>
+<script src="tienda-comun.js"></script>
+<script src="tienda.js"></script>
+<script src="equipo.js"></script>
+</body>
+</html>
