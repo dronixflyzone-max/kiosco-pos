@@ -20,6 +20,7 @@ const Negocio = {
             ventasMarcadas: [],
             soloOnline: false,
             verVentasViejas: false,
+            pedidoProv: null,     // { dias, proveedorId, cant: { productId: texto } }
             volverACobrar: false,
             cierreFecha: '',
             cierreNombre: '',
@@ -297,6 +298,43 @@ const Negocio = {
             this.showNotification('Anotado: se ajustó el stock.', 'success');
         },
 
+        // Qué pedir: lo que se vendió en esos días y no alcanza con el stock, más lo que está por acabarse.
+        listaPedido() {
+            const f = this.pedidoProv;
+            if (!f) return [];
+            const desde = new Date(Date.now() - f.dias * 864e5).toISOString(), vendido = new Map(), alguna = new Set();
+            for (const v of this.sales) if (v.status === 'completed') for (const i of v.items || []) {
+                alguna.add(i.productId);
+                if (v.date >= desde) vendido.set(i.productId, (vendido.get(i.productId) || 0) + Number(i.qty));
+            }
+            const suyos = f.proveedorId && new Set((this.settings.remitos || []).filter(r => r.proveedorId === f.proveedorId).flatMap(r => r.items.map(i => i.productId)));
+            return this.products.filter(p => p.tipo !== 'servicio' && (!suyos || suyos.has(p.id))).map(p => {
+                const kg = p.tipo === 'kg', stock = Number(p.stock) || 0, salio = Math.round((vendido.get(p.id) || 0) * 1000) / 1000;
+                const poco = alguna.has(p.id) && stock <= (Number(p.reorderPoint) || 0);
+                let falta = Math.max(salio - stock, poco ? Math.max((Number(p.reorderPoint) || 0) - stock, 1) : 0, 0);
+                falta = kg ? Math.ceil(falta * 10 - 1e-6) / 10 : Math.ceil(falta - 1e-6);
+                return { id: p.id, name: p.name, kg, stock, salio, pedir: f.cant[p.id] ?? falta, sugerido: falta };
+            }).filter(x => x.sugerido > 0).sort((a, b) => b.salio - a.salio);
+        },
+        abrirListaPedido() { this.pedidoProv = this.pedidoProv ? null : { dias: 7, proveedorId: '', cant: {} }; },
+        aPedir() { return this.listaPedido().filter(x => Number(x.pedir) > 0); },
+        mandarPedido() {
+            const lista = this.aPedir(), prov = this.proveedores.find(p => p.id === this.pedidoProv.proveedorId);
+            if (!lista.length) { this.showNotification('No hay nada para pedir.', 'warning'); return; }
+            const texto = `¡Hola! Pedido de ${this.settings.storeName}:\n` + lista.map(x => `- ${String(x.pedir).replace('.', ',')} ${x.kg ? 'kg' : 'x'} ${x.name}`).join('\n');
+            window.open(`https://wa.me/${prov?.telefono ? numeroWa(prov.telefono) : ''}?text=` + encodeURIComponent(texto), '_blank');
+        },
+        bajarPedido() {
+            const lista = this.aPedir();
+            if (!lista.length) { this.showNotification('No hay nada para pedir.', 'warning'); return; }
+            const txt = t => { let s = String(t ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; }, num = n => String(Number(n) || 0).replace('.', ',');
+            const filas = [['Producto', 'Pedir', 'Unidad', 'Vendido', 'Stock actual'].map(txt), ...lista.map(x => [txt(x.name), num(x.pedir), txt(x.kg ? 'kg' : 'unidades'), num(x.salio), num(x.stock)])];
+            const url = URL.createObjectURL(new Blob(['\ufeff' + filas.map(f => f.join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+            const a = document.createElement('a');
+            a.href = url; a.download = `pedido_proveedor_${new Date().toLocaleDateString('sv')}.csv`;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        },
         ventasDe(turnos) { return this.sales.filter(v => v.status === 'completed' && turnos.some(t => v.date >= t.inicio && v.date <= t.fin)); },
         productosDe(turnos) {
             const m = new Map();

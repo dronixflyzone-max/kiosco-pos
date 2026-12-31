@@ -1260,6 +1260,24 @@
                         <h2 style="font-size:18px;font-weight:800">Proveedores y remitos</h2>
                         <button type="button" @click="abrirProveedor()" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px">+ Proveedor</button>
                     </div>
+                    <button type="button" @click="abrirListaPedido" style="margin-top:10px;padding:10px 16px;border-radius:10px;border:2px solid #f59e0b;color:#f59e0b;font-weight:800;font-size:14px">📋 {{ pedidoProv ? 'Cerrar lista' : 'Lista para pedir' }}</button>
+                    <div v-if="pedidoProv" style="margin-top:10px;border:2px solid #f59e0b;border-radius:14px;padding:12px">
+                        <p style="font-weight:800">Lista para el proveedor</p>
+                        <p style="font-size:13px;opacity:.75">Sugiere lo que se vendió y no alcanza con lo que queda, y lo que está por acabarse. Cambiá las cantidades como quieras; con 0 no se pide.</p>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;font-weight:700">
+                            <label>Ventas de<select v-model.number="pedidoProv.dias" @change="pedidoProv.cant = {}" class="bg-slate-50 dark:bg-slate-700" style="display:block;padding:9px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"><option :value="7">los últimos 7 días</option><option :value="15">los últimos 15 días</option><option :value="30">los últimos 30 días</option></select></label>
+                            <label>Proveedor<select v-model="pedidoProv.proveedorId" class="bg-slate-50 dark:bg-slate-700" style="display:block;padding:9px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"><option value="">Todos los productos</option><option v-for="p in proveedores" :key="p.id" :value="p.id">{{ p.nombre }}</option></select></label>
+                        </div>
+                        <p v-if="!listaPedido().length" style="margin-top:10px">{{ pedidoProv.proveedorId ? 'No hay nada para pedirle. Solo aparecen los productos que ya cargaste en sus remitos.' : 'No hace falta pedir nada por ahora.' }}</p>
+                        <div v-for="x in listaPedido()" :key="x.id" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(100,116,139,.3)">
+                            <div><strong>{{ x.name }}</strong><div style="font-size:12px;opacity:.75">Vendido {{ x.salio }} · Quedan {{ x.stock }} {{ x.kg ? 'kg' : '' }}</div></div>
+                            <label style="font-size:13px;font-weight:700;white-space:nowrap">Pedir <input type="number" min="0" step="any" inputmode="decimal" :value="x.pedir" @input="pedidoProv.cant[x.id] = $event.target.value" class="bg-slate-50 dark:bg-slate-700" style="width:80px;padding:8px;border:1px solid #64748b;border-radius:10px;font-size:16px"> {{ x.kg ? 'kg' : '' }}</label>
+                        </div>
+                        <div v-if="listaPedido().length" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                            <button type="button" @click="mandarPedido" style="padding:10px 16px;border-radius:10px;background:#25d366;color:#052e16;font-weight:800;font-size:14px">Mandar por WhatsApp</button>
+                            <button type="button" @click="bajarPedido" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px">⬇ Bajar para Excel</button>
+                        </div>
+                    </div>
                     <p v-if="!proveedores.length" class="text-slate-400" style="margin-top:12px">Todavía no cargaste proveedores.</p>
                     <div v-for="p in proveedores" :key="p.id" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:12px;border-radius:12px;border:1px solid rgba(100,116,139,.4)">
                         <div><strong>{{ p.nombre }}</strong><div class="text-slate-400" style="font-size:12px">{{ p.telefono }}</div>
