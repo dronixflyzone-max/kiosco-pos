@@ -1882,7 +1882,7 @@ createApp({
     watch: {
         ingreso(v) { if (!v && this.barcodeScannerActive) this.stopBarcodeScanner(); },
         isProductModalOpen(abierta) { if (!abierta && this.barcodeScannerActive) this.stopBarcodeScanner(); },
-        currentView() { if (this.barcodeScannerActive) this.stopBarcodeScanner(); },
+        currentView(vista) { if (this.barcodeScannerActive) this.stopBarcodeScanner(); if (vista === 'shifts') this.cargarFondo(); },
         reportRange() { if (this.currentView === 'dashboard') this.renderCharts(); },
         customStartDate() { if (this.reportRange === 'custom' && this.currentView === 'dashboard') this.renderCharts(); },
         customEndDate() { if (this.reportRange === 'custom' && this.currentView === 'dashboard') this.renderCharts(); },

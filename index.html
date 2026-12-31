@@ -1325,6 +1325,10 @@
                         <p style="margin-top:10px;font-size:18px;font-weight:800">Tiene que haber {{ formatCurrency(cuentaTurno.esperado) }}</p>
                         <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">¿Cuánto contaste?<input v-model="cierre.contado" type="number" min="0" step="any" inputmode="decimal" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                         <p v-if="cierre.contado !== ''" style="margin-top:8px;font-weight:800">{{ textoDiferencia(Math.round((Number(cierre.contado) - cuentaTurno.esperado) * 100) / 100) }}</p>
+                        <div v-if="cierre.contado !== ''" style="margin-top:8px;padding:10px;border:2px solid #10b981;border-radius:10px">
+                            <div style="font-size:13px">Contaste {{ formatCurrency(Number(cierre.contado)) }} − empezaste con {{ formatCurrency(cuentaTurno.inicial) }}</div>
+                            <div style="font-size:20px;font-weight:900">{{ Number(cierre.contado) >= cuentaTurno.inicial ? 'Para retirar ' + formatCurrency(Number(cierre.contado) - cuentaTurno.inicial) : 'Falta para el fondo ' + formatCurrency(cuentaTurno.inicial - Number(cierre.contado)) }}</div>
+                        </div>
                         <button type="submit" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:14px">Cerrar turno</button>
                     </form>
                     <h3 v-if="turnosCerrados.length" style="font-weight:800;margin-top:18px">Turnos anteriores</h3>
@@ -1379,6 +1383,7 @@
                                 <div style="display:flex;justify-content:space-between"><span>− Retiros</span><strong>{{ formatCurrency(t.cuenta.retiros) }}</strong></div>
                                 <div style="display:flex;justify-content:space-between;border-top:2px solid #10b981"><span>Tenía que haber</span><strong>{{ formatCurrency(t.cuenta.esperado) }}</strong></div>
                                 <div style="display:flex;justify-content:space-between"><span>Contado</span><strong>{{ formatCurrency(t.contado) }}</strong></div>
+                                <div style="display:flex;justify-content:space-between;font-weight:800"><span>Para retirar (contado − al empezar)</span><strong>{{ formatCurrency(t.contado - t.cuenta.inicial) }}</strong></div>
                                 <p style="font-weight:800;margin-top:8px">Productos vendidos en este turno</p>
                                 <div v-for="p in productosDe([t])" :key="p.name" style="display:flex;justify-content:space-between;gap:10px"><span>{{ p.cant }} {{ p.kg ? 'kg' : '×' }} {{ p.name }}</span><strong>{{ formatCurrency(p.total) }}</strong></div>
                                 <p style="font-weight:800;margin-top:8px">Ventas</p>

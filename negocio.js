@@ -226,6 +226,12 @@ const Negocio = {
             return { cantidad: ventas.length, total: sumar(ventas, s => s.total), online: this.porFormaDeCobro(ventas).online, inicial: Number(t.inicial) || 0, efectivo, transferencia: por('Mobile Pay'), tarjeta: por('Card'), fiado: por('Fiado'), cobros, proveedores, devoluciones, retiros: sacado,
                      esperado: centavos(Number(t.inicial) + efectivo + cobros - proveedores - devoluciones - sacado) };
         },
+        // El fondo es fijo: el turno nuevo viene con el mismo monto que el anterior y se puede cambiar.
+        cargarFondo() {
+            if (this.turnoAbierto || this.turnoForm.inicial !== '') return;
+            const ultimo = (this.settings.turnos || []).filter(t => t.fin).at(-1);
+            if (ultimo) this.turnoForm.inicial = ultimo.inicial || 0;
+        },
         async abrirTurno() {
             if (!Licencia.permite() || this.turnoAbierto) return;
             const inicial = centavos(this.turnoForm.inicial);
@@ -242,6 +248,7 @@ const Negocio = {
             if (cuenta.retiros > 0 && cuenta.esperado < 0) { this.showNotification('Sacaste más plata de la que había en la caja. Revisá el importe.', 'warning'); return; }
             await this.guardarAjuste('turnos', (this.settings.turnos || []).map(x => x.id === t.id ? { ...t, contado, cuenta, diferencia: centavos(contado - cuenta.esperado) } : x));
             this.cierre = { contado: '', retiros: '' };
+            this.turnoForm.inicial = t.inicial;
             this.showNotification('Turno cerrado.', 'success');
             const cerrado = this.settings.turnos.find(x => x.id === t.id);
             if (!DEMO && this.settings.copiaAuto !== false) this.descargarResumen(cerrado);
