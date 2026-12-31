@@ -119,7 +119,7 @@
             : p.estado === 'confirmado' ? [boton('📦 Entregado', () => cambiar(p, 'entregado'), 'si')] : [];
         acciones.forEach(a => { a.disabled = ocupado; });
         const etiqueta = { nuevo: 'ESPERANDO PAGO', confirmado: 'PAGADO', entregado: 'ENTREGADO', cancelado: 'CANCELADO' }[p.estado];
-        return el('div', 'tarjeta',
+        return el('div', `tarjeta pedido-${p.estado}`,
             el('div', 'fila', el('strong', '', `${p.num} · ${p.nombre}`), el('strong', '', plata(p.total))),
             el('div', 'suave', `Entró ${hora(p.fecha)}${p.hora ? ' · retira ' + p.hora : ''} · ${etiqueta}${p.por ? ` · ${p.estado === 'cancelado' ? 'canceló' : 'confirmó'} ${Licencia.PUESTOS[p.por] || p.por}` : ''}`),
             p.items.map(i => el('div', '', `${i.qty}${i.kg ? ' kg' : ' ×'} ${i.name}`)),
@@ -135,6 +135,15 @@
             el('div', 'suave', `Según la Caja 1 a las ${hora(datos.actualizado)}`));
     }
 
+    // Lo online anotado por la Caja 1, separado por turno.
+    function ventasPorTurno() {
+        const r = datos.resumen;
+        if (!r || r.dia !== new Date().toDateString()) return [];
+        return (r.turnosOnline || []).map(t => el('div', 'fila',
+            el('span', '', `🕒 Turno ${t.nombre}${t.abierto ? ' (abierto)' : ''}`),
+            el('strong', '', `${plata(t.total)} · ${t.cantidad}`)));
+    }
+
     function pintarPedidos() {
         const puedeTocar = datos.puesto === 'online';
         const abiertos = datos.pedidos.filter(p => ['nuevo', 'confirmado'].includes(p.estado)).reverse();
@@ -148,13 +157,16 @@
             tarjetaTurno(),
             tarjetaTienda(puedeTocar),
             el('div', 'tarjeta', el('div', 'suave', '💰 Ventas online de hoy'), el('div', 'grande', plata(pagados.reduce((t, p) => t + p.total, 0))),
-                el('div', 'suave', pagados.length === 1 ? '1 pedido pagado' : `${pagados.length} pedidos pagados`)),
+                el('div', 'suave', pagados.length === 1 ? '1 pedido pagado' : `${pagados.length} pedidos pagados`),
+                ventasPorTurno()),
             el('div', 'acciones', quiereSonido ? boton('🔕 Desactivar el sonido', () => cambiarSonido(false)) : boton('🔔 Activar el sonido', () => cambiarSonido(true), 'si'), lista),
             el('p', quiereSonido && !suena() ? 'alerta' : 'suave', !quiereSonido ? 'El sonido está apagado.'
                 : suena() ? '🔔 Sonido activado. Dejá esta pantalla abierta.' : '👆 Tocá la pantalla una vez para que vuelva a sonar.'),
-            el('h2', '', `Pendientes (${abiertos.length})`),
-            ...(abiertos.length ? abiertos.map(p => tarjetaPedido(p, puedeTocar)) : [el('p', 'suave', 'No hay pedidos pendientes.')]),
-            cerrados.length ? el('h2', '', 'Terminados') : '',
+            ...(abiertos.length ? [['nuevo', '🟠 Nuevos: esperando pago'], ['confirmado', '🟣 Falta entregar']].flatMap(([estado, titulo]) => {
+                const grupo = abiertos.filter(p => p.estado === estado);
+                return grupo.length ? [el('h2', '', `${titulo} (${grupo.length})`), ...grupo.map(p => tarjetaPedido(p, puedeTocar))] : [];
+            }) : [el('h2', '', 'Pendientes (0)'), el('p', 'suave', 'No hay pedidos pendientes.')]),
+            cerrados.length ? el('h2', '', '✔ Ya hechos') : '',
             ...cerrados.map(p => tarjetaPedido(p, false)));
     }
 

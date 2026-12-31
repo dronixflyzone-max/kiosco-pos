@@ -37,6 +37,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Custom stylesheet for print & scrollbars -->
     <link rel="stylesheet" href="styles.css">
+    <style>
+        .ped-nuevo { background: #9a4a06; border: 2px solid #fbbf24 !important; }
+        .ped-pagado { background: #5b21b6; border: 2px solid #c4b5fd !important; }
+        .ped-nuevo :is(strong, span, div, button), .ped-pagado :is(strong, span, div, button) { color: #fff !important; }
+        .ped-nuevo button[style*="background:#10b981"], .ped-pagado button[style*="background:#10b981"] { color: #052e22 !important; }
+    </style>
 </head>
 <body class="h-full overflow-hidden text-slate-800 dark:text-slate-100 font-sans">
     <a href="#main-content" class="skip-to-content">Ir al contenido</a>
@@ -1416,8 +1422,8 @@
                         <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">Pegá acá el mensaje del cliente<textarea v-model="pegado" rows="3" placeholder="Copiá el pedido que te llegó por WhatsApp y pegalo entero acá" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></textarea></label>
                         <button type="button" @click="cargarPedido" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Cargar pedido</button>
                         <p v-if="!pedidosActivos.length" class="text-slate-400" style="margin-top:12px">No hay pedidos pendientes.</p>
-                        <div v-for="p in pedidosActivos" :key="p.id" style="margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(100,116,139,.45)">
-                            <strong>Pedido {{ p.num }} · {{ p.nombre }}</strong> <span :style="{ color: p.estado === 'nuevo' ? '#f59e0b' : '#10b981' }" style="font-size:11px;font-weight:800">{{ p.estado === 'nuevo' ? 'ESPERANDO PAGO' : 'PAGADO' }}</span>
+                        <div v-for="p in [...pedidosActivos].sort((a, b) => (a.estado === 'nuevo' ? 0 : 1) - (b.estado === 'nuevo' ? 0 : 1))" :key="p.id" :class="p.estado === 'nuevo' ? 'ped-nuevo' : 'ped-pagado'" style="margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(100,116,139,.45)">
+                            <strong>Pedido {{ p.num }} · {{ p.nombre }}</strong> <span :style="{ color: p.estado === 'nuevo' ? '#f59e0b' : '#10b981' }" style="font-size:11px;font-weight:800">{{ p.estado === 'nuevo' ? '🟠 NUEVO · ESPERANDO PAGO' : '🟣 PAGADO · FALTA ENTREGAR' }}</span>
                             <div v-if="p.por" style="font-size:12px;font-weight:800;color:#10b981">✔ Confirmó: {{ nombrePuesto(p.por) }}</div>
                             <div class="text-slate-400" style="font-size:12px">{{ p.telefono }} <span v-if="p.hora">· pasa {{ p.hora }}</span> · entró {{ cuandoEntro(p) }}</div>
                             <div v-for="i in p.items" :key="i.productId" style="font-size:13px">{{ i.qty }}{{ i.kg ? ' kg' : ' ×' }} {{ i.name }}</div>
