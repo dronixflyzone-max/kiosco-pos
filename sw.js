@@ -1,10 +1,10 @@
 /* Mi Kiosco — Service Worker v2.1
    Full offline support with app shell caching.
-   Cache-first for same-origin, stale-while-revalidate for CDNs.
+   Network-first for app code, stale-while-revalidate for CDNs.
    Navigations: network-first with index.html fallback.
    Skips Google SSO and Googleusercontent. */
 
-const CACHE_VERSION = "mi-kiosco-v59";
+const CACHE_VERSION = "mi-kiosco-v60";
 const SHELL = [
   "./",
   "./index.html",
@@ -85,18 +85,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin: cache-first with background refresh
+  // Archivos propios. El programa (js, css, html) va primero a la red para que
+  // pantalla y código sean siempre de la misma versión; las imágenes, de la copia.
   if (url.origin === self.location.origin) {
+    const esImagen = request.destination === 'image';
     event.respondWith(
-      caches.match(request).then((cached) => {
-        const network = fetch(request).then((res) => {
+      caches.match(request, { ignoreSearch: !esImagen }).then((cached) => {
+        const network = fetch(request, esImagen ? {} : { cache: 'no-cache' }).then((res) => {
           if (res.ok) {
             const copy = res.clone();
             caches.open(CACHE_VERSION).then((c) => c.put(request, copy));
           }
           return res;
         }).catch(() => cached);
-        return cached || network;
+        if (esImagen || !cached) return cached || network;
+        // Con señal muy floja no se deja esperando: a los 5 segundos sale la copia.
+        const espera = new Promise((listo) => setTimeout(() => listo(cached), 5000));
+        return Promise.race([network, espera]);
       })
     );
     return;
