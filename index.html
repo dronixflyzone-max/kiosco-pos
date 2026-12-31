@@ -1281,6 +1281,7 @@
                 <div v-if="currentView === 'shifts'" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl border border-slate-200 dark:border-slate-700" style="padding:16px">
                     <h2 style="font-size:18px;font-weight:800">Turnos y cierre de caja</h2>
                     <form v-if="!turnoAbierto" @submit.prevent="abrirTurno" style="max-width:420px">
+                        <p v-if="volverACobrar && cart.length" style="margin-top:10px;padding:10px;border:2px solid #f59e0b;border-radius:10px;font-weight:800">Abrí el turno para cobrar. La venta quedó armada y volvés solo a cobrarla.</p>
                         <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Turno
                             <select v-model="turnoForm.nombre" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"><option>Mañana</option><option>Tarde</option><option>Noche</option></select></label>
                         <label style="display:block;margin-top:12px;font-size:13px;font-weight:700">Plata en la caja al empezar<input v-model="turnoForm.inicial" type="number" min="0" step="any" inputmode="decimal" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>

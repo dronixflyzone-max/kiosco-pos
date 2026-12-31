@@ -20,6 +20,7 @@ const Negocio = {
             ventasMarcadas: [],
             soloOnline: false,
             verVentasViejas: false,
+            volverACobrar: false,
             cierreFecha: '',
             cierreNombre: '',
             cierreAbierto: null,
@@ -230,6 +231,7 @@ const Negocio = {
             await this.guardarAjuste('turnos', [...(this.settings.turnos || []), { id: nuevoId(), nombre: this.turnoForm.nombre, cajero: this.activeCashier?.name || 'Encargado', inicio: new Date().toISOString(), fin: null, inicial }]);
             this.turnoForm.inicial = '';
             this.showNotification('Turno abierto.', 'success');
+            if (this.volverACobrar) { this.volverACobrar = false; this.changeView('register'); if (this.cart.length) this.openCheckout(); }
         },
         async cerrarTurno() {
             if (!Licencia.permite() || !this.turnoAbierto) return;
