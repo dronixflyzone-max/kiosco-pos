@@ -21,7 +21,7 @@
     }
 
     function sonar() {
-        if (!audio) return;
+        if (!quiereSonido || !suena()) return;
         tono.notas.forEach(([hz, inicio, dura]) => {
             const osc = audio.createOscillator(), volumen = audio.createGain(), t = audio.currentTime + inicio;
             osc.type = tono.onda; osc.frequency.value = hz;
@@ -31,13 +31,36 @@
         });
     }
 
-    // El navegador solo deja sonar y mantener la pantalla prendida después de un toque.
-    async function activarSonido() {
-        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-        await audio.resume();
+    // La elección queda guardada en el equipo hasta que se cambie a mano.
+    let quiereSonido = false;
+    try { quiereSonido = localStorage.getItem('equipo_sonido') === '1'; } catch (e) { /* sin memoria */ }
+    const suena = () => !!audio && audio.state === 'running';
+
+    // Abierta como app instalada suele arrancar sola; en el navegador hace falta un toque.
+    async function prepararSonido() {
+        try {
+            if (!audio) {
+                audio = new (window.AudioContext || window.webkitAudioContext)();
+                audio.onstatechange = () => pintar();
+            }
+            await audio.resume();
+        } catch (e) { /* el equipo no lo permite todavía */ }
         try { await navigator.wakeLock?.request('screen'); } catch (e) { /* el equipo no lo permite */ }
-        sonar(); pintar();
+        pintar();
     }
+
+    async function cambiarSonido(quiere) {
+        quiereSonido = quiere;
+        try { localStorage.setItem('equipo_sonido', quiere ? '1' : '0'); } catch (e) { /* sin memoria */ }
+        if (!quiere) { pintar(); return; }
+        await prepararSonido();
+        sonar();
+    }
+
+    // Si ya estaba activado, cualquier toque en la pantalla lo vuelve a encender.
+    document.addEventListener('click', () => { if (quiereSonido && !suena()) prepararSonido(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && quiereSonido) prepararSonido(); });
+    if (quiereSonido) prepararSonido();
 
     async function consultar() {
         if (consultando) return;
@@ -116,7 +139,9 @@
             tarjetaTienda(puedeTocar),
             el('div', 'tarjeta', el('div', 'suave', '💰 Ventas online de hoy'), el('div', 'grande', plata(pagados.reduce((t, p) => t + p.total, 0))),
                 el('div', 'suave', pagados.length === 1 ? '1 pedido pagado' : `${pagados.length} pedidos pagados`)),
-            el('div', 'acciones', audio ? el('span', 'suave', '🔔 Sonido activado. Dejá esta pantalla abierta.') : boton('🔔 Activar el sonido', activarSonido, 'si'), lista),
+            el('div', 'acciones', quiereSonido ? boton('🔕 Desactivar el sonido', () => cambiarSonido(false)) : boton('🔔 Activar el sonido', () => cambiarSonido(true), 'si'), lista),
+            el('p', quiereSonido && !suena() ? 'alerta' : 'suave', !quiereSonido ? 'El sonido está apagado.'
+                : suena() ? '🔔 Sonido activado. Dejá esta pantalla abierta.' : '👆 Tocá la pantalla una vez para que vuelva a sonar.'),
             el('h2', '', `Pendientes (${abiertos.length})`),
             ...(abiertos.length ? abiertos.map(p => tarjetaPedido(p, puedeTocar)) : [el('p', 'suave', 'No hay pedidos pendientes.')]),
             cerrados.length ? el('h2', '', 'Terminados') : '',
