@@ -13,6 +13,8 @@ const filesToCopy = [
     'negocio.js',
     'tienda-comun.js',
     'tienda.js',
+    'qr.js',
+    'cartel.js',
     'tienda.html',
     'styles.css',
     'tailwind-compiled.css',

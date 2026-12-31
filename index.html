@@ -1356,6 +1356,7 @@
                             <p v-if="errorWeb" style="color:#f59e0b;font-size:12px;font-weight:700">{{ errorWeb }}</p>
                             <div style="display:flex;flex-wrap:wrap;gap:8px">
                                 <button type="button" @click="copiarEnlace(tiendaWeb.url)" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px">Copiar enlace</button>
+                                <button type="button" @click="verCartel" style="padding:10px 14px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:13px;margin-top:10px">🖨️ Cartel con QR</button>
                                 <button type="button" @click="compartirEnlace(tiendaWeb.url)" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px">Enviar por WhatsApp</button>
                                 <a :href="tiendaWeb.url" target="_blank" rel="noopener" style="color:inherit;padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px;text-decoration:none">Ver como cliente</a>
                                 <button type="button" @click="pausarTienda" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px;border-color:#dc2626">Pausar tienda</button>
@@ -2129,6 +2130,8 @@
     <!-- Core UI app script -->
     <script src="tienda-comun.js"></script>
     <script src="negocio.js"></script>
+    <script src="qr.js"></script>
+    <script src="cartel.js"></script>
     <script src="tienda.js"></script>
     <script src="app.js"></script>
     <script>

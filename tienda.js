@@ -213,6 +213,10 @@ const Tienda = {
             catch (e) { this.showNotification('No se pudo copiar: mantené apretado el enlace.', 'warning'); }
         },
         compartirEnlace(enlace) { window.open('https://wa.me/?text=' + encodeURIComponent(`Hacé tu pedido en ${this.settings.storeName}: ${enlace}`), '_blank'); },
+        verCartel() {
+            const f = this.settings.tienda || {};
+            mostrarCartel({ nombre: this.settings.storeName, direccion: this.settings.storeAddress || '', horario: f.horario || '', whatsapp: f.whatsapp || '', url: this.tiendaWeb.url });
+        },
         async copiarTienda() {
             try { await navigator.clipboard.writeText(this.tiendaLink); this.showNotification('Enlace copiado.', 'success'); }
             catch (e) { this.showNotification('No se pudo copiar: mantené apretado el enlace.', 'warning'); }
