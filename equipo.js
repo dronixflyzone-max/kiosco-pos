@@ -126,6 +126,15 @@
             acciones.length ? el('div', 'acciones', acciones) : null);
     }
 
+    // El turno se abre y se cierra en la Caja 1; acá solo se muestra.
+    function tarjetaTurno() {
+        const r = datos.resumen;
+        if (!r) return '';
+        return el('div', 'tarjeta',
+            el('strong', r.turno ? '' : 'alerta', r.turno ? `🕒 Turno ${r.turno.nombre} abierto` : '🔒 Caja cerrada: lo online va al turno siguiente'),
+            el('div', 'suave', `Según la Caja 1 a las ${hora(datos.actualizado)}`));
+    }
+
     function pintarPedidos() {
         const puedeTocar = datos.puesto === 'online';
         const abiertos = datos.pedidos.filter(p => ['nuevo', 'confirmado'].includes(p.estado)).reverse();
@@ -136,6 +145,7 @@
         const hoy = new Date().toDateString();
         const pagados = datos.pedidos.filter(p => ['confirmado', 'entregado'].includes(p.estado) && new Date(p.fecha).toDateString() === hoy);
         $('pedidos').replaceChildren(
+            tarjetaTurno(),
             tarjetaTienda(puedeTocar),
             el('div', 'tarjeta', el('div', 'suave', '💰 Ventas online de hoy'), el('div', 'grande', plata(pagados.reduce((t, p) => t + p.total, 0))),
                 el('div', 'suave', pagados.length === 1 ? '1 pedido pagado' : `${pagados.length} pedidos pagados`)),

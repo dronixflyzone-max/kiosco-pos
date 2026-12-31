@@ -1319,7 +1319,8 @@
                             <div style="display:flex;justify-content:space-between;gap:10px"><span>Tarjeta</span><strong>{{ formatCurrency(cuentaTurno.tarjeta) }}</strong></div>
                             <div style="display:flex;justify-content:space-between;gap:10px"><span>Fiado</span><strong>{{ formatCurrency(cuentaTurno.fiado) }}</strong></div>
                             <div style="display:flex;justify-content:space-between;gap:10px;border-top:2px solid #10b981;margin-top:8px"><span>Total vendido ({{ cuentaTurno.cantidad }})</span><strong>{{ formatCurrency(cuentaTurno.total) }}</strong></div>
-                            <div v-if="cuentaTurno.online" style="display:flex;justify-content:space-between;gap:10px"><span>De eso, online</span><strong>{{ formatCurrency(cuentaTurno.online) }}</strong></div>
+                            <div style="display:flex;justify-content:space-between;gap:10px"><span>🏪 En el local</span><strong>{{ formatCurrency(cuentaTurno.total - cuentaTurno.online) }}</strong></div>
+                            <div style="display:flex;justify-content:space-between;gap:10px"><span>🛒 Online</span><strong>{{ formatCurrency(cuentaTurno.online) }}</strong></div>
                         </div>
                         <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">Otra plata que sacaste (gastos, retiros)<input v-model="cierre.retiros" type="number" min="0" step="any" inputmode="decimal" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                         <p style="margin-top:10px;font-size:18px;font-weight:800">Tiene que haber {{ formatCurrency(cuentaTurno.esperado) }}</p>
@@ -1335,6 +1336,7 @@
                     <div v-for="t in turnosCerrados" :key="t.id" style="margin-top:8px;font-size:13px;border-bottom:1px solid rgba(100,116,139,.3);padding-bottom:6px">
                         <strong>{{ t.nombre }}</strong> · {{ t.cajero }} · {{ formatDateTime(t.inicio) }} a {{ formatDateTime(t.fin) }}
                         <div>Efectivo {{ formatCurrency(t.cuenta.efectivo) }} · Transferencia {{ formatCurrency(t.cuenta.transferencia) }} · Tarjeta {{ formatCurrency(t.cuenta.tarjeta) }}</div>
+                        <div>🏪 Local {{ formatCurrency(t.cuenta.total - (t.cuenta.online || 0)) }} · 🛒 Online {{ formatCurrency(t.cuenta.online || 0) }}</div>
                         <div>Vendido {{ formatCurrency(t.cuenta.total) }} · Contado {{ formatCurrency(t.contado) }} · <strong :style="{ color: t.diferencia < 0 ? '#ef4444' : '#10b981' }">{{ textoDiferencia(t.diferencia) }}</strong></div>
                         <button type="button" @click="reabrirTurno(t)" style="padding:8px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:6px;margin-right:8px">🔒 Reabrir</button>
                         <button type="button" @click="borrarTurno(t)" style="padding:8px 14px;border-radius:10px;border:1px solid #ef4444;color:#ef4444;font-weight:800;font-size:13px;margin-top:6px">🔒 Borrar</button>
@@ -1359,6 +1361,7 @@
                             <div style="font-size:12px;font-weight:800;color:#10b981">CIERRE DEL DÍA · suma de {{ d.turnos.length }} {{ d.turnos.length === 1 ? 'turno' : 'turnos' }}</div>
                             <div style="font-weight:800;text-transform:capitalize">{{ d.texto }}</div>
                             <div style="font-size:26px;font-weight:900">{{ formatCurrency(d.total) }}<span style="font-size:13px;font-weight:700;opacity:.7"> en {{ d.cantidad }} {{ d.cantidad === 1 ? 'venta' : 'ventas' }}</span></div>
+                            <div style="font-size:14px;font-weight:800">🏪 Local {{ formatCurrency(d.total - d.online) }} · 🛒 Online {{ formatCurrency(d.online) }}</div>
                             <div style="font-size:13px">Efectivo {{ formatCurrency(d.efectivo) }} · Transferencia {{ formatCurrency(d.transferencia) }} · Tarjeta {{ formatCurrency(d.tarjeta) }} · Fiado {{ formatCurrency(d.fiado) }}</div>
                             <div style="font-weight:800" :style="{ color: d.diferencia < 0 ? '#ef4444' : '#10b981' }">{{ textoDiferencia(d.diferencia) }}</div>
                             <p v-if="d.fueraCantidad" style="font-size:13px;font-weight:700;color:#f59e0b">Ojo: {{ d.fueraCantidad }} {{ d.fueraCantidad === 1 ? 'venta' : 'ventas' }} sin turno abierto ({{ formatCurrency(d.fueraTotal) }}), no sumadas acá.</p>
@@ -1374,7 +1377,9 @@
                                 <span><strong>{{ formatCurrency(t.cuenta.total) }}</strong> · <strong :style="{ color: t.diferencia < 0 ? '#ef4444' : '#10b981' }">{{ textoDiferencia(t.diferencia) }}</strong></span>
                             </button>
                             <div v-if="cierreAbierto === t.id" style="padding:0 12px 12px;font-size:13px;line-height:1.8">
-                                <p style="font-weight:800">Plata en el cajón</p>
+                                <div style="display:flex;justify-content:space-between"><span>🏪 Vendido en el local</span><strong>{{ formatCurrency(t.cuenta.total - (t.cuenta.online || 0)) }}</strong></div>
+                                <div style="display:flex;justify-content:space-between"><span>🛒 Vendido online</span><strong>{{ formatCurrency(t.cuenta.online || 0) }}</strong></div>
+                                <p style="font-weight:800;margin-top:8px">Plata en el cajón</p>
                                 <div style="display:flex;justify-content:space-between"><span>Al empezar</span><strong>{{ formatCurrency(t.cuenta.inicial) }}</strong></div>
                                 <div style="display:flex;justify-content:space-between"><span>+ Ventas en efectivo</span><strong>{{ formatCurrency(t.cuenta.efectivo) }}</strong></div>
                                 <div style="display:flex;justify-content:space-between"><span>+ Fiado cobrado en efectivo</span><strong>{{ formatCurrency(t.cuenta.cobros) }}</strong></div>

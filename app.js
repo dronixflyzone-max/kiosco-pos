@@ -1691,9 +1691,9 @@ createApp({
                 [txt('Total vendido'), num(c.local), num(c.online), num(c.total)], []];
             const turnos = cerrados || (this.settings.turnos || []).filter(t => t.fin && this.getFilteredSalesForReports([{ date: t.fin }]).length);
             if (turnos.length) {
-                filas.push(['Cierre', 'Turno', 'Al empezar', 'Ventas en efectivo', 'Fiado cobrado', 'Proveedores', 'Devoluciones', 'Retiros', 'Tenía que haber', 'Contado', 'Diferencia'].map(txt));
+                filas.push(['Cierre', 'Turno', 'Vendido local', 'Vendido online', 'Al empezar', 'Ventas en efectivo', 'Fiado cobrado', 'Proveedores', 'Devoluciones', 'Retiros', 'Tenía que haber', 'Contado', 'Diferencia'].map(txt));
                 turnos.forEach(t => filas.push([txt(new Date(t.fin).toLocaleDateString('es-AR')), txt(t.nombre),
-                    ...[t.inicial, t.cuenta.efectivo, t.cuenta.cobros, t.cuenta.proveedores, t.cuenta.devoluciones, t.cuenta.retiros, t.cuenta.esperado, t.contado, t.diferencia].map(num)]));
+                    ...[t.cuenta.total - (t.cuenta.online || 0), t.cuenta.online || 0, t.inicial, t.cuenta.efectivo, t.cuenta.cobros, t.cuenta.proveedores, t.cuenta.devoluciones, t.cuenta.retiros, t.cuenta.esperado, t.contado, t.diferencia].map(num)]));
                 filas.push([]);
             }
             return filas;
@@ -1703,7 +1703,7 @@ createApp({
         // Con un turno cerrado, la planilla es solo de esa caja.
         descargarResumen(pedido) {
             const caja = pedido?.fin ? [pedido] : pedido?.turnos ? [...pedido.turnos].reverse() : null, enCaja = x => caja.some(t => x.date >= t.inicio && x.date <= t.fin);
-            const ventas = caja ? this.sales.filter(enCaja) : this.getFilteredSalesForReports();
+            const ventas = caja ? this.sales.filter(v => caja.some(t => this.esDelTurno(v, t))) : this.getFilteredSalesForReports();
             const gastos = caja ? this.expenses.filter(enCaja) : this.getFilteredExpensesForReports();
             const cobradas = ventas.filter(v => v.status === 'completed');
             const suma = (lista, campo) => lista.reduce((t, x) => t + (Number(x[campo]) || 0), 0);

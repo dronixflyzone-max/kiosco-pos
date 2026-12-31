@@ -50,12 +50,12 @@ const Negocio = {
                 dias.get(fecha).push(t);
             }
             const todos = this.settings.turnos || [];
-            const fuera = v => v.status === 'completed' && !todos.some(t => v.date >= t.inicio && v.date <= (t.fin || '9999'));
+            const fuera = v => v.status === 'completed' && !todos.some(t => this.esDelTurno(v, t, t.fin || '9999'));
             return [...dias].filter(([fecha]) => !this.cierreFecha || fecha === this.cierreFecha).map(([fecha, turnos]) => {
                 const suma = f => sumar(turnos, f), sueltas = this.sales.filter(v => fuera(v) && new Date(v.date).toLocaleDateString('sv') === fecha);
                 return { fecha, turnos, texto: new Date(fecha + 'T12:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
                     lista: turnos.filter(t => !this.cierreNombre || t.nombre === this.cierreNombre),
-                    total: suma(t => t.cuenta.total), cantidad: suma(t => t.cuenta.cantidad), efectivo: suma(t => t.cuenta.efectivo), transferencia: suma(t => t.cuenta.transferencia),
+                    total: suma(t => t.cuenta.total), online: suma(t => t.cuenta.online || 0), cantidad: suma(t => t.cuenta.cantidad), efectivo: suma(t => t.cuenta.efectivo), transferencia: suma(t => t.cuenta.transferencia),
                     tarjeta: suma(t => t.cuenta.tarjeta), fiado: suma(t => t.cuenta.fiado), diferencia: suma(t => t.diferencia),
                     productos: this.productosDe(turnos), fueraCantidad: sueltas.length, fueraTotal: sumar(sueltas, v => v.total) };
             }).filter(d => d.lista.length).slice(0, 31);
@@ -214,10 +214,15 @@ const Negocio = {
         },
 
         // ── TURNOS Y CIERRE DE CAJA ──
+        // Lo online cobrado con la caja cerrada cuenta en el turno siguiente.
+        esDelTurno(v, t, hasta = t.fin) {
+            if (v.date >= t.inicio && v.date <= hasta) return true;
+            return !!t.desdeOnline && v.date > t.desdeOnline && v.date < t.inicio && !!this.pedidoOnline(v);
+        },
         calcularTurno(t, retiros) {
             const hasta = t.fin || new Date().toISOString();
             const enTurno = (x) => x.date >= t.inicio && x.date <= hasta;
-            const ventas = this.sales.filter(s => s.status === 'completed' && enTurno(s));
+            const ventas = this.sales.filter(s => s.status === 'completed' && this.esDelTurno(s, t, hasta));
             const por = (m) => sumar(ventas.filter(s => s.paymentMethod === m), s => s.total);
             const cobros = sumar((this.settings.pagosFiado || []).filter(p => enTurno(p) && p.method === 'Cash'), p => p.amount);
             const proveedores = sumar((this.settings.pagosProveedor || []).filter(p => enTurno(p) && p.method === 'Cash'), p => p.amount);
@@ -235,7 +240,9 @@ const Negocio = {
         async abrirTurno() {
             if (!Licencia.permite() || this.turnoAbierto) return;
             const inicial = centavos(this.turnoForm.inicial);
-            await this.guardarAjuste('turnos', [...(this.settings.turnos || []), { id: nuevoId(), nombre: this.turnoForm.nombre, cajero: this.activeCashier?.name || 'Encargado', inicio: new Date().toISOString(), fin: null, inicial }]);
+            const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+            const desdeOnline = this.ultimoCierre || hoy.toISOString();
+            await this.guardarAjuste('turnos', [...(this.settings.turnos || []), { id: nuevoId(), desdeOnline, nombre: this.turnoForm.nombre, cajero: this.activeCashier?.name || 'Encargado', inicio: new Date().toISOString(), fin: null, inicial }]);
             this.turnoForm.inicial = '';
             this.showNotification('Turno abierto.', 'success');
             if (this.volverACobrar) { this.volverACobrar = false; this.changeView('register'); if (this.cart.length) this.openCheckout(); }
@@ -342,7 +349,7 @@ const Negocio = {
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         },
-        ventasDe(turnos) { return this.sales.filter(v => v.status === 'completed' && turnos.some(t => v.date >= t.inicio && v.date <= t.fin)); },
+        ventasDe(turnos) { return this.sales.filter(v => v.status === 'completed' && turnos.some(t => this.esDelTurno(v, t))); },
         productosDe(turnos) {
             const m = new Map();
             for (const v of this.ventasDe(turnos)) for (const i of v.items || []) {
