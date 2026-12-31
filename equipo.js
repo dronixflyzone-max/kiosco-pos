@@ -79,7 +79,7 @@
         const etiqueta = { nuevo: 'ESPERANDO PAGO', confirmado: 'PAGADO', entregado: 'ENTREGADO', cancelado: 'CANCELADO' }[p.estado];
         return el('div', 'tarjeta',
             el('div', 'fila', el('strong', '', `${p.num} · ${p.nombre}`), el('strong', '', plata(p.total))),
-            el('div', 'suave', `Entró ${hora(p.fecha)}${p.hora ? ' · retira ' + p.hora : ''} · ${etiqueta}`),
+            el('div', 'suave', `Entró ${hora(p.fecha)}${p.hora ? ' · retira ' + p.hora : ''} · ${etiqueta}${p.por ? ` · ${p.estado === 'cancelado' ? 'canceló' : 'confirmó'} ${Licencia.PUESTOS[p.por] || p.por}` : ''}`),
             p.items.map(i => el('div', '', `${i.qty}${i.kg ? ' kg' : ' ×'} ${i.name}`)),
             acciones.length ? el('div', 'acciones', acciones) : null);
     }
