@@ -89,15 +89,15 @@ const Tienda = {
             if (numeroWa(f.whatsapp).length < 12 || !f.alias.trim()) { this.showNotification('Poné el WhatsApp del local (con código de área) y el alias.', 'warning'); return; }
             await this.guardarAjuste('tienda', f);
             if (!this.productosOnline.length) { this.showNotification('No hay productos con precio y stock para publicar.', 'warning'); return; }
-            if (await this.publicarTienda(JSON.stringify(this.armarCatalogo(f)))) this.showNotification('¡Tu tienda ya está en internet!', 'success');
+            if (await this.publicarTienda(JSON.stringify(this.armarCatalogo(f)), true)) this.showNotification('¡Tu tienda ya está en internet!', 'success');
             else this.showNotification('No se pudo publicar. Revisá tu internet y probá de nuevo.', 'warning');
         },
-        async publicarTienda(datos) {
-            const r = await this.servidorTienda('publicar', { datos });
+        async publicarTienda(datos, abrir) {
+            const r = await this.servidorTienda('publicar', abrir ? { datos, abrir: '1' } : { datos });
             this.errorWeb = r ? '' : 'No se pudieron subir los últimos cambios. Se reintenta solo.';
             if (!r) { this._pendiente = datos; return false; }
             this._pendiente = '';
-            await this.guardarAjuste('tiendaWeb', { ...this.tiendaWeb, online: true, url: r.url });
+            await this.guardarAjuste('tiendaWeb', { ...this.tiendaWeb, online: r.abierta !== false, url: r.url });
             return true;
         },
         async pausarTienda() {
@@ -111,12 +111,18 @@ const Tienda = {
             if (!['', 'caja'].includes(Licencia.puesto())) return;
             this.subirResumen();
             const abiertos = (this.settings.pedidos || []).some(p => p.web && !['entregado', 'cancelado'].includes(p.estado));
-            if (!(this.tiendaWeb.online || abiertos) || this._consultando) return;
+            // Con la tienda pausada se sigue preguntando: la pueden reabrir desde la Caja online.
+            if (!(this.tiendaWeb.online || this.tiendaWeb.url || abiertos) || this._consultando) return;
             this._consultando = true;
             try {
                 if (this._pendiente) await this.publicarTienda(this._pendiente);
                 const r = await this.servidorTienda('pedidos', { desde: this.tiendaWeb.ultimo || 0 });
                 if (!r) return;
+                if (typeof r.abierta === 'boolean' && r.abierta !== !!this.tiendaWeb.online) {
+                    if (!r.abierta) { clearTimeout(this._publicarLuego); this._pendiente = ''; this.errorWeb = ''; }
+                    await this.guardarAjuste('tiendaWeb', { ...this.tiendaWeb, online: r.abierta });
+                    this.showNotification(r.abierta ? 'La tienda se volvió a abrir desde la Caja online.' : 'La tienda se pausó desde la Caja online.', 'warning');
+                }
                 const ya = new Set((this.settings.pedidos || []).map(p => p.web));
                 const nuevos = r.pedidos.filter(p => !ya.has(p.id)).map(p => ({ id: 'web' + p.id, web: p.id, num: p.num, nombre: p.nombre, telefono: p.telefono, hora: p.hora,
                     items: p.items, total: p.total, totalCliente: p.total, estado: 'nuevo', date: p.fecha, recibido: new Date().toISOString() }));

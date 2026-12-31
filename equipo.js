@@ -69,6 +69,25 @@
         } finally { ocupado = false; await consultar(); pintar(); }
     }
 
+    async function abrirOPausar(abrir) {
+        if (ocupado) return;
+        if (!abrir && !confirm('¿Pausar la tienda? Los clientes no van a poder hacer pedidos hasta que la vuelvas a abrir.')) return;
+        ocupado = true; pintar();
+        try {
+            if (!await pedir(abrir ? '/tienda/abrir' : '/tienda/pausar')) alert('No se pudo guardar. Revisá tu internet y probá de nuevo.');
+        } finally { ocupado = false; await consultar(); pintar(); }
+    }
+
+    // null o sin dato = todavía no hay tienda publicada.
+    function tarjetaTienda(puedeTocar) {
+        if (typeof datos.abierta !== 'boolean') return '';
+        const b = puedeTocar ? boton(datos.abierta ? '⏸ Pausar tienda' : '▶ Volver a abrir', () => abrirOPausar(!datos.abierta), datos.abierta ? '' : 'si') : null;
+        if (b) b.disabled = ocupado;
+        return el('div', 'tarjeta',
+            el('strong', datos.abierta ? '' : 'alerta', datos.abierta ? '🟢 Tienda abierta' : '⏸ Tienda pausada: no entran pedidos'),
+            b ? el('div', 'acciones', b) : null);
+    }
+
     function tarjetaPedido(p, puedeTocar) {
         const acciones = !puedeTocar ? [] : p.estado === 'nuevo'
             ? [boton('✅ Entró la plata: confirmar y avisar', () => cambiar(p, 'confirmado'), 'si'),
@@ -94,6 +113,7 @@
         const hoy = new Date().toDateString();
         const pagados = datos.pedidos.filter(p => ['confirmado', 'entregado'].includes(p.estado) && new Date(p.fecha).toDateString() === hoy);
         $('pedidos').replaceChildren(
+            tarjetaTienda(puedeTocar),
             el('div', 'tarjeta', el('div', 'suave', '💰 Ventas online de hoy'), el('div', 'grande', plata(pagados.reduce((t, p) => t + p.total, 0))),
                 el('div', 'suave', pagados.length === 1 ? '1 pedido pagado' : `${pagados.length} pedidos pagados`)),
             el('div', 'acciones', audio ? el('span', 'suave', '🔔 Sonido activado. Dejá esta pantalla abierta.') : boton('🔔 Activar el sonido', activarSonido, 'si'), lista),
