@@ -1,5 +1,6 @@
 // Prueba de 7 días y activación con el código de Claudia.
-// Al servidor solo viaja el código: ventas, stock y clientes no salen del equipo.
+// Al servidor viaja el código y, en la prueba, un aviso de uso con un número de equipo al azar
+// (más los datos de contacto si la persona los deja). Ventas, stock y clientes no salen del equipo.
 const Licencia = (() => {
     const SERVIDOR = 'https://www.miclaudia.com';
     const DIAS_PRUEBA = 7, DIAS_SIN_INTERNET = 7, DIA = 86400000, LLAVE = 'caja_licencia';
@@ -64,6 +65,56 @@ const Licencia = (() => {
         guardar({ ...leer(), codigo, activa: true, revisado: Date.now() });
         pintar();
         return '';
+    }
+
+    // Aviso de la prueba: una vez por día, para poder ayudar antes de que venza.
+    async function avisar() {
+        if (ejemplo) return;
+        let d = leer();
+        if (!d.equipo) {
+            d = { ...d, equipo: [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('') };
+            guardar(d);
+        }
+        const tipo = estado().tipo;
+        const como = tipo === 'prueba' || tipo === 'vencida' ? tipo : 'activada';
+        // Quien nunca estuvo en prueba avisada no hace falta que avise que activó.
+        if (como === 'activada' && !d.aviso) return;
+        const marca = new Date().toDateString() + como + (d.contacto ? d.contacto.whatsapp + d.contacto.nombre : '');
+        if (d.aviso === marca) return;
+        try {
+            const r = await fetch(SERVIDOR + '/caja/prueba', { method: 'POST', body: new URLSearchParams({ equipo: d.equipo, estado: como, inicio: d.inicio, ...(d.contacto || {}) }) });
+            if (r.ok) guardar({ ...leer(), aviso: marca });
+        } catch (e) { /* sin internet: se intenta otro día */ }
+    }
+
+    // Pregunta una sola vez, sin tapar la caja y sin obligar.
+    function pedirContacto() {
+        const d = leer();
+        if (d.preguntado || estado().tipo !== 'prueba') return;
+        const tarjeta = crear('form', 'position:fixed;left:8px;right:8px;bottom:52px;margin:0 auto;max-width:340px;z-index:80;background:#1e293b;color:#f8fafc;border:1px solid #10b981;border-radius:16px;padding:16px;font-family:sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)');
+        tarjeta.append(crear('strong', 'font-size:15px', '¿Te ayudamos con la prueba?'),
+            crear('p', 'margin:6px 0 0;font-size:13px;line-height:1.4', 'Si dejás tus datos, te escribimos por WhatsApp. Es opcional.'));
+        const campos = [['nombre', 'Nombre de tu comercio', 80], ['rubro', 'Rubro (kiosco, verdulería…)', 40], ['whatsapp', 'Tu WhatsApp', 30]].map(([nombre, texto, largo]) => {
+            const i = crear('input', 'display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:#f8fafc;font-size:16px');
+            i.name = nombre; i.placeholder = texto; i.maxLength = largo; i.setAttribute('aria-label', texto);
+            if (nombre === 'whatsapp') i.inputMode = 'tel';
+            tarjeta.append(i);
+            return i;
+        });
+        const enlace = crear('a', 'display:inline-block;margin-top:8px;font-size:12px;color:#94a3b8', 'Qué hacemos con tus datos');
+        enlace.href = 'privacy.html'; enlace.target = '_blank';
+        const si = crear('button', VERDE, 'Quiero ayuda');
+        const no = crear('button', BORDE, 'Ahora no');
+        no.type = 'button';
+        const listo = contacto => { guardar({ ...leer(), preguntado: true, ...(contacto ? { contacto } : {}) }); tarjeta.remove(); avisar(); };
+        no.onclick = () => listo();
+        tarjeta.onsubmit = ev => {
+            ev.preventDefault();
+            const contacto = Object.fromEntries(campos.map(i => [i.name, i.value.trim()]));
+            listo(contacto.whatsapp ? contacto : null);
+        };
+        tarjeta.append(enlace, si, no);
+        document.body.append(tarjeta);
     }
 
     // ── Pantalla ──
@@ -189,10 +240,12 @@ const Licencia = (() => {
             barra.append(chip, ayuda);
             document.body.append(barra);
             pintar();
-            revisar();
+            revisar().then(avisar);
+            // Después de que haya podido mirar la caja y el tutorial.
+            setTimeout(pedirContacto, 60000);
         });
-        window.addEventListener('online', revisar);
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) revisar(); });
+        window.addEventListener('online', () => revisar().then(avisar));
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) revisar().then(avisar); });
         setInterval(revisar, 6 * 3600000);
     } else {
         window.addEventListener('DOMContentLoaded', () => {
