@@ -257,5 +257,8 @@ const Licencia = (() => {
         });
     }
 
-    return { permite, estado, abrir };
+    // El código solo se entrega con la cuenta activa (lo usa la tienda automática).
+    const codigo = () => estado().tipo === 'activa' ? leer().codigo : '';
+
+    return { permite, estado, abrir, codigo, SERVIDOR };
 })();

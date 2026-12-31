@@ -1,23 +1,37 @@
-// Pedidos online (sin servidor) y cobro de fiado por WhatsApp.
+// Pedidos online y cobro de fiado por WhatsApp.
+// Dos formas: por enlace (sin servidor) y tienda automática (solo cajas activadas).
 const NO_ONLINE = /cigarr|tabaco|cerveza|\bvino|fernet|vodka|whisky|aperitivo|sidra/i;
 
 const Tienda = {
     data() {
-        return { tiendaForm: { whatsapp: '', alias: '', horario: '', ocultas: [] }, tiendaLink: '', pegado: '' };
+        return { tiendaForm: { whatsapp: '', alias: '', horario: '', ocultas: [] }, tiendaLink: '', pegado: '', puedeWeb: false, errorWeb: '' };
     },
     computed: {
-        productosOnline() {
-            const ocultas = new Set(this.tiendaForm.ocultas);
-            return this.products.filter(p => p.status !== 'inactive' && Number(p.retailPrice) > 0 && (p.tipo === 'servicio' || Number(p.stock) > 0)
-                && !ocultas.has(p.category) && !NO_ONLINE.test(p.name + ' ' + p.category));
+        productosOnline() { return this.productosPublicables(this.tiendaForm.ocultas); },
+        tiendaWeb() { return this.settings.tiendaWeb || {}; },
+        // Lo que se publica solo cada vez que cambian productos, precios, stock o datos del local.
+        catalogoWeb() {
+            const f = this.settings.tienda;
+            return this.tiendaWeb.online && f && this.products.length ? JSON.stringify(this.armarCatalogo(f)) : '';
         },
         categoriasOnline() { return [...new Set(this.products.map(p => p.category))].filter(c => c && !NO_ONLINE.test(c)); },
         pedidosActivos() { return (this.settings.pedidos || []).filter(p => !['entregado', 'cancelado'].includes(p.estado)); },
         pedidosCerrados() { return (this.settings.pedidos || []).filter(p => ['entregado', 'cancelado'].includes(p.estado)).reverse().slice(0, 20); }
     },
+    mounted() {
+        setInterval(() => this.traerPedidos(), 45000);
+        setTimeout(() => this.traerPedidos(), 8000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) this.traerPedidos(); });
+    },
     watch: {
+        catalogoWeb(datos) {
+            clearTimeout(this._publicarLuego);
+            if (datos) this._publicarLuego = setTimeout(() => this.publicarTienda(datos), 4000);
+        },
         currentView(v) {
             if (v !== 'store') return;
+            this.puedeWeb = !!Licencia.codigo();
+            this.traerPedidos();
             this.tiendaForm = { whatsapp: '', alias: '', horario: '', ocultas: [], ...(this.settings.tienda || {}) };
             this.tiendaLink = '';
         }
@@ -28,19 +42,94 @@ const Tienda = {
             const f = this.tiendaForm;
             if (numeroWa(f.whatsapp).length < 12 || !f.alias.trim()) { this.showNotification('Poné el WhatsApp del local (con código de área) y el alias.', 'warning'); return; }
             await this.guardarAjuste('tienda', f);
+            if (this.tiendaWeb.online) { this.showNotification('Cambios guardados. La tienda se actualiza sola.', 'success'); return; }
             const lista = this.productosOnline;
             if (!lista.length) { this.showNotification('No hay productos con precio y stock para publicar.', 'warning'); return; }
+            const datos = this.armarCatalogo(f);
+            this.tiendaLink = new URL('tienda.html', location.href).href.split('#')[0] + '#d=' + await empaquetar(datos);
+            this.showNotification(`Tienda lista con ${lista.length} productos.`, 'success');
+        },
+        productosPublicables(ocultas) {
+            const no = new Set(ocultas || []);
+            return this.products.filter(p => p.status !== 'inactive' && Number(p.retailPrice) > 0 && (p.tipo === 'servicio' || Number(p.stock) > 0)
+                && !no.has(p.category) && !NO_ONLINE.test(p.name + ' ' + p.category));
+        },
+        armarCatalogo(f) {
+            const lista = this.productosPublicables(f.ocultas);
             // Lo más pedido va arriba de todo; el resto, ordenado por lo que más sale.
             const v = this.ventasPorProducto, cant = p => v.get(p.id)?.cant || 0;
             const orden = [...lista].sort((a, b) => cant(b) - cant(a));
             const top = new Set(orden.filter(p => cant(p) > 0).slice(0, 6).map(p => p.id));
             const rubro = p => top.has(p.id) ? '⭐ Lo más pedido' : p.category;
             const cats = [...new Set(orden.map(rubro))];
-            const datos = { n: this.settings.storeName, w: numeroWa(f.whatsapp), a: f.alias.trim(), h: f.horario.trim(), c: cats,
+            return { n: this.settings.storeName, w: numeroWa(f.whatsapp), a: f.alias.trim(), h: (f.horario || '').trim(), c: cats,
                 p: orden.map(p => [p.id, p.name, Number(p.retailPrice), cats.indexOf(rubro(p)), p.tipo === 'kg' ? 1 : 0]) };
-            this.tiendaLink = new URL('tienda.html', location.href).href.split('#')[0] + '#d=' + await empaquetar(datos);
-            this.showNotification(`Tienda lista con ${lista.length} productos.`, 'success');
         },
+
+        // ── Tienda automática ──
+        async servidorTienda(ruta, datos) {
+            const codigo = Licencia.codigo();
+            if (!codigo) return null;
+            try {
+                const r = await fetch(`${Licencia.SERVIDOR}/tienda/${ruta}`, { method: 'POST', body: new URLSearchParams({ codigo, ...datos }) });
+                return r.ok ? await r.json() : null;
+            } catch (e) { return null; }
+        },
+        async activarTienda() {
+            const f = this.tiendaForm;
+            if (numeroWa(f.whatsapp).length < 12 || !f.alias.trim()) { this.showNotification('Poné el WhatsApp del local (con código de área) y el alias.', 'warning'); return; }
+            await this.guardarAjuste('tienda', f);
+            if (!this.productosOnline.length) { this.showNotification('No hay productos con precio y stock para publicar.', 'warning'); return; }
+            if (await this.publicarTienda(JSON.stringify(this.armarCatalogo(f)))) this.showNotification('¡Tu tienda ya está en internet!', 'success');
+            else this.showNotification('No se pudo publicar. Revisá tu internet y probá de nuevo.', 'warning');
+        },
+        async publicarTienda(datos) {
+            const r = await this.servidorTienda('publicar', { datos });
+            this.errorWeb = r ? '' : 'No se pudieron subir los últimos cambios. Se reintenta solo.';
+            if (!r) { this._pendiente = datos; return false; }
+            this._pendiente = '';
+            await this.guardarAjuste('tiendaWeb', { ...this.tiendaWeb, online: true, url: r.url });
+            return true;
+        },
+        async pausarTienda() {
+            if (!await this.servidorTienda('pausar', {})) { this.showNotification('No se pudo pausar. Revisá tu internet.', 'warning'); return; }
+            clearTimeout(this._publicarLuego); this._pendiente = ''; this.errorWeb = '';
+            await this.guardarAjuste('tiendaWeb', { ...this.tiendaWeb, online: false });
+            this.showNotification('Tienda pausada: los clientes ya no pueden pedir.', 'success');
+        },
+        async traerPedidos() {
+            if (!this.tiendaWeb.online || this._consultando) return;
+            this._consultando = true;
+            try {
+                if (this._pendiente) await this.publicarTienda(this._pendiente);
+                const r = await this.servidorTienda('pedidos', { desde: this.tiendaWeb.ultimo || 0 });
+                if (!r || !r.pedidos.length) return;
+                const ya = new Set((this.settings.pedidos || []).map(p => p.web));
+                const nuevos = r.pedidos.filter(p => !ya.has(p.id)).map(p => ({ id: 'web' + p.id, web: p.id, num: p.num, nombre: p.nombre, telefono: p.telefono, hora: p.hora,
+                    items: p.items, total: p.total, totalCliente: p.total, estado: 'nuevo', date: p.fecha }));
+                // Primero se guardan los pedidos y recién después se avanza la marca, para no perder ninguno.
+                await this.guardarAjuste('pedidos', [...(this.settings.pedidos || []), ...nuevos]);
+                await this.guardarAjuste('tiendaWeb', { ...this.tiendaWeb, ultimo: r.pedidos[r.pedidos.length - 1].id });
+                if (nuevos.length) { this.sonarPedido(); this.showNotification(`🛒 Entró un pedido online de ${nuevos[nuevos.length - 1].nombre}.`, 'success'); }
+            } finally { this._consultando = false; }
+        },
+        sonarPedido() {
+            try {
+                const audio = new (window.AudioContext || window.webkitAudioContext)();
+                [0, 0.25].forEach(t => {
+                    const tono = audio.createOscillator(), volumen = audio.createGain();
+                    tono.frequency.value = 880; volumen.gain.value = 0.2;
+                    tono.connect(volumen).connect(audio.destination);
+                    tono.start(audio.currentTime + t); tono.stop(audio.currentTime + t + 0.15);
+                });
+                setTimeout(() => audio.close(), 900);
+            } catch (e) { /* sin sonido */ }
+        },
+        async copiarEnlace(enlace) {
+            try { await navigator.clipboard.writeText(enlace); this.showNotification('Enlace copiado.', 'success'); }
+            catch (e) { this.showNotification('No se pudo copiar: mantené apretado el enlace.', 'warning'); }
+        },
+        compartirEnlace(enlace) { window.open('https://wa.me/?text=' + encodeURIComponent(`Hacé tu pedido en ${this.settings.storeName}: ${enlace}`), '_blank'); },
         async copiarTienda() {
             try { await navigator.clipboard.writeText(this.tiendaLink); this.showNotification('Enlace copiado.', 'success'); }
             catch (e) { this.showNotification('No se pudo copiar: mantené apretado el enlace.', 'warning'); }

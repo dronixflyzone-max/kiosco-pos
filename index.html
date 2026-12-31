@@ -1290,7 +1290,7 @@
                         <button type="button" @click="cargarPedido" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Cargar pedido</button>
                         <p v-if="!pedidosActivos.length" class="text-slate-400" style="margin-top:12px">No hay pedidos pendientes.</p>
                         <div v-for="p in pedidosActivos" :key="p.id" style="margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(100,116,139,.45)">
-                            <strong>Pedido {{ p.num }} · {{ p.nombre }}</strong>
+                            <strong>Pedido {{ p.num }} · {{ p.nombre }}</strong> <span v-if="p.web && p.estado === 'nuevo'" style="font-size:11px;font-weight:800;color:#f59e0b">SIN CONFIRMAR EL PAGO</span>
                             <div class="text-slate-400" style="font-size:12px">{{ p.telefono }} <span v-if="p.hora">· pasa {{ p.hora }}</span></div>
                             <div v-for="i in p.items" :key="i.productId" style="font-size:13px">{{ i.qty }}{{ i.kg ? ' kg' : ' ×' }} {{ i.name }}</div>
                             <div style="font-weight:800;margin-top:4px">Total {{ formatCurrency(p.total) }}</div>
@@ -1315,8 +1315,22 @@
                         <p style="margin-top:12px;font-size:13px;font-weight:700">Categorías que se muestran en la tienda (destildá las que no):</p>
                         <label v-for="c in categoriasOnline" :key="c" style="display:inline-flex;gap:6px;margin:6px 12px 0 0;font-size:13px"><input type="checkbox" :checked="!tiendaForm.ocultas.includes(c)" @change="tiendaForm.ocultas = $event.target.checked ? tiendaForm.ocultas.filter(x => x !== c) : [...tiendaForm.ocultas, c]">{{ c }}</label>
                         <p class="text-slate-400" style="font-size:12px;margin-top:10px">Se publican {{ productosOnline.length }} productos con precio y stock. Alcohol y cigarrillos no se muestran.</p>
-                        <button type="submit" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Crear mi tienda</button>
-                        <div v-if="tiendaLink">
+                        <button type="submit" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">{{ tiendaWeb.online ? 'Guardar cambios' : 'Crear mi tienda' }}</button>
+                        <button v-if="puedeWeb && !tiendaWeb.online" type="button" @click="activarTienda" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px;margin-left:8px">⚡ Activar tienda automática</button>
+                        <p v-if="!puedeWeb && !tiendaWeb.online" class="text-slate-400" style="font-size:12px;margin-top:10px">Con la caja activada podés tener la tienda automática: enlace fijo y los pedidos entran solos.</p>
+                        <div v-if="tiendaWeb.online" style="margin-top:14px;padding:12px;border-radius:12px;border:2px solid #10b981">
+                            <strong>⚡ Tu tienda está en internet</strong>
+                            <p class="text-slate-400" style="font-size:12px">Los precios y el stock se actualizan solos, y los pedidos aparecen arriba con un sonido (con la caja abierta).</p>
+                            <input :value="tiendaWeb.url" readonly @focus="$event.target.select()" aria-label="Enlace fijo de la tienda" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px">
+                            <p v-if="errorWeb" style="color:#f59e0b;font-size:12px;font-weight:700">{{ errorWeb }}</p>
+                            <div style="display:flex;flex-wrap:wrap;gap:8px">
+                                <button type="button" @click="copiarEnlace(tiendaWeb.url)" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px">Copiar enlace</button>
+                                <button type="button" @click="compartirEnlace(tiendaWeb.url)" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px">Enviar por WhatsApp</button>
+                                <a :href="tiendaWeb.url" target="_blank" rel="noopener" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px;text-decoration:none">Ver como cliente</a>
+                                <button type="button" @click="pausarTienda" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px;border-color:#dc2626">Pausar tienda</button>
+                            </div>
+                        </div>
+                        <div v-if="tiendaLink && !tiendaWeb.online">
                             <input :value="tiendaLink" readonly @focus="$event.target.select()" aria-label="Enlace de la tienda" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px">
                             <div style="display:flex;flex-wrap:wrap;gap:8px">
                                 <button type="button" @click="copiarTienda" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px">Copiar enlace</button>
