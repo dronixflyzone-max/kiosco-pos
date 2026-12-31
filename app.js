@@ -1719,6 +1719,20 @@ createApp({
                 ['Fecha', 'Hora', 'Ticket', 'Producto', 'Cantidad', 'Precio unitario', 'Importe', 'Forma de pago', 'Cliente', 'Estado'].map(txt)
             ];
             ventas.forEach(v => (v.items || []).forEach(i => filas.push([txt(fecha(v.date)), txt(hora(v.date)), txt(v.invoiceNumber), txt(i.name), num(i.qty), num(i.price), num(i.total), txt(this.es(v.paymentMethod)), txt(v.customerName), txt(this.es(v.status))])));
+            // De lo más a lo menos vendido; en el día y en el período, también lo que no salió.
+            const porProducto = new Map();
+            cobradas.forEach(v => (v.items || []).forEach(i => {
+                const p = porProducto.get(i.productId ?? i.name) || { name: i.name, kg: i.tipo === 'kg', cant: 0, total: 0 };
+                p.cant += Number(i.qty) || 0; p.total += Number(i.total) || 0;
+                porProducto.set(i.productId ?? i.name, p);
+            }));
+            const ranking = [...porProducto.values()].sort((a, b) => b.cant - a.cant || b.total - a.total);
+            if (ranking.length) {
+                filas.push([], [txt('Del más al menos vendido')], ['Puesto', 'Producto', 'Cantidad', 'Unidad', 'Importe'].map(txt));
+                ranking.forEach((p, n) => filas.push([n + 1, txt(p.name), String(Math.round(p.cant * 1000) / 1000).replace('.', ','), txt(p.kg ? 'kg' : 'unidades'), num(p.total)]));
+            }
+            const quietos = !caja || pedido.turnos ? (this.products || []).filter(p => !porProducto.has(p.id)) : [];
+            if (quietos.length) filas.push([], [txt('Sin ventas en este período')], ...quietos.map(p => [txt(p.name)]));
             if (gastos.length) {
                 filas.push([], ['Fecha', 'Gasto', 'Detalle', 'Importe'].map(txt));
                 gastos.forEach(g => filas.push([txt(fecha(g.date)), txt(this.es(g.category)), txt(g.description), num(g.amount)]));
