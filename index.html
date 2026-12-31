@@ -572,6 +572,21 @@
                         </div>
                     </div>
 
+                    <!-- Cómo entró la plata hoy -->
+                    <div class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700" style="border-radius:14px;padding:14px;margin-bottom:10px">
+                        <h3 style="font-size:16px;font-weight:800">Cómo entró la plata hoy</h3>
+                        <table style="width:100%;margin-top:6px;border-collapse:collapse;font-size:13px">
+                            <tr class="text-slate-500 dark:text-slate-400"><th style="padding:6px 4px;text-align:left"></th><th style="padding:6px 4px;text-align:right;white-space:nowrap">Local</th><th style="padding:6px 4px;text-align:right;white-space:nowrap">Online</th><th style="padding:6px 4px;text-align:right;white-space:nowrap">Total</th></tr>
+                            <tr v-for="f in diaDeHoy.filas" :key="f.forma" style="border-top:1px solid rgba(100,116,139,.3)">
+                                <td style="padding:6px 4px">{{ f.nombre }}</td><td style="padding:6px 4px;text-align:right;white-space:nowrap">{{ formatCurrency(f.local) }}</td><td style="padding:6px 4px;text-align:right;white-space:nowrap">{{ formatCurrency(f.online) }}</td><td style="padding:6px 4px;text-align:right;white-space:nowrap"><strong>{{ formatCurrency(f.total) }}</strong></td>
+                            </tr>
+                            <tr style="border-top:2px solid #10b981;font-weight:800">
+                                <td style="padding:8px 4px">Total vendido</td><td style="padding:6px 4px;text-align:right;white-space:nowrap">{{ formatCurrency(diaDeHoy.local) }}</td><td style="padding:6px 4px;text-align:right;white-space:nowrap">{{ formatCurrency(diaDeHoy.online) }}</td><td style="padding:6px 4px;text-align:right;white-space:nowrap">{{ formatCurrency(diaDeHoy.total) }}</td>
+                            </tr>
+                        </table>
+                        <p v-if="diaDeHoy.cobrosFiado" style="margin-top:6px;font-size:13px">Además cobraste {{ formatCurrency(diaDeHoy.cobrosFiado) }} de fiado.</p>
+                    </div>
+
                     <!-- Lo de hoy: no depende del período elegido -->
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px">
                         <div v-for="x in pendientes" :key="x.vista" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" style="border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px">
@@ -1262,12 +1277,18 @@
                     <form v-else @submit.prevent="cerrarTurno" style="max-width:420px">
                         <p style="margin-top:8px;font-weight:700">Turno {{ turnoAbierto.nombre }} · {{ turnoAbierto.cajero }} · desde {{ formatDateTime(turnoAbierto.inicio) }}</p>
                         <div style="margin-top:10px;font-size:14px;line-height:1.9">
-                            <div>Ventas: <strong>{{ cuentaTurno.cantidad }}</strong> por <strong>{{ formatCurrency(cuentaTurno.total) }}</strong></div>
-                            <div>Efectivo: {{ formatCurrency(cuentaTurno.efectivo) }} · Transferencia/QR: {{ formatCurrency(cuentaTurno.transferencia) }}</div>
-                            <div>Tarjeta: {{ formatCurrency(cuentaTurno.tarjeta) }} · Fiado: {{ formatCurrency(cuentaTurno.fiado) }}</div>
-                            <div v-if="cuentaTurno.cobros">Deudas cobradas en efectivo: {{ formatCurrency(cuentaTurno.cobros) }}</div>
-                            <div v-if="cuentaTurno.devoluciones">Devuelto a clientes: {{ formatCurrency(cuentaTurno.devoluciones) }}</div>
-                            <div v-if="cuentaTurno.proveedores">Pagado a proveedores en efectivo: {{ formatCurrency(cuentaTurno.proveedores) }}</div>
+                            <p style="font-weight:800">Plata en el cajón</p>
+                            <div style="display:flex;justify-content:space-between;gap:10px"><span>Al empezar</span><strong>{{ formatCurrency(cuentaTurno.inicial) }}</strong></div>
+                            <div style="display:flex;justify-content:space-between;gap:10px"><span>+ Ventas en efectivo</span><strong>{{ formatCurrency(cuentaTurno.efectivo) }}</strong></div>
+                            <div v-if="cuentaTurno.cobros" style="display:flex;justify-content:space-between;gap:10px"><span>+ Fiado cobrado en efectivo</span><strong>{{ formatCurrency(cuentaTurno.cobros) }}</strong></div>
+                            <div v-if="cuentaTurno.proveedores" style="display:flex;justify-content:space-between;gap:10px"><span>− Pagado a proveedores</span><strong>{{ formatCurrency(cuentaTurno.proveedores) }}</strong></div>
+                            <div v-if="cuentaTurno.devoluciones" style="display:flex;justify-content:space-between;gap:10px"><span>− Devuelto a clientes</span><strong>{{ formatCurrency(cuentaTurno.devoluciones) }}</strong></div>
+                            <p style="font-weight:800;margin-top:10px">Lo que no va al cajón</p>
+                            <div style="display:flex;justify-content:space-between;gap:10px"><span>Transferencia / QR</span><strong>{{ formatCurrency(cuentaTurno.transferencia) }}</strong></div>
+                            <div style="display:flex;justify-content:space-between;gap:10px"><span>Tarjeta</span><strong>{{ formatCurrency(cuentaTurno.tarjeta) }}</strong></div>
+                            <div style="display:flex;justify-content:space-between;gap:10px"><span>Fiado</span><strong>{{ formatCurrency(cuentaTurno.fiado) }}</strong></div>
+                            <div style="display:flex;justify-content:space-between;gap:10px;border-top:2px solid #10b981;margin-top:8px"><span>Total vendido ({{ cuentaTurno.cantidad }})</span><strong>{{ formatCurrency(cuentaTurno.total) }}</strong></div>
+                            <div v-if="cuentaTurno.online" style="display:flex;justify-content:space-between;gap:10px"><span>De eso, online</span><strong>{{ formatCurrency(cuentaTurno.online) }}</strong></div>
                         </div>
                         <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">Otra plata que sacaste (gastos, retiros)<input v-model="cierre.retiros" type="number" min="0" step="any" inputmode="decimal" class="bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white" style="display:block;width:100%;padding:10px;margin-top:4px;border:1px solid #64748b;border-radius:10px;font-size:16px"></label>
                         <p style="margin-top:10px;font-size:18px;font-weight:800">Tiene que haber {{ formatCurrency(cuentaTurno.esperado) }}</p>
@@ -1278,6 +1299,7 @@
                     <h3 v-if="turnosCerrados.length" style="font-weight:800;margin-top:18px">Turnos anteriores</h3>
                     <div v-for="t in turnosCerrados" :key="t.id" style="margin-top:8px;font-size:13px;border-bottom:1px solid rgba(100,116,139,.3);padding-bottom:6px">
                         <strong>{{ t.nombre }}</strong> · {{ t.cajero }} · {{ formatDateTime(t.inicio) }} a {{ formatDateTime(t.fin) }}
+                        <div>Efectivo {{ formatCurrency(t.cuenta.efectivo) }} · Transferencia {{ formatCurrency(t.cuenta.transferencia) }} · Tarjeta {{ formatCurrency(t.cuenta.tarjeta) }}</div>
                         <div>Vendido {{ formatCurrency(t.cuenta.total) }} · Contado {{ formatCurrency(t.contado) }} · <strong :style="{ color: t.diferencia < 0 ? '#ef4444' : '#10b981' }">{{ textoDiferencia(t.diferencia) }}</strong></div>
                         <button type="button" @click="reabrirTurno(t)" style="padding:8px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:6px;margin-right:8px">🔒 Reabrir</button>
                         <button type="button" @click="borrarTurno(t)" style="padding:8px 14px;border-radius:10px;border:1px solid #ef4444;color:#ef4444;font-weight:800;font-size:13px;margin-top:6px">🔒 Borrar</button>
@@ -1299,19 +1321,26 @@
                         <button type="button" @click="cargarPedido" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Cargar pedido</button>
                         <p v-if="!pedidosActivos.length" class="text-slate-400" style="margin-top:12px">No hay pedidos pendientes.</p>
                         <div v-for="p in pedidosActivos" :key="p.id" style="margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(100,116,139,.45)">
-                            <strong>Pedido {{ p.num }} · {{ p.nombre }}</strong> <span v-if="p.web && p.estado === 'nuevo'" style="font-size:11px;font-weight:800;color:#f59e0b">SIN CONFIRMAR EL PAGO</span>
+                            <strong>Pedido {{ p.num }} · {{ p.nombre }}</strong> <span :style="{ color: p.estado === 'nuevo' ? '#f59e0b' : '#10b981' }" style="font-size:11px;font-weight:800">{{ p.estado === 'nuevo' ? 'POR CONFIRMAR' : 'CONFIRMADO' }}</span>
                             <div class="text-slate-400" style="font-size:12px">{{ p.telefono }} <span v-if="p.hora">· pasa {{ p.hora }}</span> · entró {{ cuandoEntro(p) }}</div>
                             <div v-for="i in p.items" :key="i.productId" style="font-size:13px">{{ i.qty }}{{ i.kg ? ' kg' : ' ×' }} {{ i.name }}</div>
                             <div style="font-weight:800;margin-top:4px">Total {{ formatCurrency(p.total) }}</div>
                             <div v-if="p.totalCliente !== p.total" style="color:#f59e0b;font-size:12px;font-weight:700">Ojo: el cliente vio {{ formatCurrency(p.totalCliente) }}</div>
-                            <div style="display:flex;flex-wrap:wrap;gap:8px">
-                                <template v-if="p.estado === 'nuevo'">
-                                    <button type="button" @click="verPago" style="padding:10px 14px;border-radius:10px;background:#dc2626;color:#fff;font-weight:800;margin-top:10px">CONFIRMAR PAGO</button>
-                                    <button type="button" @click="estadoPedido(p, 'pagado')" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px">Pago recibido</button>
-                                    <button type="button" @click="estadoPedido(p, 'cancelado')" style="padding:10px 14px;border-radius:10px;border:1px solid #10b981;font-weight:800;font-size:13px;margin-top:10px">No entró / cancelar</button>
-                                </template>
-                                <button v-if="p.estado === 'pagado'" type="button" @click="pedidoListo(p)" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Listo, avisar</button>
-                                <button v-if="p.estado === 'listo'" type="button" @click="entregarPedido(p)" style="padding:10px 16px;border-radius:10px;background:#10b981;color:#052e22;font-weight:800;font-size:14px;margin-top:10px">Entregado</button>
+                            <div v-if="p.estado === 'nuevo'">
+                                <button type="button" @click="confirmarPedido(p)" style="padding:12px 14px;border-radius:10px;font-weight:800;font-size:14px;margin-top:10px;background:#10b981;color:#052e22;width:100%">✅ Confirmar y avisar</button>
+                                <p class="text-slate-400" style="font-size:12px;margin-top:6px">Si pagó por transferencia, antes mirá que haya entrado.</p>
+                            </div>
+                            <div v-else>
+                                <p style="margin-top:10px;font-size:13px;font-weight:800">Cobrado y entregado. ¿Cómo pagó?</p>
+                                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                                    <button type="button" @click="entregarPedido(p, 'Cash')" style="padding:12px 14px;border-radius:10px;font-weight:800;font-size:14px;margin-top:10px;border:1px solid #10b981;flex:1">💵 Efectivo</button>
+                                    <button type="button" @click="entregarPedido(p, 'Mobile Pay')" style="padding:12px 14px;border-radius:10px;font-weight:800;font-size:14px;margin-top:10px;border:1px solid #10b981;flex:1">📲 Transferencia</button>
+                                    <button type="button" @click="entregarPedido(p, 'Card')" style="padding:12px 14px;border-radius:10px;font-weight:800;font-size:14px;margin-top:10px;border:1px solid #10b981;flex:1">💳 Tarjeta</button>
+                                </div>
+                            </div>
+                            <div style="margin-top:4px">
+                                <button type="button" @click="verPago" style="background:none;border:0;padding:8px 0;margin-right:16px;text-decoration:underline;font-size:13px;font-weight:700">Ver mi cuenta</button>
+                                <button type="button" @click="cancelarPedido(p)" style="background:none;border:0;padding:8px 0;margin-right:16px;text-decoration:underline;font-size:13px;font-weight:700;color:#ef4444">Cancelar pedido</button>
                             </div>
                         </div>
                         <div v-for="p in pedidosCerrados" :key="p.id" class="text-slate-400" style="font-size:12px;margin-top:8px">{{ p.num }} · {{ p.nombre }} · {{ formatCurrency(p.total) }} · {{ p.estado }}</div>

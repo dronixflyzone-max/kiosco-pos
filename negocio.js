@@ -5,6 +5,9 @@ const sumar = (lista, f) => centavos(lista.reduce((t, x) => t + (Number(f(x)) ||
 const nuevoId = () => Date.now() + Math.floor(Math.random() * 1000);
 const sinProxy = (v) => JSON.parse(JSON.stringify(v));
 
+// Formas de cobro de la caja, en el orden en que se muestran.
+const FORMAS_COBRO = [['Cash', '💵 Efectivo'], ['Mobile Pay', '📲 Transferencia / QR'], ['Card', '💳 Tarjeta'], ['Fiado', '🤝 Fiado']];
+
 const Negocio = {
     data() {
         return {
@@ -37,6 +40,12 @@ const Negocio = {
             return { perdido: sumar(lista.filter(m => m.tipo !== 'Devolución de cliente'), m => m.costo), devuelto: sumar(lista, m => m.devuelto), cantidad: lista.length };
         },
         totalFiado() { return sumar(this.customers, c => Math.max(0, this.deudaCliente(c))); },
+        // Cómo entró la plata hoy, separando mostrador y tienda online.
+        diaDeHoy() {
+            const hoy = new Date().toDateString(), esHoy = x => new Date(x.date).toDateString() === hoy;
+            const cuenta = this.porFormaDeCobro(this.sales.filter(esHoy));
+            return { ...cuenta, cobrosFiado: sumar((this.settings.pagosFiado || []).filter(esHoy), p => p.amount) };
+        },
         // Lo que el dueño tiene que mirar hoy, arriba del Resumen.
         pendientes() {
             const deben = this.customers.filter(c => this.deudaCliente(c) > 0);
@@ -62,6 +71,13 @@ const Negocio = {
     },
 
     methods: {
+        porFormaDeCobro(ventas) {
+            const cobradas = ventas.filter(s => s.status === 'completed');
+            const online = cobradas.filter(s => this.pedidoOnline(s)), local = cobradas.filter(s => !this.pedidoOnline(s));
+            const de = (lista, forma) => sumar(lista.filter(s => s.paymentMethod === forma), s => s.total);
+            return { filas: FORMAS_COBRO.map(([forma, nombre]) => ({ forma, nombre, local: de(local, forma), online: de(online, forma), total: de(cobradas, forma) })),
+                local: sumar(local, s => s.total), online: sumar(online, s => s.total), total: sumar(cobradas, s => s.total) };
+        },
         // Hora en que el pedido llegó a esta caja (si fue otro día, también la fecha).
         cuandoEntro(p) {
             const d = new Date(p.recibido || p.date);
@@ -174,7 +190,7 @@ const Negocio = {
             const proveedores = sumar((this.settings.pagosProveedor || []).filter(p => enTurno(p) && p.method === 'Cash'), p => p.amount);
             const efectivo = por('Cash'), sacado = centavos(retiros);
             const devoluciones = sumar((this.settings.mermas || []).filter(enTurno), m => m.devuelto);
-            return { cantidad: ventas.length, total: sumar(ventas, s => s.total), efectivo, transferencia: por('Mobile Pay'), tarjeta: por('Card'), fiado: por('Fiado'), cobros, proveedores, devoluciones, retiros: sacado,
+            return { cantidad: ventas.length, total: sumar(ventas, s => s.total), online: this.porFormaDeCobro(ventas).online, inicial: Number(t.inicial) || 0, efectivo, transferencia: por('Mobile Pay'), tarjeta: por('Card'), fiado: por('Fiado'), cobros, proveedores, devoluciones, retiros: sacado,
                      esperado: centavos(Number(t.inicial) + efectivo + cobros - proveedores - devoluciones - sacado) };
         },
         async abrirTurno() {

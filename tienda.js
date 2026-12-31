@@ -173,14 +173,23 @@ const Tienda = {
             await this.guardarAjuste('pedidos', (this.settings.pedidos || []).map(p => p.id === pedido.id ? { ...p, estado } : p));
         },
         verPago() { window.open('https://www.mercadopago.com.ar/activities', '_blank'); },
-        async pedidoListo(pedido) {
+        async confirmarPedido(pedido) {
             const n = numeroWa(pedido.telefono);
-            if (n) window.open(`https://wa.me/${n}?text=` + encodeURIComponent(`¡Hola ${pedido.nombre}! Tu pedido ${pedido.num} de ${this.settings.storeName} ya está listo para retirar.`), '_blank');
-            await this.estadoPedido(pedido, 'listo');
+            if (n) window.open(`https://wa.me/${n}?text=` + encodeURIComponent(`¡Hola ${pedido.nombre}! Tu pedido ${pedido.num} de ${this.settings.storeName} está confirmado. Te esperamos.`), '_blank');
+            await this.estadoPedido(pedido, 'confirmado');
+        },
+        async cancelarPedido(pedido) {
+            if (confirm(`¿Cancelar el pedido ${pedido.num} de ${pedido.nombre}?`)) await this.estadoPedido(pedido, 'cancelado');
         },
         // La venta se registra recién al entregar; no se toca el carrito que haya abierto en la caja.
-        async entregarPedido(pedido) {
-            if (!Licencia.permite()) return;
+        async entregarPedido(pedido, forma) {
+            // Un doble toque no puede registrar la venta dos veces.
+            if (!Licencia.permite() || this._entregando) return;
+            this._entregando = true;
+            try { await this.registrarEntrega(pedido, forma); }
+            finally { this._entregando = false; }
+        },
+        async registrarEntrega(pedido, forma) {
             const lineas = [];
             for (const i of pedido.items) {
                 const prod = this.products.find(p => p.id === i.productId);
@@ -189,7 +198,7 @@ const Tienda = {
             }
             const antes = { cart: this.cart, desc: this.cartDiscount, tipo: this.cartDiscountType, cliente: this.selectedCustomer, metodo: this.paymentMethod, pago: this.paidAmount, notas: this.checkoutNotes };
             const ventas = this.sales.length;
-            this.cart = lineas; this.cartDiscount = 0; this.selectedCustomer = this.customers.find(c => c.name === 'Consumidor final') || null; this.paymentMethod = 'Mobile Pay'; this.paidAmount = pedido.total;
+            this.cart = lineas; this.cartDiscount = 0; this.selectedCustomer = this.customers.find(c => c.name === 'Consumidor final') || null; this.paymentMethod = forma; this.paidAmount = this.cartTotal;
             this.checkoutNotes = `Pedido online ${pedido.num} · ${pedido.nombre} ${pedido.telefono}`.trim();
             await this.submitCheckout();
             const ok = this.sales.length > ventas;

@@ -95,7 +95,7 @@ createApp({
                 { titulo: "El buscador y la cámara", texto: "Con dos o tres letras ya te sugiere. También podés tocar el botón verde \"📷 Escáner\" (o usar una pistola lectora). Si el código es nuevo, lo cargás una sola vez y después entra solo." },
                 { titulo: "Descuento y venta en espera", texto: "En la venta podés hacer un descuento en porcentaje o en pesos. Si el cliente se olvidó algo, guardá la venta en espera y retomala después." },
                 { titulo: "Cómo se cobra", texto: "Elegí el cliente (opcional), tocá \"COBRAR\", elegí Efectivo, Transferencia/QR o Débito/Crédito y confirmá. En efectivo te calcula el vuelto. Después podés imprimir el ticket. En el ticket, \"✏️ Editar datos\" cambia el nombre del local, quién atendió, la dirección, el teléfono y el mensaje. El IVA ya está dentro de tus precios: si sos responsable inscripto poné el porcentaje en Configuración (o en cada producto) y el ticket separa cuánto es IVA; si sos monotributista, dejá 0." },
-                { titulo: "Lo de hoy", texto: "Arriba del \"Resumen\" ves cuánto debería haber en la caja, cuánto te deben de fiado, cuánto debés a proveedores y los pedidos online sin atender. Cada cuadro tiene su botón." },
+                { titulo: "Lo de hoy", texto: "Arriba del \"Resumen\" ves cómo entró la plata hoy (local y online, por forma de cobro), cuánto debería haber en la caja, cuánto te deben de fiado, cuánto debés a proveedores y los pedidos online sin atender. Cada cuadro tiene su botón." },
                 { titulo: "Ventas hechas", texto: "En \"Ventas\" ves cada venta con el producto, su código y la foto. El ojo muestra el ticket, la flecha anula la venta y \"Bajar planilla\" la guarda para Excel." },
                 { titulo: "Tus productos", texto: "En \"Productos\" tocá el lápiz para poner tu precio y stock, o \"Cargar producto\" para uno nuevo. En la ficha tenés \"📷 Sacar foto\" (abre la cámara), \"Elegir de fotos\" y \"📷 Escáner\" para el código. Si en la caja escaneás un código nuevo, ahí mismo le sacás la foto y queda cargado con ella. El tacho lo borra. Los que vienen cargados son de ejemplo." },
                 { titulo: "Lo que hay que reponer", texto: "Lo que se está por acabar aparece primero, en rojo. Tocá \"+ Reponer\" y el rojo se va al cargar la mercadería. Doble clic (o doble toque) sobre el producto saca el aviso sin reponer. La campanita también te lo muestra." },
@@ -107,7 +107,7 @@ createApp({
                 { titulo: "Fiado", texto: "Elegí el cliente en la venta, tocá \"COBRAR\" y después \"Fiado\". En \"Clientes\" ves cuánto debe cada uno y con \"Cobrar deuda\" anotás lo que te paga, todo o una parte." },
                 { titulo: "Proveedores y remitos", texto: "En \"Proveedores\" cargás quién te trae la mercadería. Con \"Cargar remito\" sumás los productos (escribí el nombre o escaneá), la cantidad y el costo: el stock se suma solo y queda lo que le debés." },
                 { titulo: "Turnos y cierre de caja", texto: "En \"Turnos\" abrís el turno (mañana, tarde o noche) con la plata que hay en la caja. Al terminar contás la plata y \"Cerrar turno\" te dice si está justa, sobra o falta. Sirve para kioscos 24 horas." },
-                { titulo: "Pedidos online", texto: "En \"Pedidos online\" poné el WhatsApp del local y tu alias y tocá \"Crear mi tienda\". Mandá el enlace a tus clientes. El pedido te llega por WhatsApp: copiá el mensaje entero, pegalo en \"Cargar pedido\", revisá que entró la plata y al entregar tocá \"Entregado\": recién ahí se descuenta el stock. Si cambiás precios, creá el enlace de nuevo. Con la caja activada podés tocar \"Activar tienda automática\": enlace fijo, precios y stock al día, y los pedidos entran solos. No entregues solo por la foto del comprobante: mirá que la plata esté en tu cuenta. Arriba de los pedidos elegís el sonido del aviso y lo probás con \"Probar\". En \"Ventas\" los pedidos de la tienda salen marcados como ONLINE y podés ver solo esos." },
+                { titulo: "Pedidos online", texto: "En \"Pedidos online\" poné el WhatsApp del local y tu alias y tocá \"Crear mi tienda\". Mandá el enlace a tus clientes. El pedido te llega por WhatsApp: copiá el mensaje entero, pegalo en \"Cargar pedido\", revisá si entró la plata y tocá \"Confirmar y avisar\". Cuando lo retira, tocá cómo pagó (Efectivo, Transferencia o Tarjeta): ahí se registra la venta y se descuenta el stock. Si cambiás precios, creá el enlace de nuevo. Con la caja activada podés tocar \"Activar tienda automática\": enlace fijo, precios y stock al día, y los pedidos entran solos. No entregues solo por la foto del comprobante: mirá que la plata esté en tu cuenta. Arriba de los pedidos elegís el sonido del aviso y lo probás con \"Probar\". En \"Ventas\" los pedidos de la tienda salen marcados como ONLINE y podés ver solo esos." },
                 { titulo: "Merma, devoluciones y borrados", texto: "En \"Productos\" tocá \"Merma / devolución\" para anotar vencidos, roturas o lo que te devolvió un cliente: el stock se ajusta solo. Borrar ventas o turnos, y reabrir un turno, pide la clave del dueño. Después tocá \"Bloquear\" en el menú Kiosko. En \"Resumen\" ves lo más vendido y lo que menos sale." },
                 { titulo: "Avisos y Mi Claudia", texto: "\"📌 Avisos\" es tu libretita dentro de la caja. Con la caja activada, tocá \"Asistente Mi Claudia\" y pedile que te avise por WhatsApp." },
                 { titulo: "Menú del dueño", texto: "\"☰ Kiosko\" tiene tu clave: ahí cambiás el nombre, logo, foto y rubros, entrás a Configuración, agregás vendedores y descargás el resumen. Anotá la clave: no se puede recuperar." },
@@ -1679,6 +1679,22 @@ createApp({
             this.showNotification("Planilla de ventas descargada.", "success");
         },
 
+        // Totales ya sumados para la planilla: por forma de cobro y por turno cerrado.
+        filasDeCuentas(ventas, num, txt) {
+            const c = this.porFormaDeCobro(ventas);
+            const filas = [['Forma de cobro', 'Local', 'Online', 'Total'].map(txt),
+                ...c.filas.map(f => [txt(f.nombre.replace(/^\S+ /, '')), num(f.local), num(f.online), num(f.total)]),
+                [txt('Total vendido'), num(c.local), num(c.online), num(c.total)], []];
+            const turnos = (this.settings.turnos || []).filter(t => t.fin && this.getFilteredSalesForReports([{ date: t.fin }]).length);
+            if (turnos.length) {
+                filas.push(['Cierre', 'Turno', 'Al empezar', 'Ventas en efectivo', 'Fiado cobrado', 'Proveedores', 'Devoluciones', 'Retiros', 'Tenía que haber', 'Contado', 'Diferencia'].map(txt));
+                turnos.forEach(t => filas.push([txt(new Date(t.fin).toLocaleDateString('es-AR')), txt(t.nombre),
+                    ...[t.inicial, t.cuenta.efectivo, t.cuenta.cobros, t.cuenta.proveedores, t.cuenta.devoluciones, t.cuenta.retiros, t.cuenta.esperado, t.contado, t.diferencia].map(num)]));
+                filas.push([]);
+            }
+            return filas;
+        },
+
         // Planilla del Resumen (período elegido). Separador ";" y coma decimal: así la abre Excel en castellano.
         descargarResumen() {
             const ventas = this.getFilteredSalesForReports(), gastos = this.getFilteredExpensesForReports(), m = this.dashboardMetrics;
@@ -1689,6 +1705,7 @@ createApp({
             const filas = [
                 [txt('Resumen'), txt(periodo)], [txt('Ventas'), num(m.netSales)], [txt('Ganancia'), num(m.netProfit)],
                 [txt('Tickets'), m.transactionCount], [txt('Gastos'), num(m.totalExpenses)], [],
+                ...this.filasDeCuentas(ventas, num, txt),
                 ['Fecha', 'Hora', 'Ticket', 'Producto', 'Cantidad', 'Precio unitario', 'Importe', 'Forma de pago', 'Cliente', 'Estado'].map(txt)
             ];
             ventas.forEach(v => (v.items || []).forEach(i => filas.push([txt(fecha(v.date)), txt(hora(v.date)), txt(v.invoiceNumber), txt(i.name), num(i.qty), num(i.price), num(i.total), txt(this.es(v.paymentMethod)), txt(v.customerName), txt(this.es(v.status))])));
