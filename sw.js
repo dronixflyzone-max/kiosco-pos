@@ -4,7 +4,7 @@
    Navigations: network-first with index.html fallback.
    Skips Google SSO and Googleusercontent. */
 
-const CACHE_VERSION = "mi-kiosco-v66";
+const CACHE_VERSION = "mi-kiosco-v67";
 const SHELL = [
   "./",
   "./index.html",

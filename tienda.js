@@ -169,43 +169,54 @@ const Tienda = {
                 items, total, totalCliente: Number(p.x) || 0, codigo, estado: 'nuevo', date: new Date().toISOString() }]);
             this.pegado = '';
         },
-        async estadoPedido(pedido, estado) {
-            await this.guardarAjuste('pedidos', (this.settings.pedidos || []).map(p => p.id === pedido.id ? { ...p, estado } : p));
+        async estadoPedido(pedido, estado, mas) {
+            await this.guardarAjuste('pedidos', (this.settings.pedidos || []).map(p => p.id === pedido.id ? { ...p, ...mas, estado } : p));
         },
         verPago() { window.open('https://www.mercadopago.com.ar/activities', '_blank'); },
+        // Los pedidos online se pagan antes: al confirmar el pago se registra la venta y se reserva la mercadería.
         async confirmarPedido(pedido) {
-            const n = numeroWa(pedido.telefono);
-            if (n) window.open(`https://wa.me/${n}?text=` + encodeURIComponent(`¡Hola ${pedido.nombre}! Tu pedido ${pedido.num} de ${this.settings.storeName} está confirmado. Te esperamos.`), '_blank');
-            await this.estadoPedido(pedido, 'confirmado');
+            // Un doble toque no puede registrar la venta dos veces.
+            if (!Licencia.permite() || this._registrando || !this.hayStock(pedido)) return;
+            this._registrando = true;
+            try {
+                // WhatsApp se abre antes de esperar: si no, el navegador lo bloquea.
+                const n = numeroWa(pedido.telefono);
+                if (n) window.open(`https://wa.me/${n}?text=` + encodeURIComponent(`¡Hola ${pedido.nombre}! Recibimos tu pago. Tu pedido ${pedido.num} de ${this.settings.storeName} está confirmado. Te esperamos.`), '_blank');
+                if (await this.registrarVentaOnline(pedido)) await this.estadoPedido(pedido, 'confirmado', { cobrado: true });
+            } finally { this._registrando = false; }
         },
         async cancelarPedido(pedido) {
             if (confirm(`¿Cancelar el pedido ${pedido.num} de ${pedido.nombre}?`)) await this.estadoPedido(pedido, 'cancelado');
         },
-        // La venta se registra recién al entregar; no se toca el carrito que haya abierto en la caja.
-        async entregarPedido(pedido, forma) {
-            // Un doble toque no puede registrar la venta dos veces.
-            if (!Licencia.permite() || this._entregando) return;
-            this._entregando = true;
-            try { await this.registrarEntrega(pedido, forma); }
-            finally { this._entregando = false; }
+        async entregarPedido(pedido) {
+            if (!Licencia.permite() || this._registrando) return;
+            this._registrando = true;
+            try {
+                // Pedidos confirmados antes de este cambio: todavía no tienen la venta registrada.
+                if (!pedido.cobrado && !(this.hayStock(pedido) && await this.registrarVentaOnline(pedido))) return;
+                await this.estadoPedido(pedido, 'entregado', { cobrado: true });
+            } finally { this._registrando = false; }
         },
-        async registrarEntrega(pedido, forma) {
-            const lineas = [];
+        hayStock(pedido) {
             for (const i of pedido.items) {
                 const prod = this.products.find(p => p.id === i.productId);
-                if (!prod || (prod.tipo !== 'servicio' && Number(prod.stock) < i.qty)) { this.showNotification(`No alcanza el stock de ${i.name}.`, 'warning'); return; }
-                lineas.push({ ...this.lineaDeVenta(prod, i.qty), retailPrice: i.price });
+                if (!prod || (prod.tipo !== 'servicio' && Number(prod.stock) < i.qty)) { this.showNotification(`No alcanza el stock de ${i.name}.`, 'warning'); return false; }
             }
+            return true;
+        },
+        // No se toca el carrito que haya abierto en la caja.
+        async registrarVentaOnline(pedido) {
+            const lineas = pedido.items.map(i => ({ ...this.lineaDeVenta(this.products.find(p => p.id === i.productId), i.qty), retailPrice: i.price }));
             const antes = { cart: this.cart, desc: this.cartDiscount, tipo: this.cartDiscountType, cliente: this.selectedCustomer, metodo: this.paymentMethod, pago: this.paidAmount, notas: this.checkoutNotes };
             const ventas = this.sales.length;
-            this.cart = lineas; this.cartDiscount = 0; this.selectedCustomer = this.customers.find(c => c.name === 'Consumidor final') || null; this.paymentMethod = forma; this.paidAmount = this.cartTotal;
+            this.cart = lineas; this.cartDiscount = 0; this.selectedCustomer = this.customers.find(c => c.name === 'Consumidor final') || null; this.paymentMethod = 'Mobile Pay'; this.paidAmount = this.cartTotal;
             this.checkoutNotes = `Pedido online ${pedido.num} · ${pedido.nombre} ${pedido.telefono}`.trim();
             await this.submitCheckout();
             const ok = this.sales.length > ventas;
             this.cart = antes.cart; this.cartDiscount = antes.desc; this.cartDiscountType = antes.tipo; this.selectedCustomer = antes.cliente;
             this.paymentMethod = antes.metodo; this.paidAmount = antes.pago; this.checkoutNotes = antes.notas;
             this.saveCartToStorage();
-            if (ok) await this.estadoPedido(pedido, 'entregado');
+            return ok;
         },
 
         cobrarPorWhatsApp(c) {
